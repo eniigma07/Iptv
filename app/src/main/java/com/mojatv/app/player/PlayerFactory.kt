@@ -14,6 +14,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
@@ -72,6 +74,18 @@ object PlayerFactory {
             .setAudioAttributes(audio, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
+    }
+
+    /**
+     * Ten sam kanał TS, ale z domyślnym (najprostszym) dzieleniem strumienia na klatki —
+     * część dekoderów sprzętowych (Fire TV) zacina się na podziale używanym normalnie.
+     */
+    fun compatTsSource(context: Context, item: MediaItem): MediaSource {
+        val dataSource = DefaultDataSource.Factory(context, OkHttpDataSource.Factory(Http.client))
+        val extractors = DefaultExtractorsFactory()
+            .setTsExtractorFlags(0)
+            .setConstantBitrateSeekingEnabled(true)
+        return ProgressiveMediaSource.Factory(dataSource, extractors).createMediaSource(item)
     }
 
     fun isHls(url: String): Boolean = url.substringBefore('?').lowercase().endsWith(".m3u8")

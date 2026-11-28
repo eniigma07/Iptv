@@ -80,16 +80,16 @@ class Storage(context: Context) {
 
     /**
      * Fire TV: kanały, na których obraz stawał, i tryb, który pomógł
-     * (bity: 1 = dekoder programowy, 2 = strumień HLS zamiast TS).
+     * (bity: 1 = dekoder programowy, 2 = strumień HLS zamiast TS, 4 = zgodny odczyt TS).
      */
     fun videoFix(key: String): Int = try {
-        org.json.JSONObject(prefs.getString("videoFixes", "{}") ?: "{}").optInt(key, 0)
+        org.json.JSONObject(prefs.getString("videoFixes2", "{}") ?: "{}").optInt(key, 0)
     } catch (e: Exception) { 0 }
 
     fun setVideoFix(key: String, mode: Int) {
-        val o = try { org.json.JSONObject(prefs.getString("videoFixes", "{}") ?: "{}") } catch (e: Exception) { org.json.JSONObject() }
+        val o = try { org.json.JSONObject(prefs.getString("videoFixes2", "{}") ?: "{}") } catch (e: Exception) { org.json.JSONObject() }
         if (mode == 0) o.remove(key) else o.put(key, mode)
-        prefs.edit().putString("videoFixes", o.toString()).apply()
+        prefs.edit().putString("videoFixes2", o.toString()).apply()
     }
 
     /** Zgodny tryb odczytu strumieni TS (pomaga na kanałach z przeplotem / zacinających się). */

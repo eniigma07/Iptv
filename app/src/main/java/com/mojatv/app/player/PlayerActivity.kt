@@ -145,6 +145,7 @@ class PlayerActivity : ComponentActivity() {
     private var videoDecoder by mutableStateOf<String?>(null)
     private var droppedFrames by mutableIntStateOf(0)
     private var statsTick by mutableIntStateOf(0)
+    private var statsFps by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -245,10 +246,11 @@ class PlayerActivity : ComponentActivity() {
 
     // ---------------- Strażnik obrazu (Fire TV) ----------------
     // Gdy dźwięk leci, a obraz stoi kilka sekund, kanał jest automatycznie uruchamiany ponownie
-    // w innym trybie: najpierw dekoder programowy, potem strumień HLS zamiast TS, potem oba.
-    // Tryb, który pomógł, jest zapamiętany dla kanału.
+    // w innym trybie. Najpierw tryby z szybkim dekoderem sprzętowym (pełna płynność i jakość HD):
+    // strumień HLS zamiast TS, potem zgodny odczyt TS. Dekoder programowy (procesor) dopiero na końcu —
+    // na Fire TV Stick nie nadąża z 1080p/50 kl/s. Tryb, który pomógł, jest zapamiętany dla kanału.
 
-    /** Bity: 1 = dekoder programowy, 2 = strumień HLS. */
+    /** Bity: 1 = dekoder programowy, 2 = strumień HLS, 4 = zgodny odczyt TS. */
     private var fixMode = 0
 
     private fun startMedia(item: PlayItem, start: Long) {
@@ -256,7 +258,10 @@ class PlayerActivity : ComponentActivity() {
         val hls = if ((fixMode and 2) != 0) hlsUrlFor(item) else null
         val media = if (hls != null) PlayerFactory.mediaItem(item.copy(url = hls), forceHls = true)
         else PlayerFactory.mediaItem(item)
-        player.setMediaItem(media, start)
+        val compat = (fixMode and 4) != 0 && hls == null &&
+            !PlayerFactory.isHls(item.url) && !PlayerFactory.isLocal(item.url)
+        if (compat) player.setMediaSource(PlayerFactory.compatTsSource(this, media), start)
+        else player.setMediaItem(media, start)
         player.prepare()
         player.playWhenReady = true
     }
@@ -301,12 +306,12 @@ class PlayerActivity : ComponentActivity() {
     private fun onVideoStalled(item: PlayItem) {
         if (fixMode < 0) return
         val canHls = hlsUrlFor(item) != null
-        val next = when (fixMode) {
-            0 -> 1
-            1 -> if (canHls) 2 else -1
-            2 -> 3
-            else -> -1
+        // kolejność prób: sprzętowy+HLS, sprzętowy+zgodny TS, programowy+HLS, programowy
+        val order = listOf(0, 2, 4, 3, 1).filter { m ->
+            ((m and 2) == 0 || canHls) && ((m and 4) == 0 || item.isLive)
         }
+        val pos = order.indexOf(fixMode)
+        val next = if (pos >= 0) order.getOrNull(pos + 1) ?: -1 else -1
         if (next < 0) {
             Toast.makeText(this, "Obraz na tym kanale stoi we wszystkich trybach — to problem strumienia u dostawcy.", Toast.LENGTH_LONG).show()
             repo.storage.setVideoFix(item.key, 0)
@@ -318,12 +323,13 @@ class PlayerActivity : ComponentActivity() {
         val what = when (next) {
             1 -> "dekoder programowy"
             2 -> "strumień HLS"
+            4 -> "zgodny odczyt TS"
             else -> "HLS + dekoder programowy"
         }
         Toast.makeText(this, "Obraz stanął — naprawiam ($what)…", Toast.LENGTH_SHORT).show()
-        val pos = if (item.isLive) 0L else player.currentPosition
+        val start = if (item.isLive) 0L else player.currentPosition
         player.stop()
-        startMedia(item, pos)
+        startMedia(item, start)
     }
 
     private fun loadPrograms(item: PlayItem) {
@@ -933,8 +939,14 @@ class PlayerActivity : ComponentActivity() {
     @Composable
     private fun StatsOverlay(modifier: Modifier) {
         LaunchedEffect(Unit) {
+            var last = -1
             while (true) {
                 delay(1000)
+                val c = player.videoDecoderCounters
+                c?.ensureUpdated()
+                val r = c?.renderedOutputBufferCount ?: 0
+                statsFps = if (last < 0 || r < last) 0 else r - last
+                last = r
                 statsTick++
             }
         }
@@ -948,9 +960,11 @@ class PlayerActivity : ComponentActivity() {
             add("Dekoder: " + (videoDecoder ?: "—"))
             VideoQuirks.isInterlacedH264(v)?.let { add("Przeplot: " + if (it) "tak (1080i/576i)" else "nie") }
             player.videoDecoderCounters?.let { add("Wyświetlone klatki: ${it.renderedOutputBufferCount}") }
+            add("Płynność: $statsFps kl/s")
             if (fixMode > 0) add("Naprawa obrazu: " + listOfNotNull(
                 if ((fixMode and 1) != 0) "dekoder programowy" else null,
                 if ((fixMode and 2) != 0) "HLS" else null,
+                if ((fixMode and 4) != 0) "zgodny TS" else null,
             ).joinToString(" + "))
             add("Zgubione klatki: $droppedFrames")
             add("Audio: " + (a?.let { "${it.sampleMimeType ?: "?"} ${it.channelCount} kan. ${it.sampleRate} Hz" } ?: "brak"))
