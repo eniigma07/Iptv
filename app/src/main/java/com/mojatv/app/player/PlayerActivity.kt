@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Rational
 import android.view.KeyEvent
+import android.widget.Toast
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -152,6 +153,7 @@ class PlayerActivity : ComponentActivity() {
 
         val st = repo.storage
         VideoQuirks.softwareForInterlaced = st.tvSwInterlaced
+        VideoQuirks.forceSoftware = false
         player = PlayerFactory.create(
             this,
             tunneling = isTv && st.tvTunneling,
@@ -164,6 +166,7 @@ class PlayerActivity : ComponentActivity() {
             st.prefTextLang?.let { setPreferredTextLanguage(it) }
         }.build()
         player.addListener(listener)
+        if (isTv) startVideoWatchdog()
         player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
             override fun onVideoDecoderInitialized(
                 eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
@@ -235,10 +238,92 @@ class PlayerActivity : ComponentActivity() {
             loadPrograms(item)
             return
         }
-        player.setMediaItem(PlayerFactory.mediaItem(item), start)
+        fixMode = if (isTv) repo.storage.videoFix(item.key) else 0
+        startMedia(item, start)
+        loadPrograms(item)
+    }
+
+    // ---------------- Strażnik obrazu (Fire TV) ----------------
+    // Gdy dźwięk leci, a obraz stoi kilka sekund, kanał jest automatycznie uruchamiany ponownie
+    // w innym trybie: najpierw dekoder programowy, potem strumień HLS zamiast TS, potem oba.
+    // Tryb, który pomógł, jest zapamiętany dla kanału.
+
+    /** Bity: 1 = dekoder programowy, 2 = strumień HLS. */
+    private var fixMode = 0
+
+    private fun startMedia(item: PlayItem, start: Long) {
+        VideoQuirks.forceSoftware = (fixMode and 1) != 0
+        val hls = if ((fixMode and 2) != 0) hlsUrlFor(item) else null
+        val media = if (hls != null) PlayerFactory.mediaItem(item.copy(url = hls), forceHls = true)
+        else PlayerFactory.mediaItem(item)
+        player.setMediaItem(media, start)
         player.prepare()
         player.playWhenReady = true
-        loadPrograms(item)
+    }
+
+    /** Kanał Xtream …/123.ts → …/123.m3u8 (ten sam kanał, inny sposób przesyłania). */
+    private fun hlsUrlFor(item: PlayItem): String? {
+        if (!item.isLive) return null
+        val base = item.url.substringBefore('?')
+        if (!base.endsWith(".ts", ignoreCase = true)) return null
+        val query = item.url.substringAfter('?', "")
+        return base.dropLast(3) + ".m3u8" + (if (query.isNotEmpty()) "?$query" else "")
+    }
+
+    private fun startVideoWatchdog() {
+        lifecycleScope.launch {
+            var last = -1
+            var stalled = 0
+            while (isActive) {
+                delay(1000)
+                val item = current
+                val counters = player.videoDecoderCounters
+                if (item == null || counters == null || player.videoFormat == null || !player.isPlaying ||
+                    castTarget != null || error != null || inPip
+                ) {
+                    stalled = 0
+                    last = -1
+                    continue
+                }
+                counters.ensureUpdated()
+                val rendered = counters.renderedOutputBufferCount
+                stalled = if (rendered == last) stalled + 1 else 0
+                last = rendered
+                if (stalled >= 3) {
+                    stalled = 0
+                    last = -1
+                    onVideoStalled(item)
+                }
+            }
+        }
+    }
+
+    private fun onVideoStalled(item: PlayItem) {
+        if (fixMode < 0) return
+        val canHls = hlsUrlFor(item) != null
+        val next = when (fixMode) {
+            0 -> 1
+            1 -> if (canHls) 2 else -1
+            2 -> 3
+            else -> -1
+        }
+        if (next < 0) {
+            Toast.makeText(this, "Obraz na tym kanale stoi we wszystkich trybach — to problem strumienia u dostawcy.", Toast.LENGTH_LONG).show()
+            repo.storage.setVideoFix(item.key, 0)
+            fixMode = -1   // nie próbujemy w kółko
+            return
+        }
+        fixMode = next
+        repo.storage.setVideoFix(item.key, next)
+        val what = when (next) {
+            1 -> "dekoder programowy"
+            2 -> "strumień HLS"
+            else -> "HLS + dekoder programowy"
+        }
+        Toast.makeText(this, "Obraz stanął — naprawiam ($what)…", Toast.LENGTH_SHORT).show()
+        val pos = if (item.isLive) 0L else player.currentPosition
+        player.stop()
+        startMedia(item, pos)
     }
 
     private fun loadPrograms(item: PlayItem) {
@@ -863,6 +948,10 @@ class PlayerActivity : ComponentActivity() {
             add("Dekoder: " + (videoDecoder ?: "—"))
             VideoQuirks.isInterlacedH264(v)?.let { add("Przeplot: " + if (it) "tak (1080i/576i)" else "nie") }
             player.videoDecoderCounters?.let { add("Wyświetlone klatki: ${it.renderedOutputBufferCount}") }
+            if (fixMode > 0) add("Naprawa obrazu: " + listOfNotNull(
+                if ((fixMode and 1) != 0) "dekoder programowy" else null,
+                if ((fixMode and 2) != 0) "HLS" else null,
+            ).joinToString(" + "))
             add("Zgubione klatki: $droppedFrames")
             add("Audio: " + (a?.let { "${it.sampleMimeType ?: "?"} ${it.channelCount} kan. ${it.sampleRate} Hz" } ?: "brak"))
             add("Bufor: ${(player.totalBufferedDuration / 1000)} s")

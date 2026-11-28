@@ -30,6 +30,12 @@ object VideoQuirks {
     /** true = przeplot H.264 przez dekoder programowy (Fire TV). */
     @Volatile var softwareForInterlaced = true
 
+    /** Ten kanał: wymuś dekoder programowy (obraz stawał na sprzętowym). */
+    @Volatile var forceSoftware = false
+
+    fun wantSoftware(format: Format): Boolean =
+        forceSoftware || (softwareForInterlaced && isInterlacedH264(format) == true)
+
     /** Czy obraz H.264 jest z przeplotem (frame_mbs_only_flag = 0 w SPS); null = nie wiadomo. */
     fun isInterlacedH264(format: Format?): Boolean? {
         if (format == null || format.sampleMimeType != MimeTypes.VIDEO_H264) return null
@@ -80,13 +86,12 @@ class TvVideoRenderer(
         val infos = super.getDecoderInfos(mediaCodecSelector, format, requiresSecureDecoder)
         val hw = infos.filter { !it.softwareOnly }
         val sw = infos.filter { it.softwareOnly }
-        val interlaced = VideoQuirks.isInterlacedH264(format) == true
-        return if (interlaced && VideoQuirks.softwareForInterlaced && sw.isNotEmpty()) sw + hw else hw + sw
+        return if (VideoQuirks.wantSoftware(format) && sw.isNotEmpty()) sw + hw else hw + sw
     }
 
     override fun canReuseCodec(codecInfo: MediaCodecInfo, oldFormat: Format, newFormat: Format): DecoderReuseEvaluation {
-        // zmiana kanału z przeplotem ↔ bez przeplotu: inny dekoder, nie używamy starego
-        if (VideoQuirks.isInterlacedH264(oldFormat) != VideoQuirks.isInterlacedH264(newFormat)) {
+        // inny rodzaj dekodera dla nowego kanału (przeplot, naprawa) — nie używamy starego
+        if (codecInfo.softwareOnly != VideoQuirks.wantSoftware(newFormat)) {
             return DecoderReuseEvaluation(
                 codecInfo.name, oldFormat, newFormat,
                 DecoderReuseEvaluation.REUSE_RESULT_NO,

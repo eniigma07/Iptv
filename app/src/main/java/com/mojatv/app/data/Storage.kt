@@ -78,6 +78,20 @@ class Storage(context: Context) {
         get() = prefs.getBoolean("tvSwInterlaced", true)
         set(v) = prefs.edit().putBoolean("tvSwInterlaced", v).apply()
 
+    /**
+     * Fire TV: kanały, na których obraz stawał, i tryb, który pomógł
+     * (bity: 1 = dekoder programowy, 2 = strumień HLS zamiast TS).
+     */
+    fun videoFix(key: String): Int = try {
+        org.json.JSONObject(prefs.getString("videoFixes", "{}") ?: "{}").optInt(key, 0)
+    } catch (e: Exception) { 0 }
+
+    fun setVideoFix(key: String, mode: Int) {
+        val o = try { org.json.JSONObject(prefs.getString("videoFixes", "{}") ?: "{}") } catch (e: Exception) { org.json.JSONObject() }
+        if (mode == 0) o.remove(key) else o.put(key, mode)
+        prefs.edit().putString("videoFixes", o.toString()).apply()
+    }
+
     /** Zgodny tryb odczytu strumieni TS (pomaga na kanałach z przeplotem / zacinających się). */
     var tsCompat: Boolean
         get() = prefs.getBoolean("tsCompat", false)
@@ -102,7 +116,7 @@ class Storage(context: Context) {
         set(v) = prefs.edit().putBoolean("epgEnabled", v).apply()
 
     var hideAdult: Boolean
-        get() = prefs.getBoolean("hideAdult", false)
+        get() = prefs.getBoolean("hideAdult", true)
         set(v) = prefs.edit().putBoolean("hideAdult", v).apply()
 
     var userAgent: String

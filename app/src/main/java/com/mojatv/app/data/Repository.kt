@@ -372,7 +372,11 @@ class Repository(context: Context) {
 
     // ---------------- Kontrola rodzicielska ----------------
 
-    private val adultWords = listOf("xxx", "adult", "18+", "+18", "porn", "erotic", "erotyk", "dla doroslych")
+    private val adultWords = listOf(
+        "xxx", "adult", "18+", "+18", "18 +", "+ 18", "(18)", "[18]", "porn", "erotic", "erotik", "erotyk",
+        "dla doroslych", "doroslych", "for adults", "playboy", "hustler", "brazzers", "dorcel", "redlight",
+        "red light", "private tv", "vivid", "penthouse", "babes", "blue hustler", "xxl tv", "nsfw",
+    )
 
     private fun isAdult(name: String): Boolean {
         val n = normalizeText(name)
@@ -391,9 +395,9 @@ class Repository(context: Context) {
             liveCategories = liveCats,
             live = c.live.filter { it.categoryId !in blockedLive && !isAdult(it.name) },
             movieCategories = movieCats,
-            movies = c.movies.filter { it.categoryId !in blockedMovies },
+            movies = c.movies.filter { it.categoryId !in blockedMovies && !isAdult(it.name) },
             seriesCategories = seriesCats,
-            series = c.series.filter { it.categoryId !in blockedSeries },
+            series = c.series.filter { it.categoryId !in blockedSeries && !isAdult(it.name) },
         )
     }
 
