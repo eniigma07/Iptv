@@ -7,6 +7,7 @@ import { Player, Radio } from "../player.js";
 import { RadioBrowser, credentialsFromUrl } from "../api.js";
 import { liveItem, radioItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
+import { startPairing, drawQr, profileToSource } from "../pairing.js";
 import { openMovie, openSeries } from "./vod.js";
 
 // ---------------- Start ----------------
@@ -336,18 +337,31 @@ export function openShowSettings(onDone) {
 export function renderLogin(container, onDone) {
   var d = window.MOJATV_DEFAULTS || {};
   var saved = repo.source || {};
-  var tab = saved.type === "m3u" || (!saved.type && d.m3uUrl && !d.server) ? "m3u" : "xtream";
+  var hasDefaults = !!(d.server || d.m3uUrl);
+  var tab = saved.type === "m3u" || (!saved.type && d.m3uUrl && !d.server) ? "m3u"
+    : saved.type === "xtream" || hasDefaults ? "xtream" : "phone";
   container.innerHTML = "";
   var root = el(
     '<div class="login"><div class="login-box">' +
       '<div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>Dodaj swoją playlistę IPTV</p></div>" +
-      '<div class="row-btns tabs"><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">Playlista M3U</div></div>' +
+      '<div class="row-btns tabs"><div class="btn f tab" data-t="phone">Telefonem (kod QR)</div>' +
+        '<div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">Playlista M3U</div></div>' +
+      '<div class="fields phone"><div class="pair">' +
+        '<div class="qr-box"><canvas width="420" height="420"></canvas></div>' +
+        '<div class="pair-info">' +
+          '<div class="pair-step"><b>1</b><span>Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.</span></div>' +
+          '<div class="pair-step"><b>2</b><span>Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.</span></div>' +
+          '<div class="pair-step"><b>3</b><span>Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.</span></div>' +
+          '<div class="pair-pin">PIN <span class="pin"></span></div>' +
+          '<div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div>' +
+        "</div>" +
+      "</div></div>" +
       '<div class="fields xtream"><input class="f" name="server" placeholder="Adres serwera, np. http://serwer.com:8080">' +
         '<input class="f" name="username" placeholder="Nazwa użytkownika"><input class="f" name="password" placeholder="Hasło"></div>' +
       '<div class="fields m3u"><input class="f" name="m3uUrl" placeholder="Link do playlisty M3U (http://…)"></div>' +
-      '<p class="muted small">OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.</p>' +
+      '<p class="muted small manual-hint">OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.</p>' +
       '<div class="login-error"></div>' +
-      '<div class="row-btns"><div class="btn primary f submit">Zaloguj</div></div>' +
+      '<div class="row-btns submit-row"><div class="btn primary f submit">Zaloguj</div></div>' +
     "</div></div>"
   );
   container.appendChild(root);
@@ -360,16 +374,69 @@ export function renderLogin(container, onDone) {
   var submit = root.querySelector(".submit");
   var busy = false;
 
+  // ---------- logowanie telefonem ----------
+  var pairing = null;
+  var pairStatus = root.querySelector(".pair-status .txt");
+  var pairSpinner = root.querySelector(".pair-status .spinner");
+
+  function stopPairing() {
+    if (pairing) pairing.stop();
+    pairing = null;
+  }
+
+  function startPhone() {
+    stopPairing();
+    if (!document.body.contains(root)) return;
+    pairing = startPairing({
+      onProfile: function (profile, phoneIp) {
+        if (!document.body.contains(root)) return;
+        var me = pairing;
+        busy = true;
+        err.textContent = "";
+        pairSpinner.style.display = "";
+        pairStatus.textContent = "Odebrano profil" + (profile.name ? " „" + profile.name + "”" : "") + " z telefonu. Wczytywanie kanałów…";
+        repo.signIn(profileToSource(profile)).then(function () {
+          busy = false;
+          me.report(true, "Gotowe! Telewizor jest zalogowany.");
+          onDone();
+        }, function (e) {
+          busy = false;
+          var msg = e.message || "Nie udało się zalogować.";
+          me.report(false, "Telewizor: " + msg);
+          err.textContent = msg;
+          if (tab === "phone") startPhone(); // nowy kod — można spróbować innym profilem
+        });
+      },
+      onSweep: function (n) {
+        if (n >= 3 && pairing) {
+          pairStatus.textContent = "Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor" +
+            (pairing.ip ? " (" + pairing.ip.slice(0, pairing.ip.lastIndexOf(".")) + ".x)" : "") +
+            " i czy ekran „Wyślij profil na telewizor” jest otwarty.";
+        }
+      },
+    });
+    drawQr(root.querySelector(".qr-box canvas"), pairing.link);
+    root.querySelector(".pair-pin .pin").textContent = pairing.pin;
+    pairSpinner.style.display = "";
+    pairStatus.textContent = pairing.ip
+      ? "Czekam na telefon… (adres telewizora: " + pairing.ip + ")"
+      : "Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.";
+  }
+
   function setTab(t) {
     tab = t;
+    root.querySelector(".fields.phone").style.display = t === "phone" ? "" : "none";
     root.querySelector(".fields.xtream").style.display = t === "xtream" ? "" : "none";
     root.querySelector(".fields.m3u").style.display = t === "m3u" ? "" : "none";
+    root.querySelector(".submit-row").style.display = t === "phone" ? "none" : "";
+    root.querySelector(".manual-hint").style.display = t === "phone" ? "none" : "";
+    root.querySelector(".login-box").classList.toggle("wide", t === "phone");
     root.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === t); });
+    if (t === "phone") { if (!pairing) startPhone(); } else stopPairing();
   }
   root.querySelectorAll(".tab").forEach(function (b) {
     b.onEnter = function () { setTab(b.getAttribute("data-t")); };
   });
-  setTab(tab);
 
   function go() {
     if (busy) return;
@@ -395,5 +462,12 @@ export function renderLogin(container, onDone) {
   }
   submit.onEnter = go;
   root.querySelectorAll("input").forEach(function (i) { i.onSubmit = function () { nav.focus(i); }; });
-  nav.focus(submit);
+
+  // ekran logowania zniknął (zalogowano / zamknięto) — przestajemy szukać telefonu
+  var watch = setInterval(function () {
+    if (!document.body.contains(root)) { clearInterval(watch); stopPairing(); }
+  }, 1000);
+
+  setTab(tab);
+  nav.focus(tab === "phone" ? root.querySelector('.tab[data-t="phone"]') : submit);
 }

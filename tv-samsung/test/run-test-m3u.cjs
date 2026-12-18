@@ -12,10 +12,9 @@ const OUT = process.argv[2] || "shots";
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForTimeout(300);
-  // zakładka M3U: w górę do pól, potem do zakładek
-  await key("ArrowUp", 4);
+  // zakładka M3U (start na zakładce „Telefonem”): dwa razy w prawo
   console.log("zakładka:", await focused());
-  await key("ArrowRight");
+  await key("ArrowRight", 2);
   await key("Enter");
   await page.evaluate(() => { document.querySelector('input[name=m3uUrl]').value = "http://localhost:8001/playlist.m3u"; });
   await key("ArrowDown", 3);

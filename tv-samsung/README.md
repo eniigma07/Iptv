@@ -31,6 +31,19 @@ Potrzebujesz komputera z Windowsem **albo** telefonu z Androidem w tej samej sie
 ### Aktualizacja
 Pobierz nowy `MojaTV-Samsung.wgt` z tego samego linku i zainstaluj go tak samo przez Apps2Samsung. Ulubione i historia zostają.
 
+## Logowanie telefonem (kod QR)
+
+Nie trzeba wpisywać danych pilotem. Na telefonie musi być MojaTV z zalogowanym profilem.
+
+1. Na telewizorze otwórz MojaTV. Ekran logowania od razu pokazuje **kod QR i PIN** (zakładka „Telefonem”). Jeśli telewizor jest już zalogowany: Ustawienia → Zmień źródło.
+2. Na telefonie: **Ustawienia → Wyślij profil na telewizor → Zeskanuj kod QR z telewizora** i skieruj aparat na kod.
+3. Telewizor sam znajdzie telefon w sieci Wi‑Fi (zwykle kilka sekund), pobierze profil i wczyta kanały. Telefon pokaże „Gotowe”.
+
+Jak to działa: aplikacja na Samsungu nie może przyjmować połączeń, więc telefon na chwilę (maks. 5 minut) udostępnia profil w sieci domowej — tylko temu telewizorowi i tylko z PIN-em z ekranu — a telewizor przeszukuje swoją sieć i go pobiera. Dane nie wychodzą poza dom.
+
+Gdy skaner kodów nie działa (telefon bez usług Google), wpisz na telefonie sam **PIN** z ekranu telewizora i naciśnij „Udostępnij”.
+Gdy telewizor nie znajduje telefonu: oba urządzenia muszą być w tej samej sieci Wi‑Fi (nie sieć dla gości), a ekran „Wyślij profil na telewizor” na telefonie musi być otwarty.
+
 ## Obsługa pilotem
 
 | Przycisk | Co robi |
@@ -44,7 +57,7 @@ Pobierz nowy `MojaTV-Samsung.wgt` z tego samego linku i zainstaluj go tak samo p
 | Cyfry | przejście do kanału o danym numerze |
 | ⏯ / ⏹ | pauza / stop (także radio grające w tle) |
 
-Przy logowaniu OK na polu tekstowym otwiera klawiaturę telewizora. Żeby nie wpisywać długich danych pilotem, możesz przed instalacją przez Tizen Studio wpisać je w pliku `app/js/defaults.js` (tylko na swoim komputerze — nie wrzucaj tego pliku z danymi na GitHuba).
+Przy ręcznym logowaniu OK na polu tekstowym otwiera klawiaturę telewizora. Zamiast wpisywać dane pilotem, użyj logowania telefonem (wyżej) albo przed instalacją przez Tizen Studio wpisać je w pliku `app/js/defaults.js` (tylko na swoim komputerze — nie wrzucaj tego pliku z danymi na GitHuba).
 
 ## Sposób zapasowy: Tizen Studio
 

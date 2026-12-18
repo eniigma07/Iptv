@@ -1,5 +1,6 @@
 package com.mojatv.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,13 +18,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -41,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,14 +55,24 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.mojatv.app.MojaTvApp
 import com.mojatv.app.data.SavedProfile
+import com.mojatv.app.pair.PairServer
+import com.mojatv.app.pair.SamsungShare
 import com.mojatv.app.pair.TvFinder
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mojatv.app.ui.theme.Accent
 import com.mojatv.app.ui.theme.Background
 import com.mojatv.app.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Telefon: wysyła zapisany profil (dane logowania) na Fire TV — na telewizorze nic nie trzeba wpisywać. */
+/**
+ * Telefon: wysyła zapisany profil (dane logowania) na telewizor — na telewizorze nic nie trzeba wpisywać.
+ *  - Samsung: skanujesz kod QR z ekranu MojaTV, telewizor sam pobiera profil z telefonu ([SamsungShare]),
+ *  - Fire TV: telefon wysyła profil do telewizora (wyszukiwanie w sieci albo adres + PIN).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendToTvScreen(nav: NavController) {
@@ -85,6 +100,74 @@ fun SendToTvScreen(nav: NavController) {
 
     LaunchedEffect(tvs) {
         if (tvs.none { it.name == selectedTv }) selectedTv = tvs.firstOrNull()?.name
+    }
+
+    // ---------------- Samsung: kod QR ----------------
+    var share by remember { mutableStateOf<SamsungShare?>(null) }
+    var shareLink by remember { mutableStateOf<SamsungShare.Link?>(null) }
+    var shareError by remember { mutableStateOf<String?>(null) }
+    var samsungPin by remember { mutableStateOf("") }
+    DisposableEffect(Unit) {
+        onDispose { share?.stop() }
+    }
+    val noStatus = remember { MutableStateFlow<SamsungShare.Status?>(null) }
+    val shareStatus by (share?.status ?: noStatus).collectAsState()
+
+    fun startShare(link: SamsungShare.Link) {
+        val profile = selectedProfile
+        if (profile == null) {
+            shareError = "Najpierw zaloguj się na telefonie."
+            return
+        }
+        share?.stop()
+        share = null
+        shareError = null
+        val phoneIp = PairServer.localIp()
+        if (phoneIp == null) {
+            shareError = "Telefon nie jest połączony z siecią Wi‑Fi."
+            return
+        }
+        val s = SamsungShare(profile.config, profile.name, link.pin, link.tvIp)
+        val err = s.start()
+        if (err != null) {
+            shareError = err
+            return
+        }
+        shareLink = link
+        share = s
+        if (!SamsungShare.sameSubnet(phoneIp, link.tvIp)) {
+            shareError = "Uwaga: telefon ($phoneIp) i telewizor (${link.tvIp}) wyglądają na różne sieci. " +
+                "Połącz telefon z tym samym Wi‑Fi co telewizor."
+        }
+    }
+
+    fun scanQr() {
+        shareError = null
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+            .build()
+        try {
+            GmsBarcodeScanning.getClient(context, options).startScan()
+                .addOnSuccessListener { code ->
+                    val link = SamsungShare.parse(code.rawValue)
+                    if (link == null) shareError = "To nie jest kod MojaTV z telewizora Samsung."
+                    else startShare(link)
+                }
+                .addOnFailureListener {
+                    shareError = "Skaner kodów niedostępny na tym telefonie. Wpisz PIN z ekranu telewizora poniżej."
+                }
+        } catch (e: Exception) {
+            shareError = "Skaner kodów niedostępny na tym telefonie. Wpisz PIN z ekranu telewizora poniżej."
+        }
+    }
+
+    // kod QR otwarty aparatem telefonu (link mojatv://samsung?…)
+    val pendingLink by SamsungShare.pending.collectAsState()
+    LaunchedEffect(pendingLink, selectedProfile) {
+        val link = pendingLink ?: return@LaunchedEffect
+        if (selectedProfile == null) return@LaunchedEffect
+        SamsungShare.pending.value = null
+        startShare(link)
     }
 
     fun send() {
@@ -159,12 +242,11 @@ fun SendToTvScreen(nav: NavController) {
                 .padding(16.dp),
         ) {
             Text(
-                "Na Fire TV otwórz MojaTV. Przy pierwszym uruchomieniu od razu pokaże się ekran z kodem QR i PIN-em, " +
-                    "a później: Ustawienia → Dodaj profil telefonem. Telefon i telewizor muszą być w tej samej sieci Wi‑Fi.",
+                "Telefon i telewizor muszą być w tej samej sieci Wi‑Fi.",
                 color = TextSecondary, fontSize = 14.sp,
             )
 
-            Header("1. Który profil wysłać")
+            Header("Który profil wysłać")
             if (profiles.isEmpty()) {
                 Text("Najpierw zaloguj się na telefonie.", color = TextSecondary)
             }
@@ -181,7 +263,58 @@ fun SendToTvScreen(nav: NavController) {
                 }
             }
 
-            Header("2. Telewizor")
+            // ---------------- Samsung ----------------
+            SectionTitle("Telewizor Samsung")
+            Text(
+                "Na Samsungu otwórz MojaTV — ekran logowania pokazuje kod QR. " +
+                    "Jeśli telewizor jest już zalogowany: Ustawienia → Zmień źródło.",
+                color = TextSecondary, fontSize = 14.sp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = { scanQr() },
+                enabled = selectedProfile != null,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+            ) {
+                Icon(Icons.Filled.QrCodeScanner, null)
+                Spacer(Modifier.width(10.dp))
+                Text("Zeskanuj kod QR z telewizora")
+            }
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = samsungPin,
+                    onValueChange = { v -> samsungPin = v.filter { it.isDigit() }.take(4) },
+                    label = { Text("albo PIN z ekranu TV") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.width(190.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                OutlinedButton(
+                    onClick = { startShare(SamsungShare.Link(samsungPin, null)) },
+                    enabled = selectedProfile != null && samsungPin.length == 4,
+                ) { Text("Udostępnij") }
+            }
+            if (share != null || shareError != null) {
+                SamsungStatusCard(
+                    status = shareStatus,
+                    pin = shareLink?.pin,
+                    error = shareError,
+                    onCancel = { share?.stop(); share = null; shareError = null },
+                )
+            }
+
+            // ---------------- Fire TV ----------------
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            SectionTitle("Fire TV")
+            Text(
+                "Na Fire TV otwórz MojaTV. Przy pierwszym uruchomieniu od razu pokaże się ekran z kodem QR i PIN-em, " +
+                    "a później: Ustawienia → Dodaj profil telefonem.",
+                color = TextSecondary, fontSize = 14.sp,
+            )
+
+            Header("1. Telewizor")
             if (tvs.isEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -209,7 +342,7 @@ fun SendToTvScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
 
-            Header("3. Kod PIN z ekranu telewizora")
+            Header("2. Kod PIN z ekranu telewizora")
             OutlinedTextField(
                 value = pin,
                 onValueChange = { v -> pin = v.filter { it.isDigit() }.take(4) },
@@ -227,7 +360,7 @@ fun SendToTvScreen(nav: NavController) {
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                else Text("Wyślij na telewizor")
+                else Text("Wyślij na Fire TV")
             }
 
             message?.let { m ->
@@ -250,4 +383,62 @@ private fun Header(text: String) {
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 20.dp, bottom = 6.dp),
     )
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 22.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun SamsungStatusCard(status: SamsungShare.Status?, pin: String?, error: String?, onCancel: () -> Unit) {
+    Column(
+        Modifier
+            .padding(top = 14.dp)
+            .fillMaxWidth()
+            .background(Color(0x22FFFFFF), RoundedCornerShape(12.dp))
+            .padding(14.dp),
+    ) {
+        when (status) {
+            SamsungShare.Status.Waiting -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Telewizor szuka telefonu w sieci… zwykle kilka sekund.")
+                }
+                if (pin != null) Text("PIN: $pin", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(
+                    "Nie zamykaj tego ekranu, dopóki telewizor się nie zaloguje.",
+                    color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            SamsungShare.Status.Sent -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Telewizor pobrał dane i wczytuje kanały…")
+            }
+            is SamsungShare.Status.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.CheckCircle, null, tint = Color(0xFF3DD68C))
+                Spacer(Modifier.width(8.dp))
+                Text(status.message)
+            }
+            is SamsungShare.Status.Failed -> Text(status.message, color = MaterialTheme.colorScheme.error)
+            null -> {}
+        }
+        if (error != null) {
+            Text(
+                error,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = if (status == null) 0.dp else 8.dp),
+            )
+        }
+        if (status == SamsungShare.Status.Waiting || status == SamsungShare.Status.Sent) {
+            OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 10.dp)) { Text("Anuluj") }
+        }
+    }
 }

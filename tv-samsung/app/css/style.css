@@ -231,6 +231,18 @@ input.f:focus { border-color: #fff; background: #272d37; }
 .login-error { color: #ff8a8d; min-height: 40px; margin: 10px 0; font-size: 24px; text-align: center; }
 .login .row-btns { justify-content: center; }
 .login .submit { min-width: 400px; justify-content: center; }
+.login-box.wide { width: 1500px; }
+.pair { display: flex; align-items: center; justify-content: center; margin: 20px 0 6px; }
+.qr-box { width: 420px; height: 420px; flex-shrink: 0; border-radius: 18px; overflow: hidden; background: #fff; }
+.qr-box canvas { display: block; width: 420px; height: 420px; }
+.pair-info { margin-left: 60px; width: 820px; }
+.pair-step { display: flex; align-items: flex-start; font-size: 27px; line-height: 38px; margin-bottom: 20px; color: #c5cbd4; }
+.pair-step > b { flex-shrink: 0; width: 44px; height: 44px; line-height: 44px; margin-right: 20px; border-radius: 22px; background: #e5484d; color: #fff; text-align: center; font-size: 24px; }
+.pair-step span b { color: #fff; }
+.pair-pin { margin: 10px 0 16px 64px; font-size: 24px; color: #9ba3af; }
+.pair-pin .pin { margin-left: 14px; font-size: 48px; font-weight: 700; letter-spacing: 10px; color: #fff; vertical-align: middle; }
+.pair-status { display: flex; align-items: center; margin-left: 64px; font-size: 22px; line-height: 32px; color: #9ba3af; }
+.pair-status .spinner { flex-shrink: 0; margin-right: 14px; }
 
 /* ---------- Okna ---------- */
 .modal { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0,0,0,.7); z-index: 50; display: flex; align-items: center; justify-content: center; }

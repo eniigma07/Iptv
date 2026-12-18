@@ -8,6 +8,7 @@
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@babel/preset-env": "^7.26.0",
-    "esbuild": "0.24.2"
+    "esbuild": "0.24.2",
+    "qrcode-generator": "^1.4.4"
   }
 }

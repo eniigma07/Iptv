@@ -25,7 +25,11 @@ let step = 0;
   await page.goto("http://localhost:8000/index.html");
   await shot("logowanie");
 
-  // --- logowanie: złe hasło, potem dobre ---
+  // --- logowanie: zakładka Xtream (domyślnie jest „Telefonem”), złe hasło, potem dobre ---
+  await key("ArrowRight");
+  await key("Enter");
+  await key("ArrowDown", 4);
+  await log("przycisk Zaloguj");
   await page.evaluate(() => {
     document.querySelector('input[name=server]').value = "localhost:8001";
     document.querySelector('input[name=username]').value = "demo";

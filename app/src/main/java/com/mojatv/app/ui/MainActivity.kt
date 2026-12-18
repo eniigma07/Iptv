@@ -1,5 +1,6 @@
 package com.mojatv.app.ui
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,6 +24,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mojatv.app.MojaTvApp
+import com.mojatv.app.pair.SamsungShare
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import com.mojatv.app.ui.theme.MojaTvTheme
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +36,7 @@ class MainActivity : ComponentActivity() {
         // porządek w nagraniach (np. po wyłączeniu telefonu w trakcie nagrywania)
         runCatching { com.mojatv.app.rec.RecordingScheduler.rescheduleAll(this) }
         val isTv = Device.isTv(this)
+        handleLink(intent)
         setContent {
             MojaTvTheme {
                 TvFocusProvider(isTv) {
@@ -42,6 +47,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    /** Kod QR z Samsunga zeskanowany aparatem telefonu (mojatv://samsung?…). */
+    private fun handleLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        SamsungShare.parse(intent.dataString)?.let { SamsungShare.pending.value = it }
     }
 }
 
@@ -56,7 +72,7 @@ object Routes {
     const val PAIR = "pair"
     /** Telefon: dodanie profilu wpisując dane. */
     const val ADD_PROFILE = "add-profile"
-    /** Telefon: wysłanie profilu na Fire TV. */
+    /** Telefon: wysłanie profilu na telewizor (Samsung — kod QR, Fire TV). */
     const val SEND_TO_TV = "send-to-tv"
     fun movie(id: String) = "movie/${Uri.encode(id)}"
     fun series(id: String) = "series/${Uri.encode(id)}"
@@ -115,5 +131,13 @@ fun AppRoot() {
             )
         }
         composable(Routes.SEND_TO_TV) { SendToTvScreen(nav) }
+    }
+
+    // kod QR z Samsunga otwarty aparatem — od razu ekran wysyłania profilu
+    val samsungLink by SamsungShare.pending.collectAsState()
+    LaunchedEffect(samsungLink) {
+        if (samsungLink != null && nav.currentDestination?.route != Routes.SEND_TO_TV) {
+            nav.navigate(Routes.SEND_TO_TV)
+        }
     }
 }

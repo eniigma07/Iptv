@@ -42,6 +42,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- kod QR z ekranu MojaTV na Samsungu: mojatv://samsung?ip=…&pin=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mojatv" android:host="samsung" />
+            </intent-filter>
         </activity>
 
         <activity

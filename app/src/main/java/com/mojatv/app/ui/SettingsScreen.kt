@@ -194,7 +194,7 @@ fun SettingsScreen(nav: NavController, onSignOut: () -> Unit) {
                 nav.navigate(if (isTv) Routes.PAIR else Routes.ADD_PROFILE)
             }
             if (!isTv) {
-                NavLine("Wyślij profil na telewizor (Fire TV)") { nav.navigate(Routes.SEND_TO_TV) }
+                NavLine("Wyślij profil na telewizor (Samsung / Fire TV)") { nav.navigate(Routes.SEND_TO_TV) }
             }
 
             // ---- Odtwarzanie ----
