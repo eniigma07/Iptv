@@ -264,7 +264,7 @@ fun SendToTvScreen(nav: NavController) {
             }
 
             // ---------------- Samsung ----------------
-            SectionTitle("Telewizor Samsung")
+            TvSectionTitle("Telewizor Samsung")
             Text(
                 "Na Samsungu otwórz MojaTV — ekran logowania pokazuje kod QR. " +
                     "Jeśli telewizor jest już zalogowany: Ustawienia → Zmień źródło.",
@@ -307,7 +307,7 @@ fun SendToTvScreen(nav: NavController) {
             // ---------------- Fire TV ----------------
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
-            SectionTitle("Fire TV")
+            TvSectionTitle("Fire TV")
             Text(
                 "Na Fire TV otwórz MojaTV. Przy pierwszym uruchomieniu od razu pokaże się ekran z kodem QR i PIN-em, " +
                     "a później: Ustawienia → Dodaj profil telefonem.",
@@ -386,7 +386,7 @@ private fun Header(text: String) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun TvSectionTitle(text: String) {
     Text(
         text,
         fontSize = 20.sp,
