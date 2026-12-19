@@ -6,6 +6,7 @@ import { repo } from "../repo.js";
 import { Player } from "../player.js";
 import { movieItem, seriesItem, episodeItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
+import { langBar } from "./langs.js";
 
 var ALL = "__all", FAV = "__fav";
 var selectedBy = { movies: ALL, series: ALL, show: ALL };
@@ -78,7 +79,9 @@ export function renderMovies(main) {
     posterGrid(L.grid, list.map(function (m) { return { type: "movie", obj: m }; }), id === FAV ? "Brak ulubionych filmów." : "Brak filmów.");
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
+  if (!options.some(function (o) { return o.id === selectedBy.movies; })) selectedBy.movies = ALL; // kategoria ukryta filtrem języków
   categoryColumn(L.cats, options, selectedBy.movies, fill);
+  langBar(L.cats, "movies", function () { renderMovies(main); });
   fill(selectedBy.movies, false);
 }
 
@@ -101,7 +104,9 @@ export function renderSeries(main) {
     posterGrid(L.grid, list.map(function (s) { return { type: "series", obj: s }; }), id === FAV ? "Brak ulubionych seriali." : "Brak seriali.");
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
+  if (!options.some(function (o) { return o.id === selectedBy.series; })) selectedBy.series = ALL; // kategoria ukryta filtrem języków
   categoryColumn(L.cats, options, selectedBy.series, fill);
+  langBar(L.cats, "series", function () { renderSeries(main); });
   fill(selectedBy.series, false);
 }
 

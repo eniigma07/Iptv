@@ -7,6 +7,7 @@ import { Player, Radio } from "../player.js";
 import { RadioBrowser, credentialsFromUrl } from "../api.js";
 import { liveItem, radioItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
+import { openLanguages, filterLabel } from "./langs.js";
 import { startPairing, drawQr, profileToSource } from "../pairing.js";
 import { openMovie, openSeries } from "./vod.js";
 
@@ -275,6 +276,12 @@ export function renderSettings(main, actions) {
     n.querySelector(".val").textContent = s.hideAdult ? "Tak" : "Nie";
     repo.load(true);
   });
+  var langOpt = opt("Języki i kategorie", langSummary(), function () {
+    openLanguages("live", function () {
+      langOpt.querySelector(".val").textContent = langSummary();
+      nav.focus(langOpt);
+    });
+  });
   opt("Kategorie w zakładce Show", "›", function () { openShowSettings(); });
   opt("Wyczyść historię oglądania", "", function () { repo.clearHistory(); toast("Historia wyczyszczona"); });
   opt("Zmień źródło (wyloguj)", "", function () {
@@ -282,6 +289,12 @@ export function renderSettings(main, actions) {
       if (ok) actions.signOut();
     });
   });
+}
+
+function langSummary() {
+  var parts = [["TV", "live"], ["Filmy", "movies"], ["Seriale", "series"]].filter(function (x) { return repo.langFilter(x[1]); });
+  if (!parts.length) return "Wszystkie ›";
+  return parts.map(function (x) { return x[0] + ": " + filterLabel(x[1]); }).join(" · ") + " ›";
 }
 
 export function openShowSettings(onDone) {

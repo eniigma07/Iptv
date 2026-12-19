@@ -49,6 +49,19 @@ for (let i = 0; i < 30; i++) {
     rating: "8.1", category_id: i === 1 || i > 25 ? "21" : "20" });
 }
 
+// MOCK_LANGS=1: nazwy z oznaczeniami języków (test filtra języków)
+if (process.env.MOCK_LANGS) {
+  liveCats.push({ category_id: "5", category_name: "AR | MBC" }, { category_id: "6", category_name: "|PL| Informacje" },
+    { category_id: "7", category_name: "UK: News" }, { category_id: "8", category_name: "Mix" });
+  [["AR - MBC 1", "5"], ["AR - MBC Drama", "5"], ["MBC Action", "5"], ["TVP Info", "6"], ["PL: Polsat News", "6"], ["BBC One", "7"],
+    ["AR - Al Jazeera", "8"], ["قناة العربية", "8"], ["PL - TVN 24", "8"], ["DE - ARD", "8"], ["Euronews", "8"]].forEach(([n, c], i) =>
+    live.push({ num: 200 + i, name: n, stream_id: 3000 + i, stream_icon: "", epg_channel_id: null, category_id: c }));
+  vodCats.push({ category_id: "13", category_name: "AR - أفلام عربية" }, { category_id: "14", category_name: "VOD Mix" });
+  [["AR - Joker", "14"], ["PL - Joker", "14"], ["Joker", "14"], ["Wiedźmin: Pochodzenie", "14"], ["فيلم عربي", "13"], ["The Message", "13"],
+    ["EN - Avatar", "14"], ["IT (2017)", "10"]].forEach(([n, c], i) =>
+    movies.push({ name: n, stream_id: 6000 + i, stream_icon: "", rating: "7", category_id: c, container_extension: "webm", added: String(1600000000 + i) }));
+}
+
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 
 function api(q, res) {

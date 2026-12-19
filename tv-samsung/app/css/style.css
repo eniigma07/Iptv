@@ -76,6 +76,12 @@ body.playing #app > .shell, body.playing #app > .detail, body.playing #app > .mo
 .cat.sel { color: #fff; background: #1f242d; }
 .cat.focused { background: #e5484d; color: #fff; }
 .cat.focused .cnt { color: #ffd7d8; }
+.lang-bar { margin: 0 0 18px; padding: 0 0 16px; border-bottom: 1px solid #1f242d; }
+.lang-title { font-size: 20px; color: #6b7380; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 12px; }
+.lang-chips { display: flex; flex-wrap: wrap; }
+.lang-chip { width: 172px; height: 52px; line-height: 46px; margin: 0 8px 8px 0; border-radius: 26px; text-align: center; font-size: 22px; color: #c5cbd4; background: #161a21; border: 3px solid #2a303a; white-space: nowrap; overflow: hidden; }
+.lang-chip.on { background: #2b1416; border-color: #e5484d; color: #fff; }
+.lang-chip.focused { background: #e5484d; border-color: #e5484d; color: #fff; }
 
 .chan-list { width: 760px; height: 1080px; padding: 36px 20px 400px; }
 .chan-list.wide { width: 1220px; padding-right: 50px; }
@@ -218,6 +224,16 @@ input.f:focus { border-color: #fff; background: #272d37; }
 .check.on .box { background: #e5484d; border-color: #e5484d; }
 .check small { margin-left: auto; color: #6b7380; font-size: 20px; }
 .check.focused { background: #1f242d; border-color: #e5484d; }
+.langs-screen h2 { font-size: 32px; margin: 36px 0 6px; }
+.langs-screen .sect-tabs { margin: 10px 0 0; }
+.check.featured { background: #161a21; }
+.check .star { font-style: normal; color: #f5b84a; margin-left: 8px; }
+.check .hint-txt { font-style: normal; color: #6b7380; font-size: 20px; margin-left: 8px; }
+.cat-lang .cl-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cat-lang .cl-count { margin: 0 30px 0 20px !important; }
+.cat-lang .cl-lang { width: 260px; text-align: right; color: #9ba3af; font-weight: 500; }
+.cat-lang .cl-lang.hl { color: #fff; }
+.cat-lang .cl-lang.manual { color: #f5b84a; }
 
 /* ---------- Logowanie ---------- */
 .login-wrap { width: 1920px; height: 1080px; }

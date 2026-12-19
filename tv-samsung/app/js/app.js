@@ -1904,12 +1904,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         by = b.top + b.height / 2;
       var primary, overlap, secondary;
       if (dir === "left") {
-        if (b.right > a.left + 1 && bx >= ax) continue;
+        if (b.right > a.left + 1 && (bx >= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
         primary = Math.max(0, a.left - b.right);
         overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         secondary = Math.abs(by - ay);
       } else if (dir === "right") {
-        if (b.left < a.right - 1 && bx <= ax) continue;
+        if (b.left < a.right - 1 && (bx <= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
         primary = Math.max(0, b.left - a.right);
         overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         secondary = Math.abs(by - ay);
@@ -2241,7 +2241,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           root2 = root2 || {};
           var info = root2.info || {};
           var seasons = {};
-          function add(o, hint) {
+          function add2(o, hint) {
             var id = str(o, "id");
             if (!id) return;
             var season = parseInt(str(o, "season"), 10) || hint;
@@ -2263,13 +2263,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           if (Array.isArray(eps)) {
             eps.forEach(function (x, i) {
               if (Array.isArray(x)) x.forEach(function (o) {
-                add(o, i + 1);
-              });else if (x) add(x, 1);
+                add2(o, i + 1);
+              });else if (x) add2(x, 1);
             });
           } else if (eps && _typeof(eps) === "object") {
             Object.keys(eps).forEach(function (k) {
               (eps[k] || []).forEach(function (o) {
-                add(o, parseInt(k, 10) || 1);
+                add2(o, parseInt(k, 10) || 1);
               });
             });
           }
@@ -2521,6 +2521,197 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }
   };
 
+  // src/lang.js
+  var FEATURED = ["ar", "pl"];
+  var NONE = "?";
+  var NAMES = {
+    ar: "Arabski",
+    pl: "Polski",
+    en: "Angielski",
+    de: "Niemiecki",
+    fr: "Francuski",
+    es: "Hiszpański",
+    it: "Włoski",
+    tr: "Turecki",
+    ru: "Rosyjski",
+    ua: "Ukraiński",
+    nl: "Niderlandzki",
+    pt: "Portugalski",
+    in: "Indyjskie",
+    fa: "Perski",
+    ku: "Kurdyjski",
+    ur: "Urdu",
+    al: "Albański",
+    gr: "Grecki",
+    ro: "Rumuński",
+    bg: "Bułgarski",
+    yu: "Bałkańskie (ex-YU)",
+    hu: "Węgierski",
+    cz: "Czeski",
+    sk: "Słowacki",
+    se: "Szwedzki",
+    no: "Norweski",
+    dk: "Duński",
+    fi: "Fiński",
+    he: "Hebrajski",
+    zh: "Chiński",
+    ja: "Japoński",
+    ko: "Koreański",
+    ph: "Filipińskie",
+    af: "Afrykańskie",
+    lat: "Latynoskie"
+  };
+  NAMES[NONE] = "Bez oznaczenia";
+  function langName(code) {
+    return NAMES[code] || String(code).toUpperCase();
+  }
+  var CODES = {};
+  function add(code, words) {
+    words.split(" ").forEach(function (w) {
+      CODES[w] = code;
+    });
+  }
+  add("ar", "AR ARA ARB ARAB ARABIC ARABIA ARABE ARABI ARABY KSA UAE SA AE EG MA DZ TN LB IQ KW QA OM JO SY YE LY SD PS BH GULF KHALEEJ KHALIJI MAGHREB EGYPT SAUDI OMAN");
+  add("pl", "PL POL POLSKA POLSKI POLSKIE POLISH POLAND");
+  add("en", "EN ENG UK GB US USA ENGLISH CA AU IE NZ");
+  add("de", "DE GER DEU GERMAN DEUTSCH AT CH");
+  add("fr", "FR FRA FRENCH FRANCE BE");
+  add("es", "ES ESP SPA SPANISH ESPANOL");
+  add("it", "IT ITA ITALIAN ITALIA");
+  add("tr", "TR TUR TURK TURKISH TURKIYE");
+  add("ru", "RU RUS RUSSIAN");
+  add("ua", "UA UKR UKRAINE");
+  add("nl", "NL NED DUTCH");
+  add("pt", "PT POR BR PORTUGAL BRAZIL BRASIL");
+  add("in", "IN IND HINDI INDIA PUNJABI TAMIL");
+  add("fa", "IR FA PER PERSIAN FARSI IRAN");
+  add("ku", "KU KUR KURD KURDISH");
+  add("ur", "PK URDU PAKISTAN");
+  add("al", "AL ALB ALBANIA");
+  add("gr", "GR GRE GREEK");
+  add("ro", "RO ROM ROMANIA");
+  add("bg", "BG BUL BULGARIA");
+  add("yu", "EXYU YU SRB RS HR BA MK SI SERBIA CROATIA");
+  add("hu", "HU HUN HUNGARY");
+  add("cz", "CZ CZE");
+  add("sk", "SK SVK");
+  add("se", "SE SWE SWEDEN");
+  add("no", "NO NOR NORWAY");
+  add("dk", "DK DEN DENMARK");
+  add("fi", "FI FIN FINLAND");
+  add("he", "IL HEB ISRAEL");
+  add("zh", "CN CHN CHINA CHINESE");
+  add("ja", "JP JPN JAPAN");
+  add("ko", "KR KOR KOREA");
+  add("ph", "PH FILIPINO PHILIPPINES");
+  add("af", "AFR AFRICA");
+  add("lat", "LAT LATINO LATAM");
+  var SEP = "#[](){}|┃│▎▏║:-–—_•★⭐✦»«>/";
+  var BRACKETS = /[[\](){}|┃│▎▏║]/g;
+  function isSep(ch) {
+    return SEP.indexOf(ch) >= 0;
+  }
+  function codeOf(word) {
+    if (!word) return null;
+    var up = word.toUpperCase();
+    var code = CODES[up];
+    if (!code) return null;
+    if (word.length <= 3 && word !== up) return null;
+    return code;
+  }
+  function leadingCode(s) {
+    var i = 0;
+    while (i < s.length && (isSep(s.charAt(i)) || s.charAt(i) === " ")) i++;
+    var start = i;
+    var paren = s.slice(0, start).indexOf("(") >= 0;
+    var limit = Math.min(s.length, start + 24);
+    for (; i < limit; i++) {
+      var ch = s.charAt(i);
+      if (ch === ")" && paren) break;
+      if (isSep(ch) && ch !== "(" && ch !== ")") break;
+    }
+    var head;
+    if (i < limit) head = s.slice(start, i);else {
+      var first = s.slice(start).split(/\s+/)[0] || "";
+      var fc = first.length >= 2 && first.length <= 3 && s.slice(start).indexOf(" ") > 0 ? codeOf(first) : null;
+      return fc && FEATURED.indexOf(fc) >= 0 ? fc : null;
+    }
+    var words = head.replace(BRACKETS, " ").trim().split(/[\s.]+/).filter(Boolean);
+    if (!words.length || words.length > 3) return null;
+    var found = null;
+    for (var w = 0; w < words.length; w++) {
+      var c = codeOf(words[w]);
+      if (c) {
+        if (!found) found = c;
+      } else if (!QUALIFIER.test(words[w])) return null;
+    }
+    return found;
+  }
+  var QUALIFIER = /^(HD|FHD|UHD|SD|4K|8K|VIP|VOD|TV|LIVE|NEW|HEVC|H265|PPV|24\/7|RAW|PLUS|PREMIUM|MULTI|SUB|DUB|SUBS|SERIES|MOVIES|FILM|FILMY|SERIALE|KINO|NOWE|\d+)$/i;
+  function trailingCode(s) {
+    var m = /[[(|┃│▎:\-–—]\s*([A-Za-z]{2,8})\s*[\])|┃│▎]?\s*$/.exec(s);
+    if (m) return codeOf(m[1]);
+    m = /\S\s+([A-Z]{2,3})\s*$/.exec(s);
+    return m ? codeOf(m[1]) : null;
+  }
+  var AR_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  var PL_LETTERS = /[ąćęłńśźżĄĆĘŁŃŚŹŻ]/;
+  var AR_WORDS = /(^|[^a-z])(arabic|arabia|arab|mbc|rotana|shahid|aljazeera|al jazeera|alarabiya|al arabiya|ssc|alkass)([^a-z]|$)/;
+  var PL_WORDS = /(^|[^a-z])(polska|polski|polskie|polsku|polish|poland|lektor|napisy|dubbing|tvp|polsat|tvn)([^a-z]|$)/;
+  function taggedLang(name) {
+    var s = String(name || "").trim();
+    if (!s) return null;
+    return leadingCode(s) || trailingCode(s);
+  }
+  function hintedLang(name) {
+    var s = String(name || "");
+    if (AR_SCRIPT.test(s)) return "ar";
+    if (PL_LETTERS.test(s)) return "pl";
+    var low = s.toLowerCase();
+    if (AR_WORDS.test(low)) return "ar";
+    if (PL_WORDS.test(low)) return "pl";
+    return null;
+  }
+  function tagSection(section, categories, items, overrides) {
+    var catTag = {},
+      catHint = {},
+      catOverride = {};
+    categories.forEach(function (c) {
+      var o = overrides && overrides[section + ":" + c.id];
+      if (o) catOverride[c.id] = o;
+      catTag[c.id] = taggedLang(c.name);
+      catHint[c.id] = hintedLang(c.name);
+      c.autoLang = catTag[c.id] || catHint[c.id] || null;
+      c.lang = o || c.autoLang || NONE;
+    });
+    items.forEach(function (x) {
+      var cid = x.categoryId;
+      x.lang = taggedLang(x.name) || catOverride[cid] || catTag[cid] || hintedLang(x.name) || catHint[cid] || NONE;
+    });
+  }
+  function languageCounts(items) {
+    var m = {};
+    items.forEach(function (x) {
+      m[x.lang] = (m[x.lang] || 0) + 1;
+    });
+    var codes = Object.keys(m).filter(function (c) {
+      return FEATURED.indexOf(c) < 0 && c !== NONE;
+    });
+    codes.sort(function (a, b) {
+      return m[b] - m[a];
+    });
+    return FEATURED.concat(codes).concat([NONE]).map(function (c) {
+      return {
+        code: c,
+        name: langName(c),
+        count: m[c] || 0
+      };
+    });
+  }
+  function passes(filter, lang) {
+    return !filter || !filter.length || filter.indexOf(lang) >= 0;
+  }
+
   // src/repo.js
   var listeners = [];
   var repo = {
@@ -2529,13 +2720,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       liveFormat: "ts",
       hideAdult: false,
       radioCountry: "PL",
-      showCategories: null
+      showCategories: null,
+      // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
+      langFilter: {
+        live: null,
+        movies: null,
+        series: null
+      },
+      langOverrides: {}
     }, store.get("settings", {})),
     favorites: store.get("favorites", []),
     recent: store.get("recent", []),
     progress: store.get("progress", {}),
     account: null,
     catalog: null,
+    /** Pełny katalog (przed filtrem języków). */
+    fullCatalog: null,
     loading: false,
     error: null,
     epgCache: {},
@@ -2579,6 +2779,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     signOut: function signOut() {
       this.source = null;
       this.catalog = null;
+      this.fullCatalog = null;
       this.account = null;
       this.epgCache = {};
       this.detailCache = {};
@@ -2629,7 +2830,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         cat.radioChannels = cat.live.filter(function (ch) {
           return radioCats[ch.categoryId];
         });
-        self.catalog = cat;
+        self.fullCatalog = cat;
+        self.catalog = self.filteredCatalog();
         self.detailCache = {};
       }).catch(function (e) {
         self.error = friendlyError(e);
@@ -2778,6 +2980,94 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       store.set("progress", {});
       store.set("recent", []);
     },
+    // ---------------- Języki ----------------
+    /** Katalog po filtrze języków (pozycje dostają pole .lang). */
+    filteredCatalog: function filteredCatalog() {
+      var c = this.fullCatalog;
+      if (!c) return null;
+      var ov = this.settings.langOverrides || {};
+      tagSection("live", c.liveCategories, c.live, ov);
+      tagSection("movie", c.movieCategories, c.movies, ov);
+      tagSection("series", c.seriesCategories, c.series, ov);
+      var f = this.settings.langFilter || {};
+      function sect(cats, items, filter) {
+        if (!filter || !filter.length) return {
+          cats,
+          items
+        };
+        var kept = items.filter(function (x) {
+          return passes(filter, x.lang);
+        });
+        var used = {};
+        kept.forEach(function (x) {
+          used[x.categoryId] = 1;
+        });
+        return {
+          cats: cats.filter(function (x) {
+            return used[x.id];
+          }),
+          items: kept
+        };
+      }
+      var l = sect(c.liveCategories, c.live, f.live);
+      var m = sect(c.movieCategories, c.movies, f.movies);
+      var s = sect(c.seriesCategories, c.series, f.series);
+      return Object.assign({}, c, {
+        liveCategories: l.cats,
+        live: l.items,
+        movieCategories: m.cats,
+        movies: m.items,
+        seriesCategories: s.cats,
+        series: s.items
+      });
+    },
+    /** Ponowne przefiltrowanie (bez pobierania playlisty). silent = bez odświeżania ekranu. */
+    applyLanguages: function applyLanguages(silent) {
+      this.saveSettings();
+      if (!this.fullCatalog) return;
+      this.catalog = this.filteredCatalog();
+      if (!silent) this.emit("catalog");
+    },
+    /** section: "live" | "movies" | "series" */
+    langFilter: function langFilter(section) {
+      var f = (this.settings.langFilter || {})[section];
+      return f && f.length ? f : null;
+    },
+    setLangFilter: function setLangFilter(section, codes, silent) {
+      if (!this.settings.langFilter) this.settings.langFilter = {};
+      this.settings.langFilter[section] = codes && codes.length ? codes.slice() : null;
+      this.applyLanguages(silent);
+    },
+    /** Ręczny język kategorii (code = null → automatycznie). */
+    setCategoryLang: function setCategoryLang(section, catId, code, silent) {
+      var ov = this.settings.langOverrides || (this.settings.langOverrides = {});
+      var key = sectionPrefix(section) + ":" + catId;
+      if (code) ov[key] = code;else delete ov[key];
+      this.applyLanguages(silent);
+    },
+    /** Kategorie i pozycje sekcji przed filtrem. */
+    sectionAll: function sectionAll(section) {
+      var c = this.fullCatalog;
+      if (!c) return {
+        cats: [],
+        items: []
+      };
+      if (section === "live") return {
+        cats: c.liveCategories,
+        items: c.live
+      };
+      if (section === "movies") return {
+        cats: c.movieCategories,
+        items: c.movies
+      };
+      return {
+        cats: c.seriesCategories,
+        items: c.series
+      };
+    },
+    langStats: function langStats(section) {
+      return languageCounts(this.sectionAll(section).items);
+    },
     // ---------------- Show ----------------
     allShowCandidates: function allShowCandidates() {
       var c = this.catalog;
@@ -2835,6 +3125,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       };
     }
   };
+  function sectionPrefix(section) {
+    return section === "movies" ? "movie" : section;
+  }
   var SHOW_WORDS = ["show", "program", "reality", "talk", "rozrywk", "entertain", "dokument", "documentar", "kabaret", "stand-up", "stand up", "standup", "teleturniej", "quiz", "magazyn", "lifestyle", "kulinar", "cooking", "travel", "podroz", "variety", "برامج", "منوعات", "وثائقي", "عروض"];
   var ADULT = ["xxx", "adult", "18+", "+18", "porn", "erotic", "erotyk", "dla doroslych"];
   function isAdult(name) {
@@ -3647,6 +3940,179 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return false;
   }
 
+  // src/screens/langs.js
+  var SECTIONS = [{
+    id: "live",
+    name: "Kanały"
+  }, {
+    id: "movies",
+    name: "Filmy"
+  }, {
+    id: "series",
+    name: "Seriale"
+  }];
+  function langBar(catsBox, section, rerender) {
+    var filter = repo.langFilter(section) || [];
+    var others = filter.filter(function (c) {
+      return FEATURED.indexOf(c) < 0;
+    });
+    var chips = [{
+      code: "all",
+      name: "Wszystkie",
+      on: !filter.length
+    }].concat(FEATURED.map(function (c) {
+      return {
+        code: c,
+        name: langName(c),
+        on: filter.indexOf(c) >= 0
+      };
+    })).concat([{
+      code: "more",
+      name: others.length ? "Więcej (+" + others.length + ")" : "Więcej…",
+      on: others.length > 0
+    }]);
+    var bar = el('<div class="lang-bar"><div class="lang-title">Języki</div><div class="lang-chips"></div></div>');
+    var box = bar.querySelector(".lang-chips");
+    chips.forEach(function (c) {
+      var n = el('<div class="lang-chip f' + (c.on ? " on" : "") + '" data-group="langs" data-code="' + c.code + '">' + esc(c.name) + "</div>");
+      n.onEnter = function () {
+        if (c.code === "more") {
+          openLanguages(section, function () {
+            redraw("more");
+          });
+          return;
+        }
+        var next;
+        if (c.code === "all") next = null;else {
+          var cur = (repo.langFilter(section) || []).slice();
+          var i2 = cur.indexOf(c.code);
+          if (i2 >= 0) cur.splice(i2, 1);else cur.push(c.code);
+          next = cur;
+        }
+        repo.setLangFilter(section, next, true);
+        redraw(c.code);
+      };
+      box.appendChild(n);
+    });
+    function redraw(code) {
+      rerender();
+      var target = document.querySelector('.lang-chip[data-code="' + code + '"]');
+      if (target) nav.focus(target);
+    }
+    catsBox.insertBefore(bar, catsBox.firstChild);
+    var chipNodes = box.querySelectorAll(".lang-chip");
+    var firstCat = catsBox.querySelector(".cat");
+    for (var i = 2; i < chipNodes.length; i++) {
+      chipNodes[i].onKey = function (k) {
+        if (k !== "down" || !firstCat) return false;
+        nav.focus(catsBox.querySelector(".cat.sel") || firstCat);
+        return true;
+      };
+    }
+    if (firstCat) {
+      firstCat.onKey = function (k) {
+        if (k !== "up") return false;
+        nav.focus(chipNodes[2]);
+        return true;
+      };
+    }
+    return bar;
+  }
+  function filterLabel(section) {
+    var f = repo.langFilter(section);
+    if (!f) return "Wszystkie";
+    return f.map(langName).join(", ");
+  }
+  function openLanguages(section, onDone) {
+    if (!repo.fullCatalog) {
+      toast("Playlista jeszcze się wczytuje…");
+      return;
+    }
+    section = section || "live";
+    var o = el('<div class="detail plain"><div class="detail-content scroll langs-screen"><h1>Języki i kategorie</h1><div class="row-btns sect-tabs"></div><h2>Pokazuj języki</h2><p class="muted small">OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.</p><div class="checks langs-list"></div><h2>Język kategorii</h2><p class="muted small">Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia. Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.</p><div class="checks cats-list"></div></div></div>');
+    document.getElementById("app").appendChild(o);
+    var changed = false;
+    function close() {
+      nav.pop();
+      if (o.parentNode) o.parentNode.removeChild(o);
+      if (changed) repo.applyLanguages(true);
+      if (onDone) onDone(changed);
+    }
+    nav.push(o, {
+      onBack: close
+    });
+    var tabs = o.querySelector(".sect-tabs");
+    var langsBox = o.querySelector(".langs-list");
+    var catsBox = o.querySelector(".cats-list");
+    SECTIONS.forEach(function (sct) {
+      var b = el('<div class="btn f tab" data-s="' + sct.id + '">' + esc(sct.name) + "</div>");
+      b.onEnter = function () {
+        section = sct.id;
+        render2();
+      };
+      tabs.appendChild(b);
+    });
+    function render2() {
+      tabs.querySelectorAll(".tab").forEach(function (b) {
+        b.classList.toggle("sel", b.getAttribute("data-s") === section);
+      });
+      renderLangs();
+      renderCats();
+    }
+    function renderLangs() {
+      var filter = (repo.langFilter(section) || []).slice();
+      langsBox.innerHTML = "";
+      repo.langStats(section).forEach(function (l) {
+        if (!l.count && FEATURED.indexOf(l.code) < 0) return;
+        var on = filter.indexOf(l.code) >= 0;
+        var featured = FEATURED.indexOf(l.code) >= 0;
+        var n = el('<div class="check f' + (on ? " on" : "") + (featured ? " featured" : "") + '"><span class="box"></span><span>' + esc(l.name) + (featured ? ' <em class="star">★</em>' : "") + (l.code === NONE ? ' <em class="hint-txt">(nie rozpoznano języka)</em>' : "") + "</span><small>" + l.count + "</small></div>");
+        n.onEnter = function () {
+          var f = (repo.langFilter(section) || []).slice();
+          var i = f.indexOf(l.code);
+          if (i >= 0) f.splice(i, 1);else f.push(l.code);
+          repo.setLangFilter(section, f, true);
+          changed = true;
+          n.classList.toggle("on", i < 0);
+        };
+        langsBox.appendChild(n);
+      });
+    }
+    function renderCats() {
+      var all = repo.sectionAll(section);
+      var counts2 = {};
+      all.items.forEach(function (x) {
+        counts2[x.categoryId] = (counts2[x.categoryId] || 0) + 1;
+      });
+      var prefix = section === "movies" ? "movie:" : section + ":";
+      lazyList(catsBox, all.cats, function (cat) {
+        var n = el('<div class="check cat-lang f"><span class="cl-name"></span><small class="cl-count"></small><b class="cl-lang"></b></div>');
+        n.querySelector(".cl-name").textContent = cat.name;
+        n.querySelector(".cl-count").textContent = counts2[cat.id] || 0;
+        function label() {
+          var manual = (repo.settings.langOverrides || {})[prefix + cat.id];
+          var lang = manual || cat.autoLang || NONE;
+          var b = n.querySelector(".cl-lang");
+          b.textContent = langName(lang) + (manual ? " ✎" : " · auto");
+          b.className = "cl-lang" + (manual ? " manual" : "") + (lang === "ar" || lang === "pl" ? " hl" : "");
+        }
+        label();
+        n.onEnter = function () {
+          var cycle = [null, "ar", "pl", NONE];
+          var cur = (repo.settings.langOverrides || {})[prefix + cat.id] || null;
+          var next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+          repo.setCategoryLang(section, cat.id, next, true);
+          changed = true;
+          label();
+          renderLangs();
+        };
+        return n;
+      }, 40);
+    }
+    render2();
+    nav.focus(tabs.querySelector('.tab[data-s="' + section + '"]'));
+  }
+
   // src/screens/live.js
   var FAV = "__fav";
   var ALL = "__all";
@@ -3755,7 +4221,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       renderPanel(panel, items[0]);
       if (focusList) nav.focus(listBox.querySelector(".f"));
     }
+    if (!options.some(function (o) {
+      return o.id === selected;
+    })) selected = ALL;
     categoryColumn(catsBox, options, selected, fill);
+    langBar(catsBox, "live", function () {
+      renderLive(main2);
+    });
     fill(selected, false);
   }
   function renderPanel(panel, item2) {
@@ -3874,7 +4346,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }), id === FAV2 ? "Brak ulubionych filmów." : "Brak filmów.");
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
+    if (!options.some(function (o) {
+      return o.id === selectedBy.movies;
+    })) selectedBy.movies = ALL2;
     categoryColumn(L.cats, options, selectedBy.movies, fill);
+    langBar(L.cats, "movies", function () {
+      renderMovies(main2);
+    });
     fill(selectedBy.movies, false);
   }
   function renderSeries(main2) {
@@ -3918,7 +4396,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }), id === FAV2 ? "Brak ulubionych seriali." : "Brak seriali.");
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
+    if (!options.some(function (o) {
+      return o.id === selectedBy.series;
+    })) selectedBy.series = ALL2;
     categoryColumn(L.cats, options, selectedBy.series, fill);
+    langBar(L.cats, "series", function () {
+      renderSeries(main2);
+    });
     fill(selectedBy.series, false);
   }
   function renderShow(main2, openShowSettings2) {
@@ -4642,6 +5126,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       n.querySelector(".val").textContent = s.hideAdult ? "Tak" : "Nie";
       repo.load(true);
     });
+    var langOpt = opt("Języki i kategorie", langSummary(), function () {
+      openLanguages("live", function () {
+        langOpt.querySelector(".val").textContent = langSummary();
+        nav.focus(langOpt);
+      });
+    });
     opt("Kategorie w zakładce Show", "›", function () {
       openShowSettings();
     });
@@ -4654,6 +5144,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         if (ok) actions.signOut();
       });
     });
+  }
+  function langSummary() {
+    var parts = [["TV", "live"], ["Filmy", "movies"], ["Seriale", "series"]].filter(function (x) {
+      return repo.langFilter(x[1]);
+    });
+    if (!parts.length) return "Wszystkie ›";
+    return parts.map(function (x) {
+      return x[0] + ": " + filterLabel(x[1]);
+    }).join(" · ") + " ›";
   }
   function openShowSettings(onDone) {
     if (!repo.catalog) {

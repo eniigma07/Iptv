@@ -1,17 +1,24 @@
 // Stan aplikacji: źródło, katalog, ulubione, historia, ustawienia.
 import { store, normalize, httpText } from "./util.js";
 import { Xtream, normalizeServer, fetchM3u, catalogFromM3u, isRadioName } from "./api.js";
+import { tagSection, languageCounts, passes } from "./lang.js";
 
 var listeners = [];
 
 export const repo = {
   source: store.get("source", null),
-  settings: Object.assign({ liveFormat: "ts", hideAdult: false, radioCountry: "PL", showCategories: null }, store.get("settings", {})),
+  settings: Object.assign({
+    liveFormat: "ts", hideAdult: false, radioCountry: "PL", showCategories: null,
+    // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
+    langFilter: { live: null, movies: null, series: null }, langOverrides: {},
+  }, store.get("settings", {})),
   favorites: store.get("favorites", []),
   recent: store.get("recent", []),
   progress: store.get("progress", {}),
   account: null,
   catalog: null,
+  /** Pełny katalog (przed filtrem języków). */
+  fullCatalog: null,
   loading: false,
   error: null,
   epgCache: {},
@@ -51,6 +58,7 @@ export const repo = {
   signOut: function () {
     this.source = null;
     this.catalog = null;
+    this.fullCatalog = null;
     this.account = null;
     this.epgCache = {};
     this.detailCache = {};
@@ -103,7 +111,8 @@ export const repo = {
       var radioCats = {};
       cat.liveCategories.forEach(function (c) { if (isRadioName(c.name)) radioCats[c.id] = 1; });
       cat.radioChannels = cat.live.filter(function (ch) { return radioCats[ch.categoryId]; });
-      self.catalog = cat;
+      self.fullCatalog = cat;
+      self.catalog = self.filteredCatalog();
       self.detailCache = {};
     }).catch(function (e) {
       self.error = friendlyError(e);
@@ -208,6 +217,71 @@ export const repo = {
     store.set("recent", []);
   },
 
+  // ---------------- Języki ----------------
+
+  /** Katalog po filtrze języków (pozycje dostają pole .lang). */
+  filteredCatalog: function () {
+    var c = this.fullCatalog;
+    if (!c) return null;
+    var ov = this.settings.langOverrides || {};
+    tagSection("live", c.liveCategories, c.live, ov);
+    tagSection("movie", c.movieCategories, c.movies, ov);
+    tagSection("series", c.seriesCategories, c.series, ov);
+    var f = this.settings.langFilter || {};
+    function sect(cats, items, filter) {
+      if (!filter || !filter.length) return { cats: cats, items: items };
+      var kept = items.filter(function (x) { return passes(filter, x.lang); });
+      var used = {};
+      kept.forEach(function (x) { used[x.categoryId] = 1; });
+      return { cats: cats.filter(function (x) { return used[x.id]; }), items: kept };
+    }
+    var l = sect(c.liveCategories, c.live, f.live);
+    var m = sect(c.movieCategories, c.movies, f.movies);
+    var s = sect(c.seriesCategories, c.series, f.series);
+    return Object.assign({}, c, {
+      liveCategories: l.cats, live: l.items,
+      movieCategories: m.cats, movies: m.items,
+      seriesCategories: s.cats, series: s.items,
+    });
+  },
+
+  /** Ponowne przefiltrowanie (bez pobierania playlisty). silent = bez odświeżania ekranu. */
+  applyLanguages: function (silent) {
+    this.saveSettings();
+    if (!this.fullCatalog) return;
+    this.catalog = this.filteredCatalog();
+    if (!silent) this.emit("catalog");
+  },
+
+  /** section: "live" | "movies" | "series" */
+  langFilter: function (section) {
+    var f = (this.settings.langFilter || {})[section];
+    return f && f.length ? f : null;
+  },
+  setLangFilter: function (section, codes, silent) {
+    if (!this.settings.langFilter) this.settings.langFilter = {};
+    this.settings.langFilter[section] = codes && codes.length ? codes.slice() : null;
+    this.applyLanguages(silent);
+  },
+  /** Ręczny język kategorii (code = null → automatycznie). */
+  setCategoryLang: function (section, catId, code, silent) {
+    var ov = this.settings.langOverrides || (this.settings.langOverrides = {});
+    var key = sectionPrefix(section) + ":" + catId;
+    if (code) ov[key] = code; else delete ov[key];
+    this.applyLanguages(silent);
+  },
+  /** Kategorie i pozycje sekcji przed filtrem. */
+  sectionAll: function (section) {
+    var c = this.fullCatalog;
+    if (!c) return { cats: [], items: [] };
+    if (section === "live") return { cats: c.liveCategories, items: c.live };
+    if (section === "movies") return { cats: c.movieCategories, items: c.movies };
+    return { cats: c.seriesCategories, items: c.series };
+  },
+  langStats: function (section) {
+    return languageCounts(this.sectionAll(section).items);
+  },
+
   // ---------------- Show ----------------
 
   allShowCandidates: function () {
@@ -241,6 +315,10 @@ export const repo = {
     return { live: pick(c.live), movies: pick(c.movies), series: pick(c.series) };
   },
 };
+
+function sectionPrefix(section) {
+  return section === "movies" ? "movie" : section;
+}
 
 var SHOW_WORDS = [
   "show", "program", "reality", "talk", "rozrywk", "entertain", "dokument", "documentar",

@@ -5,6 +5,7 @@ import { nav } from "../nav.js";
 import { repo } from "../repo.js";
 import { Player } from "../player.js";
 import { liveItem, catalogGate } from "../items.js";
+import { langBar } from "./langs.js";
 
 var FAV = "__fav", ALL = "__all", RECENT = "__recent";
 var selected = ALL;
@@ -94,7 +95,9 @@ export function renderLive(main) {
     if (focusList) nav.focus(listBox.querySelector(".f"));
   }
 
+  if (!options.some(function (o) { return o.id === selected; })) selected = ALL; // kategoria ukryta filtrem języków
   categoryColumn(catsBox, options, selected, fill);
+  langBar(catsBox, "live", function () { renderLive(main); });
   fill(selected, false);
 }
 

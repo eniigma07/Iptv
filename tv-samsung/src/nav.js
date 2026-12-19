@@ -159,12 +159,12 @@ function findNext(root, from, dir) {
     var bx = b.left + b.width / 2, by = b.top + b.height / 2;
     var primary, overlap, secondary;
     if (dir === "left") {
-      if (b.right > a.left + 1 && bx >= ax) continue;
+      if (b.right > a.left + 1 && (bx >= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
       primary = Math.max(0, a.left - b.right);
       overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       secondary = Math.abs(by - ay);
     } else if (dir === "right") {
-      if (b.left < a.right - 1 && bx <= ax) continue;
+      if (b.left < a.right - 1 && (bx <= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
       primary = Math.max(0, b.left - a.right);
       overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       secondary = Math.abs(by - ay);
