@@ -7,6 +7,9 @@ import { Player, Radio } from "./player.js";
 import { renderLive } from "./screens/live.js";
 import { renderMovies, renderSeries, renderShow } from "./screens/vod.js";
 import { renderHome, renderRadio, renderSearch, renderSettings, renderLogin, openShowSettings } from "./screens/other.js";
+import { renderProfiles } from "./screens/profiles.js";
+import { t, LANG, applyDocumentLang } from "./i18n.js";
+import { activeProfile, setActive, chosenThisSession, markChosen } from "./profiles.js";
 
 var MENU = [
   ["home", "Start", "home"],
@@ -55,7 +58,7 @@ function buildShell() {
   main = shell.querySelector(".main");
   var menu = shell.querySelector(".menu");
   MENU.forEach(function (m) {
-    var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + m[1] + "</span></div>");
+    var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + esc(t(m[1])) + "</span></div>");
     n.onEnter = function () { goTo(m[0], true); };
     menu.appendChild(n);
   });
@@ -85,7 +88,7 @@ function render(id) {
     case "show": renderShow(main, function () { openShowSettings(function () { goTo("show", true); }); }); break;
     case "radio": renderRadio(main); break;
     case "search": renderSearch(main); break;
-    case "settings": renderSettings(main, { signOut: signOut }); break;
+    case "settings": renderSettings(main, { signOut: signOut, switchProfile: switchProfile }); break;
   }
 }
 
@@ -108,7 +111,7 @@ function onRootBack() {
     nav.focus(shell.querySelector('.mi[data-id="' + currentScreen + '"]'));
     return;
   }
-  confirmDialog("Zamknąć MojaTV?", "", "Zamknij").then(function (ok) { if (ok) exitApp(); });
+  confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) { if (ok) exitApp(); });
 }
 
 function signOut() {
@@ -117,11 +120,50 @@ function signOut() {
   showLogin();
 }
 
+// ---------------- Profile ----------------
+
+function showProfiles() {
+  app.innerHTML = "";
+  shell = null;
+  main = null;
+  var box = el('<div class="profiles-wrap"></div>');
+  app.appendChild(box);
+  nav.reset(box, { onBack: function () { confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) { if (ok) exitApp(); }); } });
+  renderProfiles(box, function (p) {
+    markChosen(true);
+    var cur = activeProfile();
+    if (!cur || p.id !== cur.id || (p.lang || "pl") !== LANG) {
+      // inny profil albo inny język — aplikacja uruchamia się od nowa z danymi tego profilu
+      setActive(p.id);
+      location.reload();
+      return;
+    }
+    boot();
+  });
+  // playlista wczytuje się w tle, zanim ktoś wybierze profil
+  if (repo.source && !repo.catalog && !repo.loading) repo.load();
+}
+
+function switchProfile() {
+  Radio.stop();
+  markChosen(false);
+  showProfiles();
+}
+
+function boot() {
+  if (repo.source) {
+    startApp();
+    if (!repo.catalog && !repo.loading) repo.load();
+  } else {
+    showLogin();
+  }
+}
+
 function showLogin() {
   app.innerHTML = "";
   var box = el('<div class="login-wrap"></div>');
   app.appendChild(box);
-  nav.reset(box, { onBack: function () { confirmDialog("Zamknąć MojaTV?", "", "Zamknij").then(function (ok) { if (ok) exitApp(); }); } });
+  nav.reset(box, { onBack: function () { confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) { if (ok) exitApp(); }); } });
   renderLogin(box, startApp);
 }
 
@@ -157,11 +199,11 @@ function renderRadioBar(state) {
   var bar = shell && shell.querySelector(".radio-bar");
   if (!bar) return;
   if (!state) { bar.innerHTML = ""; bar.className = "radio-bar"; return; }
-  var label = { buffering: "Łączenie…", playing: "Teraz gra", paused: "Pauza", error: "Błąd odtwarzania" }[state.state] || "";
+  var label = { buffering: t("Łączenie…"), playing: t("Teraz gra"), paused: t("Pauza"), error: t("Błąd odtwarzania") }[state.state] || "";
   bar.className = "radio-bar on";
   bar.innerHTML = img(state.item.image, state.item.title, "logo-s") +
     '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + "</div>" +
-    '<div class="rb-hint">⏯ pauza · ⏹ stop</div></div>';
+    '<div class="rb-hint">' + esc(t("⏯ pauza · ⏹ stop")) + "</div></div>";
 }
 Radio.onChange(renderRadioBar);
 
@@ -203,9 +245,6 @@ if (!(window.webapis && window.webapis.avplay)) {
   var avObj = document.getElementById("av-player");
   if (avObj) avObj.parentNode.removeChild(avObj);
 }
-if (repo.source) {
-  startApp();
-  repo.load();
-} else {
-  showLogin();
-}
+applyDocumentLang();
+if (chosenThisSession()) boot();
+else showProfiles();

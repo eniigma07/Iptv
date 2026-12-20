@@ -44,6 +44,17 @@ Jak to działa: aplikacja na Samsungu nie może przyjmować połączeń, więc t
 Gdy skaner kodów nie działa (telefon bez usług Google), wpisz na telefonie sam **PIN** z ekranu telewizora i naciśnij „Udostępnij”.
 Gdy telewizor nie znajduje telefonu: oba urządzenia muszą być w tej samej sieci Wi‑Fi (nie sieć dla gości), a ekran „Wyślij profil na telewizor” na telefonie musi być otwarty.
 
+## Profile i język aplikacji
+
+Po uruchomieniu pojawia się ekran **„Kto ogląda?”**. Każdy profil ma własny **język aplikacji** (polski, English, العربية — po arabsku cały układ jest od prawej do lewej), własne **ulubione, historię, „kontynuuj oglądanie”** i **filtr języków treści**. Playlista i pozostałe ustawienia są wspólne.
+
+- **Dodaj profil** — nazwa (OK otwiera klawiaturę) i język aplikacji.
+- **Zarządzaj profilami** — zmiana nazwy i języka albo usunięcie profilu.
+- Zmiana profilu w trakcie: Ustawienia → Profil.
+- Po aktualizacji dotychczasowe ulubione i historia trafiają do „Profil 1”.
+
+Treści dla dorosłych są domyślnie ukryte (Ustawienia → Ukryj treści dla dorosłych).
+
 ## Języki (arabski, polski i inne)
 
 Nad kategoriami w **Telewizji, Filmach i Serialach** są przyciski: **Wszystkie · Arabski · Polski · Więcej…**. OK włącza lub wyłącza język — można zaznaczyć kilka naraz (np. Arabski + Polski). Każda zakładka ma własny wybór, a aplikacja go pamięta.
@@ -83,6 +94,6 @@ Gdyby Apps2Samsung nie zadziałał:
 
 - Kod źródłowy: `src/` (JavaScript), wynik budowania: `app/js/app.js`.
 - Budowanie: `npm ci && npm run build` (Babel przerabia kod na starsze przeglądarki telewizorów).
-- Test rozpoznawania języków: `node test/lang-test.mjs`. Dane z oznaczeniami języków w atrapie serwera: `MOCK_LANGS=1 node test/mock-server.mjs`.
+- Test rozpoznawania języków: `node test/lang-test.mjs`. Kompletność tłumaczeń (angielski, arabski): `node test/i18n-test.mjs`. Dane z oznaczeniami języków w atrapie serwera: `MOCK_LANGS=1 node test/mock-server.mjs`.
 - Test w przeglądarce: wygeneruj próbki do `test/media` (`sample.webm`, `radio.ogg`, np. ffmpeg), uruchom `node test/mock-server.mjs` i otwórz http://localhost:8000 (login `localhost:8001`, `demo` / `demo`).
 - Odtwarzanie na telewizorze: silnik Samsunga AVPlay (MPEG‑TS, HLS, MP4, MKV).

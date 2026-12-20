@@ -2,19 +2,22 @@
 import { store, normalize, httpText } from "./util.js";
 import { Xtream, normalizeServer, fetchM3u, catalogFromM3u, isRadioName } from "./api.js";
 import { tagSection, languageCounts, passes } from "./lang.js";
+import { pkey } from "./profiles.js";
+import { t } from "./i18n.js";
 
 var listeners = [];
 
 export const repo = {
   source: store.get("source", null),
   settings: Object.assign({
-    liveFormat: "ts", hideAdult: false, radioCountry: "PL", showCategories: null,
+    liveFormat: "ts", hideAdult: true, radioCountry: "PL", showCategories: null,
     // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
     langFilter: { live: null, movies: null, series: null }, langOverrides: {},
-  }, store.get("settings", {})),
-  favorites: store.get("favorites", []),
-  recent: store.get("recent", []),
-  progress: store.get("progress", {}),
+  }, store.get("settings", {}), migrateAdult(), { langFilter: store.get(pkey("langFilter"), null) || { live: null, movies: null, series: null } }),
+  // ulubione, historia, postęp oglądania i filtr języków — osobno dla każdego profilu (profiles.js)
+  favorites: store.get(pkey("favorites"), []),
+  recent: store.get(pkey("recent"), []),
+  progress: store.get(pkey("progress"), {}),
   account: null,
   catalog: null,
   /** Pełny katalog (przed filtrem języków). */
@@ -27,7 +30,12 @@ export const repo = {
   onChange: function (fn) { listeners.push(fn); },
   emit: function (what) { listeners.forEach(function (fn) { fn(what); }); },
 
-  saveSettings: function () { store.set("settings", this.settings); },
+  saveSettings: function () {
+    var shared = Object.assign({}, this.settings);
+    delete shared.langFilter;
+    store.set("settings", shared);
+    store.set(pkey("langFilter"), this.settings.langFilter);
+  },
 
   api: function () {
     return this.source && this.source.type === "xtream" ? Xtream(this.source) : null;
@@ -40,10 +48,10 @@ export const repo = {
     var self = this;
     var p;
     if (input.type === "xtream") {
-      if (!input.server || !input.username) return Promise.reject(new Error("Uzupełnij adres serwera i login."));
+      if (!input.server || !input.username) return Promise.reject(new Error(t("Uzupełnij adres serwera i login.")));
       p = connectXtream(Object.assign({}, input, { server: normalizeServer(input.server) }), self);
     } else {
-      if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error("Podaj pełny link do playlisty (http…)."));
+      if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error(t("Podaj pełny link do playlisty (http…).")));
       p = Promise.resolve(input);
     }
     return p.then(function (cfg) {
@@ -102,7 +110,7 @@ export const repo = {
       });
     } else {
       job = fetchM3u(cfg.m3uUrl).then(function (pl) {
-        if (!pl.entries.length) throw new Error("Playlista jest pusta.");
+        if (!pl.entries.length) throw new Error(t("Playlista jest pusta."));
         return catalogFromM3u(pl);
       });
     }
@@ -186,13 +194,13 @@ export const repo = {
     this.favorites.forEach(function (f, idx) { if (f.key === item.key) i = idx; });
     if (i >= 0) this.favorites.splice(i, 1);
     else this.favorites.unshift(item);
-    store.set("favorites", this.favorites);
+    store.set(pkey("favorites"), this.favorites);
     return i < 0;
   },
   addRecent: function (item) {
     if (item.kind !== "live" && item.kind !== "radio") return;
     this.recent = [item].concat(this.recent.filter(function (r) { return r.key !== item.key; })).slice(0, 30);
-    store.set("recent", this.recent);
+    store.set(pkey("recent"), this.recent);
   },
   saveProgress: function (item, pos, dur) {
     if (item.kind === "live" || item.kind === "radio" || !(dur > 0)) return;
@@ -203,7 +211,7 @@ export const repo = {
       keys.sort(function (a, b) { return self.progress[a].at - self.progress[b].at; });
       keys.slice(0, keys.length - 300).forEach(function (k) { delete self.progress[k]; });
     }
-    store.set("progress", this.progress);
+    store.set(pkey("progress"), this.progress);
   },
   progressOf: function (key) {
     var p = this.progress[key];
@@ -213,8 +221,8 @@ export const repo = {
   clearHistory: function () {
     this.progress = {};
     this.recent = [];
-    store.set("progress", {});
-    store.set("recent", []);
+    store.set(pkey("progress"), {});
+    store.set(pkey("recent"), []);
   },
 
   // ---------------- Języki ----------------
@@ -326,7 +334,22 @@ var SHOW_WORDS = [
   "kulinar", "cooking", "travel", "podroz", "variety", "برامج", "منوعات", "وثائقي", "عروض",
 ];
 
-var ADULT = ["xxx", "adult", "18+", "+18", "porn", "erotic", "erotyk", "dla doroslych"];
+// to samo co adultWords w aplikacji na telefon (Repository.kt)
+var ADULT = [
+  "xxx", "adult", "18+", "+18", "18 +", "+ 18", "(18)", "[18]", "porn", "erotic", "erotik", "erotyk",
+  "dla doroslych", "doroslych", "for adults", "playboy", "hustler", "brazzers", "dorcel", "redlight",
+  "red light", "private tv", "vivid", "penthouse", "babes", "blue hustler", "xxl tv", "nsfw", "للكبار",
+];
+
+/** Treści dla dorosłych są domyślnie ukryte — także w starszych instalacjach (jednorazowo, potem decyduje Ustawienie). */
+function migrateAdult() {
+  var saved = store.get("settings", {});
+  if (saved.adultHiddenByDefault) return {};
+  saved.hideAdult = true;
+  saved.adultHiddenByDefault = true;
+  store.set("settings", saved);
+  return { hideAdult: true, adultHiddenByDefault: true };
+}
 
 function isAdult(name) {
   var n = normalize(name);
@@ -347,18 +370,18 @@ function withoutAdult(c) {
     liveCategories: l.kept,
     live: c.live.filter(function (x) { return !l.blocked[x.categoryId] && !isAdult(x.name); }),
     movieCategories: m.kept,
-    movies: c.movies.filter(function (x) { return !m.blocked[x.categoryId]; }),
+    movies: c.movies.filter(function (x) { return !m.blocked[x.categoryId] && !isAdult(x.name); }),
     seriesCategories: s.kept,
-    series: c.series.filter(function (x) { return !s.blocked[x.categoryId]; }),
+    series: c.series.filter(function (x) { return !s.blocked[x.categoryId] && !isAdult(x.name); }),
   });
 }
 
 export function friendlyError(e) {
-  if (!e) return "Wystąpił nieznany błąd.";
-  if (e.isHttp && e.status === 0) return e.message === "Brak połączenia z serwerem"
-    ? "Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet."
+  if (!e) return t("Wystąpił nieznany błąd.");
+  if (e.isHttp && e.status === 0) return e.message === t("Brak połączenia z serwerem")
+    ? t("Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet.")
     : e.message;
-  return e.message || "Wystąpił nieznany błąd.";
+  return e.message || t("Wystąpił nieznany błąd.");
 }
 
 /**
@@ -381,7 +404,7 @@ function connectXtream(cfg, self) {
     }, function (e) {
       lastError = e;
       if (e.auth) throw e;
-      if ((e.isHttp && e.status > 0) || e.notXtream || e.message === "Nieprawidłowa odpowiedź serwera") reachable = reachable || servers[i];
+      if ((e.isHttp && e.status > 0) || e.notXtream || e.notJson) reachable = reachable || servers[i];
       return tryServer(i + 1);
     });
   }
@@ -390,15 +413,12 @@ function connectXtream(cfg, self) {
     if (!reachable) throw new Error(friendlyError(lastError));
     var api = Xtream(Object.assign({}, cfg, { server: reachable }));
     var url = api.m3uUrl(self.settings.liveFormat);
-    return httpText(url, 60000).then(function (t) {
-      if (t.replace(/^﻿/, "").trim().indexOf("#EXTM3U") !== 0) throw new Error("x");
+    return httpText(url, 60000).then(function (txt) {
+      if (txt.replace(/^﻿/, "").trim().indexOf("#EXTM3U") !== 0) throw new Error("x");
       return Object.assign({}, cfg, { type: "m3u", server: reachable, m3uUrl: url, epgUrl: cfg.epgUrl || api.xmltvUrl() });
     }).catch(function () {
       var code = lastError && lastError.isHttp && lastError.status ? " (HTTP " + lastError.status + ")" : "";
-      throw new Error(
-        "Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem" + code +
-        ". Sprawdź dane i adres serwera albo użyj linku M3U."
-      );
+      throw new Error(t("Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem{code}. Sprawdź dane i adres serwera albo użyj linku M3U.", { code: code }));
     });
   }
 

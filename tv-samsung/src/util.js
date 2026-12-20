@@ -1,8 +1,9 @@
 // Narzędzia: zapytania sieciowe, pamięć lokalna, formatowanie.
+import { t } from "./i18n.js";
 
 // Bez "class extends Error" — na starszych telewizorach instanceof by nie działał.
 export function HttpError(status, message) {
-  var e = new Error(message || (status ? "Serwer zwrócił błąd HTTP " + status : "Brak połączenia z serwerem"));
+  var e = new Error(message || (status ? t("Serwer zwrócił błąd HTTP {n}", { n: status }) : t("Brak połączenia z serwerem")));
   e.isHttp = true;
   e.status = status; // 0 = brak połączenia / błąd TLS / blokada
   return e;
@@ -19,19 +20,19 @@ export function httpText(url, timeoutMs) {
       else reject(HttpError(xhr.status));
     };
     xhr.onerror = function () { reject(HttpError(0)); };
-    xhr.ontimeout = function () { reject(HttpError(0, "Serwer nie odpowiada (przekroczony czas)")); };
+    xhr.ontimeout = function () { reject(HttpError(0, t("Serwer nie odpowiada (przekroczony czas)"))); };
     xhr.send();
   });
 }
 
 export function httpJson(url, timeoutMs) {
-  return httpText(url, timeoutMs).then(function (t) {
-    var s = t.trim();
+  return httpText(url, timeoutMs).then(function (txt) {
+    var s = txt.trim();
     if (!s) return null;
     try {
       return JSON.parse(s);
     } catch (e) {
-      var err = new Error("Nieprawidłowa odpowiedź serwera");
+      var err = new Error(t("Nieprawidłowa odpowiedź serwera"));
       err.notJson = true;
       throw err;
     }
@@ -99,7 +100,7 @@ export function formatClock(ms) {
 export function formatDuration(ms) {
   var min = Math.max(0, Math.round(ms / 60000));
   var h = Math.floor(min / 60);
-  return h > 0 ? h + " godz. " + (min % 60) + " min" : min + " min";
+  return h > 0 ? t("{h} godz. {m} min", { h: h, m: min % 60 }) : t("{m} min", { m: min });
 }
 
 export function formatRating(r) {

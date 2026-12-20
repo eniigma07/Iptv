@@ -510,7 +510,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var size = _this.getModuleCount() * cellSize + margin * 2;
             var min = margin;
             var max = size - margin;
-            var y, x, r1, r2, p;
+            var y, x, r1, r2, p2;
             var blocks = {
               "██": "█",
               "█ ": "▀",
@@ -528,16 +528,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               r1 = Math.floor((y - min) / cellSize);
               r2 = Math.floor((y + 1 - min) / cellSize);
               for (x = 0; x < size; x += 1) {
-                p = "█";
+                p2 = "█";
                 if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
-                  p = " ";
+                  p2 = " ";
                 }
                 if (min <= x && x < max && min <= y + 1 && y + 1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
-                  p += " ";
+                  p2 += " ";
                 } else {
-                  p += "█";
+                  p2 += "█";
                 }
-                ascii += margin < 1 && y + 1 >= max ? blocksLastLineNoMargin[p] : blocks[p];
+                ascii += margin < 1 && y + 1 >= max ? blocksLastLineNoMargin[p2] : blocks[p2];
               }
               ascii += "\n";
             }
@@ -556,7 +556,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var size = _this.getModuleCount() * cellSize + margin * 2;
             var min = margin;
             var max = size - margin;
-            var y, x, r, p;
+            var y, x, r, p2;
             var white = Array(cellSize + 1).join("██");
             var black = Array(cellSize + 1).join("  ");
             var ascii = "";
@@ -565,11 +565,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               r = Math.floor((y - min) / cellSize);
               line = "";
               for (x = 0; x < size; x += 1) {
-                p = 1;
+                p2 = 1;
                 if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
-                  p = 0;
+                  p2 = 0;
                 }
-                line += p ? white : black;
+                line += p2 ? white : black;
               }
               for (r = 0; r < cellSize; r += 1) {
                 ascii += line + "\n";
@@ -1607,9 +1607,602 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
   }
 
+  // src/profiles.js
+  var PREFIX = "mojatv.";
+  function get(key, fallback) {
+    try {
+      var v = localStorage.getItem(PREFIX + key);
+      return v == null ? fallback : JSON.parse(v);
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function set(key, value) {
+    try {
+      if (value === void 0 || value === null) localStorage.removeItem(PREFIX + key);else localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    } catch (e) {}
+  }
+  var APP_LANGS = [{
+    code: "pl",
+    name: "Polski"
+  }, {
+    code: "en",
+    name: "English"
+  }, {
+    code: "ar",
+    name: "العربية"
+  }];
+  var COLORS = ["#e5484d", "#3e8ed0", "#30a46c", "#f5b84a", "#8e4ec6", "#d6409f"];
+  var PER_PROFILE = ["favorites", "recent", "progress", "langFilter"];
+  (function ensureProfiles() {
+    var list = get("profiles", null);
+    if (list && list.length) return;
+    var id = "p1";
+    set("profiles", [{
+      id,
+      name: "",
+      lang: "pl",
+      color: COLORS[0]
+    }]);
+    set("activeProfile", id);
+    ["favorites", "recent", "progress"].forEach(function (k) {
+      var v = get(k, null);
+      if (v != null) set(k + "@" + id, v);
+    });
+    var settings = get("settings", null);
+    if (settings && settings.langFilter) set("langFilter@" + id, settings.langFilter);
+  })();
+  function profiles() {
+    return get("profiles", []);
+  }
+  function activeProfile() {
+    var list = profiles();
+    var id = get("activeProfile", null);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+  function pkey(key) {
+    return PER_PROFILE.indexOf(key) >= 0 ? key + "@" + activeProfile().id : key;
+  }
+  function saveProfile(p2) {
+    var list = profiles();
+    var found = false;
+    list = list.map(function (x) {
+      if (x.id === p2.id) {
+        found = true;
+        return p2;
+      }
+      return x;
+    });
+    if (!found) list.push(p2);
+    set("profiles", list);
+  }
+  function newProfile(name, lang) {
+    var list = profiles();
+    var n = 1;
+    while (list.some(function (x) {
+      return x.id === "p" + n;
+    })) n++;
+    return {
+      id: "p" + n,
+      name: name || "",
+      lang: lang || "pl",
+      color: COLORS[(n - 1) % COLORS.length]
+    };
+  }
+  function deleteProfile(id) {
+    var list = profiles().filter(function (x) {
+      return x.id !== id;
+    });
+    if (!list.length) return false;
+    set("profiles", list);
+    PER_PROFILE.forEach(function (k) {
+      set(k + "@" + id, null);
+    });
+    if (get("activeProfile", null) === id) set("activeProfile", list[0].id);
+    return true;
+  }
+  function setActive(id) {
+    set("activeProfile", id);
+  }
+  function chosenThisSession() {
+    try {
+      return sessionStorage.getItem(PREFIX + "profileChosen") === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  function markChosen(v) {
+    try {
+      if (v) sessionStorage.setItem(PREFIX + "profileChosen", "1");else sessionStorage.removeItem(PREFIX + "profileChosen");
+    } catch (e) {}
+  }
+
+  // src/i18n/en.js
+  var en_default = {
+    "Serwer nie odpowiada jak panel Xtream. Sprawdź adres.": "The server doesn't respond like an Xtream panel. Check the address.",
+    "Nieprawidłowy login lub hasło.": "Incorrect username or password.",
+    "Bez nazwy": "Untitled",
+    "Kanał {n}": "Channel {n}",
+    "Film {n}": "Movie {n}",
+    "Serial {n}": "Series {n}",
+    "Odcinek {n}": "Episode {n}",
+    "Inne": "Other",
+    "Pod tym linkiem nie ma playlisty M3U.": "There is no M3U playlist at this link.",
+    "Anuluj": "Cancel",
+    "Ustawienia": "Settings",
+    "Sezon {n}": "Season {n}",
+    "Profil {n}": "Profile {n}",
+    "Spróbuj ponownie": "Try again",
+    "Wczytywanie kanałów, filmów i seriali…": "Loading channels, movies and series…",
+    "Zamknąć MojaTV?": "Close MojaTV?",
+    "Zamknij": "Close",
+    "Łączenie…": "Connecting…",
+    "Teraz gra": "Now playing",
+    "Pauza": "Paused",
+    "Błąd odtwarzania": "Playback error",
+    "⏯ pauza · ⏹ stop": "⏯ pause · ⏹ stop",
+    "Kanały": "Channels",
+    "Transmisja została przerwana.": "The stream was interrupted.",
+    "Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).": "No connection to the server, or the server refused the connection (e.g. device limit).",
+    "Telewizor nie obsługuje formatu tego materiału.": "The TV doesn't support this video format.",
+    "Nie udało się odtworzyć tego materiału.": "This video couldn't be played.",
+    "Nie udało się odtworzyć ({code}).": "Playback failed ({code}).",
+    "nieznany błąd": "unknown error",
+    "Następny kanał": "Next channel",
+    "Następny": "Next",
+    "Wyjdź": "Exit",
+    "Dodano do ulubionych": "Added to favourites",
+    "Usunięto z ulubionych": "Removed from favourites",
+    "Brak kanału o numerze {n}": "No channel number {n}",
+    "▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione": "▲▼ change channel · ◀▶ channel list · digits: number · red: favourite",
+    "◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione": "◀▶ skip 10 s · ⏪⏩ 1 min · OK pause · red: favourite",
+    "Następnie": "Next",
+    "Uzupełnij adres serwera i login.": "Enter the server address and username.",
+    "Podaj pełny link do playlisty (http…).": "Enter the full playlist link (http…).",
+    "Playlista jest pusta.": "The playlist is empty.",
+    "Wystąpił nieznany błąd.": "An unknown error occurred.",
+    "Brak połączenia z serwerem": "No connection to the server",
+    "Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet.": "Can't connect to the server. Check the address (http/https, port) and your internet connection.",
+    "Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem{code}. Sprawdź dane i adres serwera albo użyj linku M3U.": "The server responds but doesn't accept sign-in at this address{code}. Check your details and the server address, or use an M3U link.",
+    "Wszystkie": "All",
+    "Więcej (+{n})": "More (+{n})",
+    "Więcej…": "More…",
+    "Języki": "Languages",
+    "Playlista jeszcze się wczytuje…": "The playlist is still loading…",
+    "Języki i kategorie": "Languages and categories",
+    "Pokazuj języki": "Show languages",
+    "OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.": "OK selects or clears a language. When nothing is selected, everything is shown.",
+    "Język kategorii": "Category language",
+    "Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia.": "If a category has the wrong language (or none), select it and press OK to cycle: Automatic → Arabic → Polish → Untagged.",
+    "Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.": "Movies, series and channels without their own language tag get the language of their category.",
+    "nie rozpoznano języka": "language not recognised",
+    "auto": "auto",
+    "Ulubione": "Favourites",
+    "Ostatnio oglądane": "Recently watched",
+    "Wszystkie kanały": "All channels",
+    "Brak ulubionych kanałów.": "No favourite channels.",
+    "Na liście kanałów naciśnij czerwony przycisk, żeby dodać.": "Press the red button on the channel list to add one.",
+    "Brak kanałów.": "No channels.",
+    "Wczytywanie programu…": "Loading TV guide…",
+    "Program TV dostępny przy logowaniu Xtream.": "The TV guide is available with Xtream sign-in.",
+    "OK – oglądaj · czerwony – ulubione": "OK – watch · red – favourite",
+    "Brak programu dla tego kanału.": "No TV guide for this channel.",
+    "Tej pozycji nie ma już w playliście": "This item is no longer in the playlist",
+    "Kontynuuj oglądanie": "Continue watching",
+    "Pozostało {time}": "{time} left",
+    "Ulubione kanały": "Favourite channels",
+    "Radio": "Radio",
+    "Ulubione filmy i seriale": "Favourite movies and series",
+    "Ulubione stacje radiowe": "Favourite radio stations",
+    "Witaj w MojaTV": "Welcome to MojaTV",
+    "Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.": "Your favourite channels, recently watched and “continue watching” will appear here.",
+    "Czerwony przycisk na pilocie dodaje do ulubionych.": "The red button on the remote adds to favourites.",
+    "Telewizja": "Live TV",
+    "Filmy": "Movies",
+    "Seriale": "Series",
+    "Szukaj stacji…": "Search stations…",
+    "Z Twojej playlisty": "From your playlist",
+    "Brak stacji.": "No stations.",
+    "Nie udało się pobrać listy stacji.": "Couldn't load the station list.",
+    "Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych.": "No favourite stations. The red button adds to favourites.",
+    "Szukaj kanałów, filmów i seriali…": "Search channels, movies and series…",
+    "Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).": "Type at least 2 characters (OK opens the keyboard).",
+    "Nic nie znaleziono.": "Nothing found.",
+    "Seriale i show": "Series and shows",
+    "Źródło": "Source",
+    "Playlista M3U": "M3U playlist",
+    "Adres": "Address",
+    "Status konta": "Account status",
+    "Ważne do": "Valid until",
+    "Połączenia": "Connections",
+    "Zawartość": "Content",
+    "{live} kanałów · {movies} filmów · {series} seriali": "{live} channels · {movies} movies · {series} series",
+    "MojaTV dla Samsung TV · odtwarza Twoje własne playlisty": "MojaTV for Samsung TV · plays your own playlists",
+    "Profil": "Profile",
+    "Odśwież playlistę": "Refresh playlist",
+    "Odświeżam playlistę…": "Refreshing playlist…",
+    "Format kanałów na żywo": "Live channel format",
+    "Ukryj treści dla dorosłych": "Hide adult content",
+    "Tak": "Yes",
+    "Nie": "No",
+    "Kategorie w zakładce Show": "Categories in the Show tab",
+    "Wyczyść historię oglądania": "Clear watch history",
+    "Historia wyczyszczona": "History cleared",
+    "Zmień źródło (wyloguj)": "Change source (sign out)",
+    "Zmienić źródło?": "Change source?",
+    "Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane.": "You'll be signed out of the current playlist. Favourites and history will be kept.",
+    "Zmień": "Change",
+    "TV": "TV",
+    "Kategorie Show": "Show categories",
+    "Wybierz automatycznie": "Choose automatically",
+    "Wybór ręczny. OK zaznacza lub odznacza kategorię.": "Manual selection. OK selects or clears a category.",
+    "Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.": "Automatic mode: categories recognised by name are selected. Changing any item switches to manual selection.",
+    "Dodaj swoją playlistę IPTV": "Add your IPTV playlist",
+    "Telefonem (kod QR)": "With phone (QR code)",
+    "Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.": "On your phone open <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b> (Settings → Send profile to TV).",
+    "Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.": "Choose a profile and tap <b>Zeskanuj kod QR z telewizora</b> (Scan QR code from TV).",
+    "Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.": "Point the camera at this code. The TV will find your phone on the Wi‑Fi network.",
+    "Adres serwera, np. http://serwer.com:8080": "Server address, e.g. http://server.com:8080",
+    "Nazwa użytkownika": "Username",
+    "Hasło": "Password",
+    "Link do playlisty M3U (http://…)": "M3U playlist link (http://…)",
+    "OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.": "OK opens the TV keyboard. You can also enter your details in js/defaults.js before installing.",
+    "Zaloguj": "Sign in",
+    "Odebrano profil {name} z telefonu. Wczytywanie kanałów…": "Received profile {name} from your phone. Loading channels…",
+    "Nie udało się zalogować.": "Sign-in failed.",
+    "Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor{net} i czy ekran „Wyślij profil na telewizor” jest otwarty.": "Still looking for your phone… Make sure it's on the same Wi‑Fi network as the TV{net} and that the “Wyślij profil na telewizor” screen is open.",
+    "Czekam na telefon… (adres telewizora: {ip})": "Waiting for your phone… (TV address: {ip})",
+    "Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.": "Waiting for your phone… The TV's address is unknown, so searching may take longer.",
+    "Wczytywanie…": "Loading…",
+    "Zarządzaj profilami": "Manage profiles",
+    "Kto ogląda?": "Who's watching?",
+    "Gotowe": "Done",
+    "Dodaj profil": "Add profile",
+    "Nowy profil": "New profile",
+    "Edytuj profil": "Edit profile",
+    "Nazwa profilu": "Profile name",
+    "Język aplikacji": "App language",
+    "Zapisz": "Save",
+    "Usuń profil": "Delete profile",
+    "Usunąć profil {name}?": "Delete profile {name}?",
+    "Ulubione i historia tego profilu zostaną usunięte.": "This profile's favourites and history will be deleted.",
+    "Usuń": "Delete",
+    "Wszystkie filmy": "All movies",
+    "Brak ulubionych filmów.": "No favourite movies.",
+    "Brak filmów.": "No movies.",
+    "Wszystkie seriale": "All series",
+    "Brak ulubionych seriali.": "No favourite series.",
+    "Brak seriali.": "No series.",
+    "Nie znaleziono automatycznie kategorii z programami typu show.": "No show categories were found automatically.",
+    "Wybierz je z listy kategorii Twojej playlisty.": "Choose them from your playlist's category list.",
+    "Wybierz kategorie Show": "Choose Show categories",
+    "filmy": "movies",
+    "Zmień kategorie…": "Change categories…",
+    "Brak pozycji w tej kategorii.": "No items in this category.",
+    "W ulubionych": "In favourites",
+    "Dodaj do ulubionych": "Add to favourites",
+    "Wznów od {time}": "Resume from {time}",
+    "Odtwórz": "Play",
+    "Od początku": "From the beginning",
+    "Reżyseria:": "Director:",
+    "Obsada:": "Cast:",
+    "Brak odcinków.": "No episodes.",
+    "Nie udało się pobrać odcinków.": "Couldn't load episodes.",
+    "Kontynuuj S{s}E{e}": "Continue S{s}E{e}",
+    "Następny: S{s}E{e}": "Next: S{s}E{e}",
+    "Serwer zwrócił błąd HTTP {n}": "The server returned HTTP error {n}",
+    "Serwer nie odpowiada (przekroczony czas)": "The server isn't responding (timed out)",
+    "Nieprawidłowa odpowiedź serwera": "Invalid server response",
+    "{h} godz. {m} min": "{h} h {m} min",
+    "{m} min": "{m} min",
+    "Start": "Home",
+    "Show": "Show",
+    "Szukaj": "Search",
+    "Polska": "Poland",
+    "Oman": "Oman",
+    "Egipt": "Egypt",
+    "ZEA": "UAE",
+    "Wlk. Brytania": "UK",
+    "USA": "USA",
+    "Niemcy": "Germany",
+    "Arabski": "Arabic",
+    "Polski": "Polish",
+    "Angielski": "English",
+    "Niemiecki": "German",
+    "Francuski": "French",
+    "Hiszpański": "Spanish",
+    "Włoski": "Italian",
+    "Turecki": "Turkish",
+    "Rosyjski": "Russian",
+    "Ukraiński": "Ukrainian",
+    "Niderlandzki": "Dutch",
+    "Portugalski": "Portuguese",
+    "Indyjskie": "Indian",
+    "Perski": "Persian",
+    "Kurdyjski": "Kurdish",
+    "Urdu": "Urdu",
+    "Albański": "Albanian",
+    "Grecki": "Greek",
+    "Rumuński": "Romanian",
+    "Bułgarski": "Bulgarian",
+    "Bałkańskie (ex-YU)": "Balkan (ex-YU)",
+    "Węgierski": "Hungarian",
+    "Czeski": "Czech",
+    "Słowacki": "Slovak",
+    "Szwedzki": "Swedish",
+    "Norweski": "Norwegian",
+    "Duński": "Danish",
+    "Fiński": "Finnish",
+    "Hebrajski": "Hebrew",
+    "Chiński": "Chinese",
+    "Japoński": "Japanese",
+    "Koreański": "Korean",
+    "Filipińskie": "Filipino",
+    "Afrykańskie": "African",
+    "Latynoskie": "Latin American",
+    "Bez oznaczenia": "Untagged"
+  };
+
+  // src/i18n/ar.js
+  var ar_default = {
+    "Serwer nie odpowiada jak panel Xtream. Sprawdź adres.": "الخادم لا يستجيب كلوحة Xtream. تحقّق من العنوان.",
+    "Nieprawidłowy login lub hasło.": "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    "Bez nazwy": "بدون اسم",
+    "Kanał {n}": "قناة {n}",
+    "Film {n}": "فيلم {n}",
+    "Serial {n}": "مسلسل {n}",
+    "Odcinek {n}": "الحلقة {n}",
+    "Inne": "أخرى",
+    "Pod tym linkiem nie ma playlisty M3U.": "لا توجد قائمة تشغيل M3U في هذا الرابط.",
+    "Anuluj": "إلغاء",
+    "Ustawienia": "الإعدادات",
+    "Sezon {n}": "الموسم {n}",
+    "Profil {n}": "الملف {n}",
+    "Spróbuj ponownie": "حاول مرة أخرى",
+    "Wczytywanie kanałów, filmów i seriali…": "جارٍ تحميل القنوات والأفلام والمسلسلات…",
+    "Zamknąć MojaTV?": "إغلاق MojaTV؟",
+    "Zamknij": "إغلاق",
+    "Łączenie…": "جارٍ الاتصال…",
+    "Teraz gra": "يُبثّ الآن",
+    "Pauza": "متوقف مؤقتًا",
+    "Błąd odtwarzania": "خطأ في التشغيل",
+    "⏯ pauza · ⏹ stop": "⏯ إيقاف مؤقت · ⏹ إيقاف",
+    "Kanały": "القنوات",
+    "Transmisja została przerwana.": "انقطع البث.",
+    "Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).": "لا يوجد اتصال بالخادم، أو رفض الخادم الاتصال (مثل تجاوز حدّ الأجهزة).",
+    "Telewizor nie obsługuje formatu tego materiału.": "التلفاز لا يدعم صيغة هذا المحتوى.",
+    "Nie udało się odtworzyć tego materiału.": "تعذّر تشغيل هذا المحتوى.",
+    "Nie udało się odtworzyć ({code}).": "تعذّر التشغيل ({code}).",
+    "nieznany błąd": "خطأ غير معروف",
+    "Następny kanał": "القناة التالية",
+    "Następny": "التالي",
+    "Wyjdź": "خروج",
+    "Dodano do ulubionych": "أُضيف إلى المفضلة",
+    "Usunięto z ulubionych": "أُزيل من المفضلة",
+    "Brak kanału o numerze {n}": "لا توجد قناة بالرقم {n}",
+    "▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione": "▲▼ تغيير القناة · ◀▶ قائمة القنوات · الأرقام: رقم القناة · الأحمر: المفضلة",
+    "◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione": "◀▶ تقديم/ترجيع 10 ث · ⏪⏩ دقيقة · OK إيقاف مؤقت · الأحمر: المفضلة",
+    "Następnie": "التالي",
+    "Uzupełnij adres serwera i login.": "أدخل عنوان الخادم واسم المستخدم.",
+    "Podaj pełny link do playlisty (http…).": "أدخل الرابط الكامل لقائمة التشغيل (http…).",
+    "Playlista jest pusta.": "قائمة التشغيل فارغة.",
+    "Wystąpił nieznany błąd.": "حدث خطأ غير معروف.",
+    "Brak połączenia z serwerem": "لا يوجد اتصال بالخادم",
+    "Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet.": "تعذّر الاتصال بالخادم. تحقّق من العنوان (http/https، المنفذ) ومن الإنترنت.",
+    "Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem{code}. Sprawdź dane i adres serwera albo użyj linku M3U.": "الخادم يستجيب لكنه لا يقبل تسجيل الدخول على هذا العنوان{code}. تحقّق من البيانات وعنوان الخادم أو استخدم رابط M3U.",
+    "Wszystkie": "الكل",
+    "Więcej (+{n})": "المزيد (+{n})",
+    "Więcej…": "المزيد…",
+    "Języki": "اللغات",
+    "Playlista jeszcze się wczytuje…": "قائمة التشغيل ما زالت قيد التحميل…",
+    "Języki i kategorie": "اللغات والفئات",
+    "Pokazuj języki": "اللغات المعروضة",
+    "OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.": "زر OK يحدّد اللغة أو يلغي تحديدها. عند عدم تحديد أي لغة يُعرض كل شيء.",
+    "Język kategorii": "لغة الفئة",
+    "Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia.": "إذا كانت لغة الفئة خاطئة (أو غير محددة)، اخترها واضغط OK للتبديل: تلقائي ← العربية ← البولندية ← بدون تصنيف.",
+    "Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.": "الأفلام والمسلسلات والقنوات التي لا تحمل وسم لغة في اسمها تأخذ لغة فئتها.",
+    "nie rozpoznano języka": "لم يتم التعرّف على اللغة",
+    "auto": "تلقائي",
+    "Ulubione": "المفضلة",
+    "Ostatnio oglądane": "شوهد مؤخرًا",
+    "Wszystkie kanały": "كل القنوات",
+    "Brak ulubionych kanałów.": "لا توجد قنوات مفضلة.",
+    "Na liście kanałów naciśnij czerwony przycisk, żeby dodać.": "اضغط الزر الأحمر في قائمة القنوات لإضافة قناة.",
+    "Brak kanałów.": "لا توجد قنوات.",
+    "Wczytywanie programu…": "جارٍ تحميل دليل البرامج…",
+    "Program TV dostępny przy logowaniu Xtream.": "دليل البرامج متاح عند تسجيل الدخول عبر Xtream.",
+    "OK – oglądaj · czerwony – ulubione": "OK – مشاهدة · الأحمر – المفضلة",
+    "Brak programu dla tego kanału.": "لا يوجد دليل برامج لهذه القناة.",
+    "Tej pozycji nie ma już w playliście": "لم يعد هذا العنصر موجودًا في قائمة التشغيل",
+    "Kontynuuj oglądanie": "متابعة المشاهدة",
+    "Pozostało {time}": "متبقٍّ {time}",
+    "Ulubione kanały": "القنوات المفضلة",
+    "Radio": "الراديو",
+    "Ulubione filmy i seriale": "الأفلام والمسلسلات المفضلة",
+    "Ulubione stacje radiowe": "محطات الراديو المفضلة",
+    "Witaj w MojaTV": "مرحبًا بك في MojaTV",
+    "Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.": "ستظهر هنا القنوات المفضلة وما شوهد مؤخرًا و«متابعة المشاهدة».",
+    "Czerwony przycisk na pilocie dodaje do ulubionych.": "الزر الأحمر في جهاز التحكم يضيف إلى المفضلة.",
+    "Telewizja": "التلفزيون",
+    "Filmy": "الأفلام",
+    "Seriale": "المسلسلات",
+    "Szukaj stacji…": "ابحث عن محطة…",
+    "Z Twojej playlisty": "من قائمة التشغيل",
+    "Brak stacji.": "لا توجد محطات.",
+    "Nie udało się pobrać listy stacji.": "تعذّر تحميل قائمة المحطات.",
+    "Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych.": "لا توجد محطات مفضلة. الزر الأحمر يضيف إلى المفضلة.",
+    "Szukaj kanałów, filmów i seriali…": "ابحث عن قنوات وأفلام ومسلسلات…",
+    "Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).": "اكتب حرفين على الأقل (زر OK يفتح لوحة المفاتيح).",
+    "Nic nie znaleziono.": "لم يتم العثور على نتائج.",
+    "Seriale i show": "المسلسلات والبرامج",
+    "Źródło": "المصدر",
+    "Playlista M3U": "قائمة تشغيل M3U",
+    "Adres": "العنوان",
+    "Status konta": "حالة الحساب",
+    "Ważne do": "صالح حتى",
+    "Połączenia": "الاتصالات",
+    "Zawartość": "المحتوى",
+    "{live} kanałów · {movies} filmów · {series} seriali": "{live} قناة · {movies} فيلم · {series} مسلسل",
+    "MojaTV dla Samsung TV · odtwarza Twoje własne playlisty": "MojaTV لتلفاز Samsung · يشغّل قوائم التشغيل الخاصة بك",
+    "Profil": "الملف الشخصي",
+    "Odśwież playlistę": "تحديث قائمة التشغيل",
+    "Odświeżam playlistę…": "جارٍ تحديث قائمة التشغيل…",
+    "Format kanałów na żywo": "صيغة البث المباشر",
+    "Ukryj treści dla dorosłych": "إخفاء محتوى البالغين",
+    "Tak": "نعم",
+    "Nie": "لا",
+    "Kategorie w zakładce Show": "فئات تبويب البرامج",
+    "Wyczyść historię oglądania": "مسح سجل المشاهدة",
+    "Historia wyczyszczona": "تم مسح السجل",
+    "Zmień źródło (wyloguj)": "تغيير المصدر (تسجيل الخروج)",
+    "Zmienić źródło?": "تغيير المصدر؟",
+    "Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane.": "سيتم تسجيل خروجك من قائمة التشغيل الحالية. ستبقى المفضلة والسجل محفوظة.",
+    "Zmień": "تغيير",
+    "TV": "التلفزيون",
+    "Kategorie Show": "فئات البرامج",
+    "Wybierz automatycznie": "اختيار تلقائي",
+    "Wybór ręczny. OK zaznacza lub odznacza kategorię.": "اختيار يدوي. زر OK يحدّد الفئة أو يلغي تحديدها.",
+    "Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.": "الوضع التلقائي: الفئات المحددة تم التعرّف عليها من أسمائها. تغيير أي عنصر ينقلك إلى الاختيار اليدوي.",
+    "Dodaj swoją playlistę IPTV": "أضف قائمة تشغيل IPTV الخاصة بك",
+    "Telefonem (kod QR)": "بالهاتف (رمز QR)",
+    "Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.": "على هاتفك افتح <b>MojaTV ← Ustawienia ← Wyślij profil na telewizor</b> (الإعدادات ← إرسال الملف إلى التلفاز).",
+    "Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.": "اختر الملف واضغط <b>Zeskanuj kod QR z telewizora</b> (مسح رمز QR من التلفاز).",
+    "Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.": "وجّه الكاميرا نحو هذا الرمز. سيعثر التلفاز على هاتفك في شبكة Wi‑Fi تلقائيًا.",
+    "Adres serwera, np. http://serwer.com:8080": "عنوان الخادم، مثل http://server.com:8080",
+    "Nazwa użytkownika": "اسم المستخدم",
+    "Hasło": "كلمة المرور",
+    "Link do playlisty M3U (http://…)": "رابط قائمة تشغيل M3U (http://…)",
+    "OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.": "زر OK يفتح لوحة مفاتيح التلفاز. يمكنك أيضًا إدخال البيانات مسبقًا في ملف js/defaults.js قبل التثبيت.",
+    "Zaloguj": "تسجيل الدخول",
+    "Odebrano profil {name} z telefonu. Wczytywanie kanałów…": "تم استلام الملف {name} من الهاتف. جارٍ تحميل القنوات…",
+    "Nie udało się zalogować.": "تعذّر تسجيل الدخول.",
+    "Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor{net} i czy ekran „Wyślij profil na telewizor” jest otwarty.": "ما زلت أبحث عن الهاتف… تأكّد أن الهاتف على شبكة Wi‑Fi نفسها التي يتصل بها التلفاز{net} وأن شاشة «Wyślij profil na telewizor» مفتوحة.",
+    "Czekam na telefon… (adres telewizora: {ip})": "بانتظار الهاتف… (عنوان التلفاز: {ip})",
+    "Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.": "بانتظار الهاتف… عنوان التلفاز غير معروف، لذا قد يستغرق البحث وقتًا أطول.",
+    "Wczytywanie…": "جارٍ التحميل…",
+    "Zarządzaj profilami": "إدارة الملفات الشخصية",
+    "Kto ogląda?": "من يشاهد؟",
+    "Gotowe": "تم",
+    "Dodaj profil": "إضافة ملف",
+    "Nowy profil": "ملف جديد",
+    "Edytuj profil": "تعديل الملف",
+    "Nazwa profilu": "اسم الملف",
+    "Język aplikacji": "لغة التطبيق",
+    "Zapisz": "حفظ",
+    "Usuń profil": "حذف الملف",
+    "Usunąć profil {name}?": "حذف الملف {name}؟",
+    "Ulubione i historia tego profilu zostaną usunięte.": "سيتم حذف المفضلة والسجل الخاصين بهذا الملف.",
+    "Usuń": "حذف",
+    "Wszystkie filmy": "كل الأفلام",
+    "Brak ulubionych filmów.": "لا توجد أفلام مفضلة.",
+    "Brak filmów.": "لا توجد أفلام.",
+    "Wszystkie seriale": "كل المسلسلات",
+    "Brak ulubionych seriali.": "لا توجد مسلسلات مفضلة.",
+    "Brak seriali.": "لا توجد مسلسلات.",
+    "Nie znaleziono automatycznie kategorii z programami typu show.": "لم يتم العثور تلقائيًا على فئات البرامج.",
+    "Wybierz je z listy kategorii Twojej playlisty.": "اخترها من قائمة فئات قائمة التشغيل.",
+    "Wybierz kategorie Show": "اختر فئات البرامج",
+    "filmy": "أفلام",
+    "Zmień kategorie…": "تغيير الفئات…",
+    "Brak pozycji w tej kategorii.": "لا توجد عناصر في هذه الفئة.",
+    "W ulubionych": "في المفضلة",
+    "Dodaj do ulubionych": "إضافة إلى المفضلة",
+    "Wznów od {time}": "استئناف من {time}",
+    "Odtwórz": "تشغيل",
+    "Od początku": "من البداية",
+    "Reżyseria:": "إخراج:",
+    "Obsada:": "طاقم التمثيل:",
+    "Brak odcinków.": "لا توجد حلقات.",
+    "Nie udało się pobrać odcinków.": "تعذّر تحميل الحلقات.",
+    "Kontynuuj S{s}E{e}": "متابعة S{s}E{e}",
+    "Następny: S{s}E{e}": "التالي: S{s}E{e}",
+    "Serwer zwrócił błąd HTTP {n}": "أعاد الخادم خطأ HTTP {n}",
+    "Serwer nie odpowiada (przekroczony czas)": "الخادم لا يستجيب (انتهت المهلة)",
+    "Nieprawidłowa odpowiedź serwera": "استجابة غير صالحة من الخادم",
+    "{h} godz. {m} min": "{h} س {m} د",
+    "{m} min": "{m} د",
+    "Start": "الرئيسية",
+    "Show": "البرامج",
+    "Szukaj": "بحث",
+    "Polska": "بولندا",
+    "Oman": "عُمان",
+    "Egipt": "مصر",
+    "ZEA": "الإمارات",
+    "Wlk. Brytania": "بريطانيا",
+    "USA": "أمريكا",
+    "Niemcy": "ألمانيا",
+    "Arabski": "العربية",
+    "Polski": "البولندية",
+    "Angielski": "الإنجليزية",
+    "Niemiecki": "الألمانية",
+    "Francuski": "الفرنسية",
+    "Hiszpański": "الإسبانية",
+    "Włoski": "الإيطالية",
+    "Turecki": "التركية",
+    "Rosyjski": "الروسية",
+    "Ukraiński": "الأوكرانية",
+    "Niderlandzki": "الهولندية",
+    "Portugalski": "البرتغالية",
+    "Indyjskie": "الهندية",
+    "Perski": "الفارسية",
+    "Kurdyjski": "الكردية",
+    "Urdu": "الأردية",
+    "Albański": "الألبانية",
+    "Grecki": "اليونانية",
+    "Rumuński": "الرومانية",
+    "Bułgarski": "البلغارية",
+    "Bałkańskie (ex-YU)": "البلقانية (يوغوسلافيا السابقة)",
+    "Węgierski": "المجرية",
+    "Czeski": "التشيكية",
+    "Słowacki": "السلوفاكية",
+    "Szwedzki": "السويدية",
+    "Norweski": "النرويجية",
+    "Duński": "الدنماركية",
+    "Fiński": "الفنلندية",
+    "Hebrajski": "العبرية",
+    "Chiński": "الصينية",
+    "Japoński": "اليابانية",
+    "Koreański": "الكورية",
+    "Filipińskie": "الفلبينية",
+    "Afrykańskie": "الأفريقية",
+    "Latynoskie": "اللاتينية",
+    "Bez oznaczenia": "بدون تصنيف"
+  };
+
+  // src/i18n.js
+  var p = activeProfile();
+  var LANG = p && p.lang || "pl";
+  var RTL = LANG === "ar";
+  var NEXT = RTL ? "‹" : "›";
+  var DICT = LANG === "en" ? en_default : LANG === "ar" ? ar_default : null;
+  function t(pl, vars) {
+    var s = DICT && DICT[pl] || pl;
+    if (vars) {
+      s = s.replace(/\{(\w+)\}/g, function (m, k) {
+        return vars[k] != null ? vars[k] : m;
+      });
+    }
+    return s;
+  }
+  function applyDocumentLang() {
+    var root2 = document.documentElement;
+    root2.setAttribute("lang", LANG);
+    root2.setAttribute("dir", RTL ? "rtl" : "ltr");
+    if (RTL) root2.classList.add("rtl");
+  }
+  function profileName(prof) {
+    if (!prof) return "";
+    return prof.name || t("Profil {n}", {
+      n: String(prof.id).replace(/\D/g, "") || "1"
+    });
+  }
+
   // src/util.js
   function HttpError(status, message) {
-    var e = new Error(message || (status ? "Serwer zwrócił błąd HTTP " + status : "Brak połączenia z serwerem"));
+    var e = new Error(message || (status ? t("Serwer zwrócił błąd HTTP {n}", {
+      n: status
+    }) : t("Brak połączenia z serwerem")));
     e.isHttp = true;
     e.status = status;
     return e;
@@ -1626,29 +2219,29 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         reject(HttpError(0));
       };
       xhr.ontimeout = function () {
-        reject(HttpError(0, "Serwer nie odpowiada (przekroczony czas)"));
+        reject(HttpError(0, t("Serwer nie odpowiada (przekroczony czas)")));
       };
       xhr.send();
     });
   }
   function httpJson(url, timeoutMs) {
-    return httpText(url, timeoutMs).then(function (t) {
-      var s = t.trim();
+    return httpText(url, timeoutMs).then(function (txt) {
+      var s = txt.trim();
       if (!s) return null;
       try {
         return JSON.parse(s);
       } catch (e) {
-        var err = new Error("Nieprawidłowa odpowiedź serwera");
+        var err = new Error(t("Nieprawidłowa odpowiedź serwera"));
         err.notJson = true;
         throw err;
       }
     });
   }
-  var PREFIX = "mojatv.";
+  var PREFIX2 = "mojatv.";
   var store = {
     get: function get(key, fallback) {
       try {
-        var v = localStorage.getItem(PREFIX + key);
+        var v = localStorage.getItem(PREFIX2 + key);
         return v == null ? fallback : JSON.parse(v);
       } catch (e) {
         return fallback;
@@ -1656,7 +2249,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     },
     set: function set(key, value) {
       try {
-        if (value === void 0 || value === null) localStorage.removeItem(PREFIX + key);else localStorage.setItem(PREFIX + key, JSON.stringify(value));
+        if (value === void 0 || value === null) localStorage.removeItem(PREFIX2 + key);else localStorage.setItem(PREFIX2 + key, JSON.stringify(value));
       } catch (e) {}
     }
   };
@@ -1675,9 +2268,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "ż": "z"
   };
   function normalize(s) {
-    var t = String(s || "").toLowerCase();
-    if (t.normalize) t = t.normalize("NFD").replace(/[̀-ͯ]/g, "");
-    return t.replace(/[ąćęłńóśźż]/g, function (c) {
+    var t2 = String(s || "").toLowerCase();
+    if (t2.normalize) t2 = t2.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    return t2.replace(/[ąćęłńóśźż]/g, function (c) {
       return PL[c];
     });
   }
@@ -1698,7 +2291,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function formatDuration(ms) {
     var min = Math.max(0, Math.round(ms / 6e4));
     var h = Math.floor(min / 60);
-    return h > 0 ? h + " godz. " + min % 60 + " min" : min + " min";
+    return h > 0 ? t("{h} godz. {m} min", {
+      h,
+      m: min % 60
+    }) : t("{m} min", {
+      m: min
+    });
   }
   function formatRating(r) {
     if (r == null || r === "") return null;
@@ -1709,12 +2307,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return "★ " + d.toFixed(1);
   }
   function debounce(fn, ms) {
-    var t = null;
+    var t2 = null;
     return function () {
       var args = arguments;
       var self = this;
-      clearTimeout(t);
-      t = setTimeout(function () {
+      clearTimeout(t2);
+      t2 = setTimeout(function () {
         fn.apply(self, args);
       }, ms);
     };
@@ -1796,8 +2394,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var l = layers.pop();
       if (_current) _current.classList.remove("focused");
       _current = null;
-      var t = top();
-      if (t && t.focused && document.body.contains(t.focused)) nav.focus(t.focused, true);
+      var t2 = top();
+      if (t2 && t2.focused && document.body.contains(t2.focused)) nav.focus(t2.focused, true);
       return l;
     },
     /** Zastępuje całą zawartość (ekran główny). */
@@ -1810,55 +2408,55 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return layers.length;
     },
     setBack: function setBack(fn) {
-      var t = top();
-      if (t) t.onBack = fn;
+      var t2 = top();
+      if (t2) t2.onBack = fn;
     },
     current: function current() {
       return _current;
     },
     focus: function focus(el2, noScroll) {
       if (!el2) return;
-      var t = top();
+      var t2 = top();
       if (_current && _current !== el2) _current.classList.remove("focused");
       if (document.activeElement && document.activeElement !== el2 && document.activeElement.blur) {
         document.activeElement.blur();
       }
       _current = el2;
       el2.classList.add("focused");
-      if (t) {
-        t.focused = el2;
+      if (t2) {
+        t2.focused = el2;
         var g = el2.getAttribute("data-group");
-        if (g) t.groups[g] = el2;
+        if (g) t2.groups[g] = el2;
       }
       if (!noScroll) ensureVisible(el2);
       if (el2.onFocus) el2.onFocus();
     },
     /** Podświetla pierwszy element (albo zapamiętany w grupie). */
     focusFirst: function focusFirst(root2, group) {
-      var t = top();
-      if (group && t && t.groups[group] && visible(t.groups[group])) return nav.focus(t.groups[group]);
-      var scope = root2 || t && t.root || document.body;
+      var t2 = top();
+      if (group && t2 && t2.groups[group] && visible(t2.groups[group])) return nav.focus(t2.groups[group]);
+      var scope = root2 || t2 && t2.root || document.body;
       var list = scope.querySelectorAll(".f");
       for (var i = 0; i < list.length; i++) if (visible(list[i])) return nav.focus(list[i]);
     },
     rememberedIn: function rememberedIn(group) {
-      var t = top();
-      var el2 = t && t.groups[group];
+      var t2 = top();
+      var el2 = t2 && t2.groups[group];
       return el2 && visible(el2) ? el2 : null;
     },
     move: function move(dir) {
-      var t = top();
-      if (!t) return false;
+      var t2 = top();
+      if (!t2) return false;
       if (!_current || !visible(_current)) {
         nav.focusFirst();
         return true;
       }
-      var best = findNext(t.root, _current, dir);
+      var best = findNext(t2.root, _current, dir);
       if (!best) return false;
       var g = best.getAttribute("data-group");
       if (g && g !== _current.getAttribute("data-group")) {
-        if (t.groups[g] && visible(t.groups[g])) best = t.groups[g];else {
-          var marked = t.root.querySelector('[data-group="' + g + '"].active, [data-group="' + g + '"].sel');
+        if (t2.groups[g] && visible(t2.groups[g])) best = t2.groups[g];else {
+          var marked = t2.root.querySelector('[data-group="' + g + '"].active, [data-group="' + g + '"].sel');
           if (marked && visible(marked)) best = marked;
         }
       }
@@ -1866,8 +2464,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return true;
     },
     handleKey: function handleKey(name) {
-      var t = top();
-      if (!t) return false;
+      var t2 = top();
+      if (!t2) return false;
       if (_current && _current.onKey && _current.onKey(name)) return true;
       if (name === "left" || name === "right" || name === "up" || name === "down") return nav.move(name);
       if (name === "enter") {
@@ -1882,8 +2480,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         if (_current.onEnter) _current.onEnter();else _current.click();
         return true;
       }
-      if (name === "back" && t.onBack) {
-        t.onBack();
+      if (name === "back" && t2.onBack) {
+        t2.onBack();
         return true;
       }
       return false;
@@ -1945,30 +2543,30 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return best;
   }
   function ensureVisible(el2) {
-    var p = el2.parentElement;
-    while (p && p !== document.body) {
-      var cls = p.classList;
+    var p2 = el2.parentElement;
+    while (p2 && p2 !== document.body) {
+      var cls = p2.classList;
       if (cls.contains("scroll")) {
-        var pr = p.getBoundingClientRect(),
+        var pr = p2.getBoundingClientRect(),
           er = el2.getBoundingClientRect();
         var margin = Math.min(140, pr.height / 4);
-        if (er.top < pr.top + margin) p.scrollTop -= pr.top + margin - er.top;else if (er.bottom > pr.bottom - margin) p.scrollTop += er.bottom - (pr.bottom - margin);
+        if (er.top < pr.top + margin) p2.scrollTop -= pr.top + margin - er.top;else if (er.bottom > pr.bottom - margin) p2.scrollTop += er.bottom - (pr.bottom - margin);
       }
       if (cls.contains("hscroll")) {
-        var hr = p.getBoundingClientRect(),
+        var hr = p2.getBoundingClientRect(),
           ehr = el2.getBoundingClientRect();
         var hm = Math.min(120, hr.width / 5);
-        if (ehr.left < hr.left + hm) p.scrollLeft -= hr.left + hm - ehr.left;else if (ehr.right > hr.right - hm) p.scrollLeft += ehr.right - (hr.right - hm);
+        if (ehr.left < hr.left + hm) p2.scrollLeft -= hr.left + hm - ehr.left;else if (ehr.right > hr.right - hm) p2.scrollLeft += ehr.right - (hr.right - hm);
       }
-      p = p.parentElement;
+      p2 = p2.parentElement;
     }
   }
 
   // src/dom.js
   function el(html) {
-    var t = document.createElement("div");
-    t.innerHTML = html.trim();
-    return t.firstChild;
+    var t2 = document.createElement("div");
+    t2.innerHTML = html.trim();
+    return t2.firstChild;
   }
   var ICON_PATHS = {
     home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
@@ -2022,21 +2620,21 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   var toastTimer = null;
   function toast(text) {
-    var t = document.getElementById("toast");
-    if (!t) {
-      t = el('<div id="toast"></div>');
-      document.body.appendChild(t);
+    var t2 = document.getElementById("toast");
+    if (!t2) {
+      t2 = el('<div id="toast"></div>');
+      document.body.appendChild(t2);
     }
-    t.textContent = text;
-    t.className = "show";
+    t2.textContent = text;
+    t2.className = "show";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      t.className = "";
+      t2.className = "";
     }, 2500);
   }
   function confirmDialog(title, text, okLabel) {
     return new Promise(function (resolve) {
-      var d = el('<div class="modal"><div class="modal-box"><h2>' + esc(title) + "</h2><p>" + esc(text) + '</p><div class="row-btns"><div class="btn f" data-v="1">' + esc(okLabel || "OK") + '</div><div class="btn f" data-v="0">Anuluj</div></div></div></div>');
+      var d = el('<div class="modal"><div class="modal-box"><h2>' + esc(title) + "</h2><p>" + esc(text) + '</p><div class="row-btns"><div class="btn f" data-v="1">' + esc(okLabel || "OK") + '</div><div class="btn f" data-v="0">' + t("Anuluj") + "</div></div></div></div>");
       document.getElementById("app").appendChild(d);
       function close(v) {
         nav.pop();
@@ -2069,12 +2667,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return s.replace(/\/+$/, "");
   }
   function credentialsFromUrl(url) {
-    var t = String(url || "").trim();
-    var m = t.match(/^(https?:\/\/[^/?#]+)[^?]*\?(.*)$/i);
+    var u = String(url || "").trim();
+    var m = u.match(/^(https?:\/\/[^/?#]+)[^?]*\?(.*)$/i);
     if (!m) return null;
     var params = {};
-    m[2].split("&").forEach(function (p) {
-      var kv = p.split("=");
+    m[2].split("&").forEach(function (p2) {
+      var kv = p2.split("=");
       if (kv.length >= 2) {
         try {
           params[kv[0]] = decodeURIComponent(kv.slice(1).join("=").replace(/\+/g, " "));
@@ -2130,12 +2728,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return httpJson(api(), 3e4).then(function (root2) {
           var info = root2 && root2.user_info;
           if (!info) {
-            var e = new Error("Serwer nie odpowiada jak panel Xtream. Sprawdź adres.");
+            var e = new Error(t("Serwer nie odpowiada jak panel Xtream. Sprawdź adres."));
             e.notXtream = true;
             throw e;
           }
           if (String(info.auth) !== "1") {
-            var a = new Error("Nieprawidłowy login lub hasło.");
+            var a = new Error(t("Nieprawidłowy login lub hasło."));
             a.auth = true;
             throw a;
           }
@@ -2156,7 +2754,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           }).map(function (o) {
             return {
               id: str(o, "category_id"),
-              name: str(o, "category_name") || "Bez nazwy"
+              name: str(o, "category_name") || t("Bez nazwy")
             };
           });
         });
@@ -2169,7 +2767,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var id = str(o, "stream_id");
             return {
               id,
-              name: str(o, "name") || "Kanał " + id,
+              name: str(o, "name") || t("Kanał {n}", {
+                n: id
+              }),
               logo: str(o, "stream_icon"),
               categoryId: str(o, "category_id") || "",
               epgId: str(o, "epg_channel_id"),
@@ -2188,7 +2788,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var r = str(o, "rating");
             return {
               id,
-              name: str(o, "name") || "Film " + id,
+              name: str(o, "name") || t("Film {n}", {
+                n: id
+              }),
               poster: str(o, "stream_icon"),
               categoryId: str(o, "category_id") || "",
               rating: r === "0" ? null : r,
@@ -2208,7 +2810,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var date = str(o, "releaseDate") || str(o, "release_date");
             return {
               id,
-              name: str(o, "name") || "Serial " + id,
+              name: str(o, "name") || t("Serial {n}", {
+                n: id
+              }),
               poster: str(o, "cover"),
               categoryId: str(o, "category_id") || "",
               rating: r === "0" ? null : r,
@@ -2252,7 +2856,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               id,
               season,
               number: num,
-              title: str(o, "title") || "Odcinek " + num,
+              title: str(o, "title") || t("Odcinek {n}", {
+                n: num
+              }),
               plot: str(ei, "plot"),
               image: str(ei, "movie_image"),
               duration: str(ei, "duration"),
@@ -2347,9 +2953,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       } else if (line.charAt(0) === "#") {} else if (info) {
         var at = attrs(info);
         entries.push({
-          name: nameOf(info) || at["tvg-name"] || "Bez nazwy",
+          name: nameOf(info) || at["tvg-name"] || t("Bez nazwy"),
           url: line,
-          group: at["group-title"] && at["group-title"].trim() || group || "Inne",
+          group: at["group-title"] && at["group-title"].trim() || group || t("Inne"),
           logo: at["tvg-logo"] || null,
           tvgId: at["tvg-id"] || null
         });
@@ -2363,9 +2969,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
   }
   function isVideoFile(url) {
-    var p = url.split("?")[0].toLowerCase();
+    var p2 = url.split("?")[0].toLowerCase();
     return VIDEO_EXT.some(function (e) {
-      return p.slice(-e.length) === e;
+      return p2.slice(-e.length) === e;
     });
   }
   function isRadioName(name) {
@@ -2482,13 +3088,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function fetchM3u(url) {
     return httpText(url, 18e4).then(function (text) {
-      var t = text.replace(/^﻿/, "").trim();
-      if (t.indexOf("#EXTM3U") !== 0 && t.indexOf("#EXTINF") < 0) {
-        var e = new Error("Pod tym linkiem nie ma playlisty M3U.");
+      var body = text.replace(/^﻿/, "").trim();
+      if (body.indexOf("#EXTM3U") !== 0 && body.indexOf("#EXTINF") < 0) {
+        var e = new Error(t("Pod tym linkiem nie ma playlisty M3U."));
         e.notM3u = true;
         throw e;
       }
-      return parseM3u(t);
+      return parseM3u(body);
     });
   }
   var RADIO_HOSTS = ["https://de1.api.radio-browser.info", "https://nl1.api.radio-browser.info", "https://at1.api.radio-browser.info", "https://fi1.api.radio-browser.info"];
@@ -2563,7 +3169,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   };
   NAMES[NONE] = "Bez oznaczenia";
   function langName(code) {
-    return NAMES[code] || String(code).toUpperCase();
+    return NAMES[code] ? t(NAMES[code]) : String(code).toUpperCase();
   }
   var CODES = {};
   function add(code, words) {
@@ -2718,7 +3324,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     source: store.get("source", null),
     settings: Object.assign({
       liveFormat: "ts",
-      hideAdult: false,
+      hideAdult: true,
       radioCountry: "PL",
       showCategories: null,
       // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
@@ -2728,10 +3334,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         series: null
       },
       langOverrides: {}
-    }, store.get("settings", {})),
-    favorites: store.get("favorites", []),
-    recent: store.get("recent", []),
-    progress: store.get("progress", {}),
+    }, store.get("settings", {}), migrateAdult(), {
+      langFilter: store.get(pkey("langFilter"), null) || {
+        live: null,
+        movies: null,
+        series: null
+      }
+    }),
+    // ulubione, historia, postęp oglądania i filtr języków — osobno dla każdego profilu (profiles.js)
+    favorites: store.get(pkey("favorites"), []),
+    recent: store.get(pkey("recent"), []),
+    progress: store.get(pkey("progress"), {}),
     account: null,
     catalog: null,
     /** Pełny katalog (przed filtrem języków). */
@@ -2749,7 +3362,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
     },
     saveSettings: function saveSettings() {
-      store.set("settings", this.settings);
+      var shared = Object.assign({}, this.settings);
+      delete shared.langFilter;
+      store.set("settings", shared);
+      store.set(pkey("langFilter"), this.settings.langFilter);
     },
     api: function api() {
       return this.source && this.source.type === "xtream" ? Xtream(this.source) : null;
@@ -2758,17 +3374,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     /** Sprawdza dane (z automatycznymi próbami http i M3U), zapisuje i wczytuje katalog. */
     signIn: function signIn(input) {
       var self = this;
-      var p;
+      var p2;
       if (input.type === "xtream") {
-        if (!input.server || !input.username) return Promise.reject(new Error("Uzupełnij adres serwera i login."));
-        p = connectXtream(Object.assign({}, input, {
+        if (!input.server || !input.username) return Promise.reject(new Error(t("Uzupełnij adres serwera i login.")));
+        p2 = connectXtream(Object.assign({}, input, {
           server: normalizeServer(input.server)
         }), self);
       } else {
-        if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error("Podaj pełny link do playlisty (http…)."));
-        p = Promise.resolve(input);
+        if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error(t("Podaj pełny link do playlisty (http…).")));
+        p2 = Promise.resolve(input);
       }
-      return p.then(function (cfg) {
+      return p2.then(function (cfg) {
         self.source = cfg;
         store.set("source", cfg);
         return self.load(true);
@@ -2817,7 +3433,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         });
       } else {
         job = fetchM3u(cfg.m3uUrl).then(function (pl) {
-          if (!pl.entries.length) throw new Error("Playlista jest pusta.");
+          if (!pl.entries.length) throw new Error(t("Playlista jest pusta."));
           return catalogFromM3u(pl);
         });
       }
@@ -2860,10 +3476,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var empty = {
         rating: movie.rating
       };
-      var p = api ? api.movieDetail(movie).catch(function () {
+      var p2 = api ? api.movieDetail(movie).catch(function () {
         return empty;
       }) : Promise.resolve(empty);
-      return p.then(function (d) {
+      return p2.then(function (d) {
         self.detailCache[key] = d;
         return d;
       });
@@ -2873,9 +3489,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var self = this;
       if (self.detailCache[key]) return Promise.resolve(self.detailCache[key]);
       var api = self.api();
-      var p;
+      var p2;
       if (api) {
-        p = api.seriesDetail(series);
+        p2 = api.seriesDetail(series);
       } else {
         var eps = self.catalog && self.catalog.m3uEpisodes[series.id] || [];
         var seasons = {};
@@ -2887,11 +3503,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             return a.number - b.number;
           });
         });
-        p = Promise.resolve({
+        p2 = Promise.resolve({
           seasons
         });
       }
-      return p.then(function (d) {
+      return p2.then(function (d) {
         self.detailCache[key] = d;
         return d;
       });
@@ -2905,16 +3521,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var id = item2.key.slice(5);
       var c = self.epgCache[id];
       var now = Date.now();
-      if (c && now - c.at < 6e5) return Promise.resolve(c.list.filter(function (p) {
-        return p.end > now;
+      if (c && now - c.at < 6e5) return Promise.resolve(c.list.filter(function (p2) {
+        return p2.end > now;
       }));
       return api.shortEpg(id, 6).then(function (list) {
         self.epgCache[id] = {
           at: Date.now(),
           list
         };
-        return list.filter(function (p) {
-          return p.end > Date.now();
+        return list.filter(function (p2) {
+          return p2.end > Date.now();
         });
       }).catch(function () {
         return [];
@@ -2932,7 +3548,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         if (f.key === item2.key) i = idx;
       });
       if (i >= 0) this.favorites.splice(i, 1);else this.favorites.unshift(item2);
-      store.set("favorites", this.favorites);
+      store.set(pkey("favorites"), this.favorites);
       return i < 0;
     },
     addRecent: function addRecent(item2) {
@@ -2940,7 +3556,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       this.recent = [item2].concat(this.recent.filter(function (r) {
         return r.key !== item2.key;
       })).slice(0, 30);
-      store.set("recent", this.recent);
+      store.set(pkey("recent"), this.recent);
     },
     saveProgress: function saveProgress(item2, pos, dur) {
       if (item2.kind === "live" || item2.kind === "radio" || !(dur > 0)) return;
@@ -2960,25 +3576,25 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           delete self.progress[k];
         });
       }
-      store.set("progress", this.progress);
+      store.set(pkey("progress"), this.progress);
     },
     progressOf: function progressOf(key) {
-      var p = this.progress[key];
-      if (!p) return null;
+      var p2 = this.progress[key];
+      if (!p2) return null;
       return {
-        pos: p.pos,
-        dur: p.dur,
-        at: p.at,
-        item: p.item,
-        fraction: p.dur > 0 ? Math.min(1, p.pos / p.dur) : 0,
-        finished: p.dur > 0 && p.pos >= p.dur * 0.95
+        pos: p2.pos,
+        dur: p2.dur,
+        at: p2.at,
+        item: p2.item,
+        fraction: p2.dur > 0 ? Math.min(1, p2.pos / p2.dur) : 0,
+        finished: p2.dur > 0 && p2.pos >= p2.dur * 0.95
       };
     },
     clearHistory: function clearHistory() {
       this.progress = {};
       this.recent = [];
-      store.set("progress", {});
-      store.set("recent", []);
+      store.set(pkey("progress"), {});
+      store.set(pkey("recent"), []);
     },
     // ---------------- Języki ----------------
     /** Katalog po filtrze języków (pozycje dostają pole .lang). */
@@ -3129,7 +3745,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return section === "movies" ? "movie" : section;
   }
   var SHOW_WORDS = ["show", "program", "reality", "talk", "rozrywk", "entertain", "dokument", "documentar", "kabaret", "stand-up", "stand up", "standup", "teleturniej", "quiz", "magazyn", "lifestyle", "kulinar", "cooking", "travel", "podroz", "variety", "برامج", "منوعات", "وثائقي", "عروض"];
-  var ADULT = ["xxx", "adult", "18+", "+18", "porn", "erotic", "erotyk", "dla doroslych"];
+  var ADULT = ["xxx", "adult", "18+", "+18", "18 +", "+ 18", "(18)", "[18]", "porn", "erotic", "erotik", "erotyk", "dla doroslych", "doroslych", "for adults", "playboy", "hustler", "brazzers", "dorcel", "redlight", "red light", "private tv", "vivid", "penthouse", "babes", "blue hustler", "xxl tv", "nsfw", "للكبار"];
+  function migrateAdult() {
+    var saved = store.get("settings", {});
+    if (saved.adultHiddenByDefault) return {};
+    saved.hideAdult = true;
+    saved.adultHiddenByDefault = true;
+    store.set("settings", saved);
+    return {
+      hideAdult: true,
+      adultHiddenByDefault: true
+    };
+  }
   function isAdult(name) {
     var n = normalize(name);
     return ADULT.some(function (w) {
@@ -3161,18 +3788,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }),
       movieCategories: m.kept,
       movies: c.movies.filter(function (x) {
-        return !m.blocked[x.categoryId];
+        return !m.blocked[x.categoryId] && !isAdult(x.name);
       }),
       seriesCategories: s.kept,
       series: c.series.filter(function (x) {
-        return !s.blocked[x.categoryId];
+        return !s.blocked[x.categoryId] && !isAdult(x.name);
       })
     });
   }
   function friendlyError(e) {
-    if (!e) return "Wystąpił nieznany błąd.";
-    if (e.isHttp && e.status === 0) return e.message === "Brak połączenia z serwerem" ? "Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet." : e.message;
-    return e.message || "Wystąpił nieznany błąd.";
+    if (!e) return t("Wystąpił nieznany błąd.");
+    if (e.isHttp && e.status === 0) return e.message === t("Brak połączenia z serwerem") ? t("Nie można połączyć się z serwerem. Sprawdź adres (http/https, port) i internet.") : e.message;
+    return e.message || t("Wystąpił nieznany błąd.");
   }
   function connectXtream(cfg, self) {
     var servers = [cfg.server];
@@ -3190,7 +3817,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }, function (e) {
         lastError = e;
         if (e.auth) throw e;
-        if (e.isHttp && e.status > 0 || e.notXtream || e.message === "Nieprawidłowa odpowiedź serwera") reachable = reachable || servers[i];
+        if (e.isHttp && e.status > 0 || e.notXtream || e.notJson) reachable = reachable || servers[i];
         return tryServer(i + 1);
       });
     }
@@ -3200,8 +3827,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         server: reachable
       }));
       var url = api.m3uUrl(self.settings.liveFormat);
-      return httpText(url, 6e4).then(function (t) {
-        if (t.replace(/^﻿/, "").trim().indexOf("#EXTM3U") !== 0) throw new Error("x");
+      return httpText(url, 6e4).then(function (txt) {
+        if (txt.replace(/^﻿/, "").trim().indexOf("#EXTM3U") !== 0) throw new Error("x");
         return Object.assign({}, cfg, {
           type: "m3u",
           server: reachable,
@@ -3210,7 +3837,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         });
       }).catch(function () {
         var code = lastError && lastError.isHttp && lastError.status ? " (HTTP " + lastError.status + ")" : "";
-        throw new Error("Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem" + code + ". Sprawdź dane i adres serwera albo użyj linku M3U.");
+        throw new Error(t("Serwer odpowiada, ale nie przyjmuje logowania pod tym adresem{code}. Sprawdź dane i adres serwera albo użyj linku M3U.", {
+          code
+        }));
       });
     }
     return tryServer(0);
@@ -3372,8 +4001,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         v.src = url;
         v.onloadedmetadata = function () {
           if (startMs > 0) v.currentTime = startMs / 1e3;
-          var p = v.play();
-          if (p && p.catch) p.catch(function () {});
+          var p2 = v.play();
+          if (p2 && p2.catch) p2.catch(function () {});
           cb.onBuffering(false);
           cb.onReady();
           v.onloadedmetadata = null;
@@ -3390,8 +4019,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         v.pause();
       },
       resume: function resume() {
-        var p = v.play();
-        if (p && p.catch) p.catch(function () {});
+        var p2 = v.play();
+        if (p2 && p2.catch) p2.catch(function () {});
       },
       isPaused: function isPaused() {
         return v.paused;
@@ -3434,7 +4063,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var onExitCb = null;
   function build() {
     if (root) return;
-    root = el('<div id="player" class="hidden"><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-paused">II</div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-bar"><div class="p-fill"></div></div><div class="p-times"><span class="p-cur"></span><span class="p-hint"></span><span class="p-dur"></span></div></div><div class="p-list hidden"><div class="p-list-title">Kanały</div><div class="p-list-items scroll"></div></div></div>');
+    root = el('<div id="player" class="hidden"><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-paused">II</div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-bar"><div class="p-fill"></div></div><div class="p-times"><span class="p-cur"></span><span class="p-hint"></span><span class="p-dur"></span></div></div><div class="p-list hidden"><div class="p-list-title">' + t("Kanały") + '</div><div class="p-list-items scroll"></div></div></div>');
     document.getElementById("app").appendChild(root);
   }
   function q(sel) {
@@ -3588,8 +4217,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var start = 0;
     if (item.kind !== "live") {
       if (startMs >= 0) start = startMs;else {
-        var p = repo.progressOf(item.key);
-        start = p && !p.finished ? p.pos : 0;
+        var p2 = repo.progressOf(item.key);
+        start = p2 && !p2.finished ? p2.pos : 0;
       }
     }
     renderInfo();
@@ -3614,7 +4243,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       },
       onEnd: function onEnd() {
         if (item !== current2) return;
-        if (current2.kind === "live") return onFail("Transmisja została przerwana.");
+        if (current2.kind === "live") return onFail(t("Transmisja została przerwana."));
         var d = getEngine().duration();
         if (d > 0) repo.saveProgress(current2, d, d);
         if (index < queue.length - 1) openAt(index + 1, 0);else Player.exit();
@@ -3638,14 +4267,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function describe(code) {
     var c = String(code || "");
-    if (/NETWORK|CONNECTION|TIMEOUT/i.test(c)) return "Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).";
-    if (/UNSUPPORTED|NOT_SUPPORT|CODEC|FORMAT/i.test(c)) return "Telewizor nie obsługuje formatu tego materiału.";
-    if (/HTML5_MEDIA_ERROR/.test(c)) return "Nie udało się odtworzyć tego materiału.";
-    return "Nie udało się odtworzyć (" + esc(c || "nieznany błąd") + ").";
+    if (/NETWORK|CONNECTION|TIMEOUT/i.test(c)) return t("Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).");
+    if (/UNSUPPORTED|NOT_SUPPORT|CODEC|FORMAT/i.test(c)) return t("Telewizor nie obsługuje formatu tego materiału.");
+    if (/HTML5_MEDIA_ERROR/.test(c)) return t("Nie udało się odtworzyć tego materiału.");
+    return t("Nie udało się odtworzyć ({code}).", {
+      code: c || t("nieznany błąd")
+    });
   }
   function showError(text) {
     var box = q(".p-error");
-    box.innerHTML = '<div class="p-error-text">' + esc(text) + '</div><div class="row-btns"><div class="btn f" data-a="retry">Spróbuj ponownie</div>' + (queue.length > 1 ? '<div class="btn f" data-a="next">' + (isLive() ? "Następny kanał" : "Następny") + "</div>" : "") + '<div class="btn f" data-a="exit">Wyjdź</div></div>';
+    box.innerHTML = '<div class="p-error-text">' + esc(text) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
     box.className = "p-error";
     root.classList.remove("buffering");
     box.querySelectorAll(".btn").forEach(function (b) {
@@ -3682,10 +4313,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (isLive()) return;
     var e = getEngine();
     var d = e.duration();
-    var t = Math.max(0, Math.min(d > 0 ? d - 3e3 : Infinity, e.time() + ms));
-    e.seek(t);
+    var t2 = Math.max(0, Math.min(d > 0 ? d - 3e3 : Infinity, e.time() + ms));
+    e.seek(t2);
     showOsd();
-    updateOsd(t);
+    updateOsd(t2);
   }
   function togglePause() {
     var e = getEngine();
@@ -3695,7 +4326,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function toggleFav() {
     var added = repo.toggleFavorite(stripItem(item));
-    toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+    toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
   }
   function stripItem(it) {
     return {
@@ -3718,7 +4349,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var n = parseInt(numberBuffer, 10);
       numberBuffer = "";
       box.className = "p-num";
-      if (n >= 1 && n <= queue.length) openAt(n - 1, -1);else toast("Brak kanału o numerze " + n);
+      if (n >= 1 && n <= queue.length) openAt(n - 1, -1);else toast(t("Brak kanału o numerze {n}", {
+        n
+      }));
     }, 1800);
   }
   function openList() {
@@ -3768,7 +4401,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     q(".p-logo").innerHTML = isLive() ? img(item.image, item.title, "logo-m") : "";
     q(".p-now").textContent = "";
     q(".p-next").textContent = "";
-    q(".p-hint").textContent = isLive() ? "▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione" : "◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione";
+    q(".p-hint").textContent = isLive() ? t("▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione") : t("◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione");
     root.classList.toggle("live", isLive());
     root.classList.remove("paused");
   }
@@ -3788,24 +4421,24 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var fill = q(".p-fill");
     if (isLive()) {
       var now = Date.now();
-      var cur = programs.filter(function (p) {
-        return p.start <= now && p.end > now;
+      var cur = programs.filter(function (p2) {
+        return p2.start <= now && p2.end > now;
       })[0];
-      var next = programs.filter(function (p) {
-        return p.start > now;
+      var next = programs.filter(function (p2) {
+        return p2.start > now;
       })[0];
       q(".p-now").textContent = cur ? formatTime(cur.start) + " – " + formatTime(cur.end) + "  " + cur.title : "";
-      q(".p-next").textContent = next ? "Następnie " + formatTime(next.start) + "  " + next.title : "";
+      q(".p-next").textContent = next ? t("Następnie") + " " + formatTime(next.start) + "  " + next.title : "";
       var frac = cur ? (now - cur.start) / (cur.end - cur.start) : 0;
       fill.style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
       q(".p-cur").textContent = cur ? formatTime(cur.start) : "";
       q(".p-dur").textContent = cur ? formatTime(cur.end) : "";
     } else {
       var e = getEngine();
-      var t = forcedTime !== void 0 ? forcedTime : e.time();
+      var tm = forcedTime !== void 0 ? forcedTime : e.time();
       var d = e.duration();
-      fill.style.width = d > 0 ? Math.min(100, t / d * 100) + "%" : "0%";
-      q(".p-cur").textContent = formatClock(t);
+      fill.style.width = d > 0 ? Math.min(100, tm / d * 100) + "%" : "0%";
+      q(".p-cur").textContent = formatClock(tm);
       q(".p-dur").textContent = d > 0 ? formatClock(d) : "";
     }
   }
@@ -3927,7 +4560,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (repo.catalog) return true;
     if (repo.error && !repo.loading) {
       main2.innerHTML = "";
-      var box = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">Spróbuj ponownie</div></div></div>');
+      var box = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">' + t("Spróbuj ponownie") + "</div></div></div>");
       box.querySelector(".btn").onEnter = function () {
         repo.load(true);
       };
@@ -3935,7 +4568,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (onRetryFocus) nav.focusFirst(box);
       return false;
     }
-    main2.innerHTML = '<div class="center-msg"><div class="spinner"></div><p>Wczytywanie kanałów, filmów i seriali…</p></div>';
+    main2.innerHTML = '<div class="center-msg"><div class="spinner"></div><p>' + t("Wczytywanie kanałów, filmów i seriali…") + "</p></div>";
     if (!repo.loading) repo.load();
     return false;
   }
@@ -3944,7 +4577,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var SECTIONS = [{
     id: "live",
     name: "Kanały"
-  }, {
+  },
+  // nazwy przez t()
+  {
     id: "movies",
     name: "Filmy"
   }, {
@@ -3958,7 +4593,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
     var chips = [{
       code: "all",
-      name: "Wszystkie",
+      name: t("Wszystkie"),
       on: !filter.length
     }].concat(FEATURED.map(function (c) {
       return {
@@ -3968,10 +4603,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       };
     })).concat([{
       code: "more",
-      name: others.length ? "Więcej (+" + others.length + ")" : "Więcej…",
+      name: others.length ? t("Więcej (+{n})", {
+        n: others.length
+      }) : t("Więcej…"),
       on: others.length > 0
     }]);
-    var bar = el('<div class="lang-bar"><div class="lang-title">Języki</div><div class="lang-chips"></div></div>');
+    var bar = el('<div class="lang-bar"><div class="lang-title">' + esc(t("Języki")) + '</div><div class="lang-chips"></div></div>');
     var box = bar.querySelector(".lang-chips");
     chips.forEach(function (c) {
       var n = el('<div class="lang-chip f' + (c.on ? " on" : "") + '" data-group="langs" data-code="' + c.code + '">' + esc(c.name) + "</div>");
@@ -4020,16 +4657,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function filterLabel(section) {
     var f = repo.langFilter(section);
-    if (!f) return "Wszystkie";
+    if (!f) return t("Wszystkie");
     return f.map(langName).join(", ");
   }
   function openLanguages(section, onDone) {
     if (!repo.fullCatalog) {
-      toast("Playlista jeszcze się wczytuje…");
+      toast(t("Playlista jeszcze się wczytuje…"));
       return;
     }
     section = section || "live";
-    var o = el('<div class="detail plain"><div class="detail-content scroll langs-screen"><h1>Języki i kategorie</h1><div class="row-btns sect-tabs"></div><h2>Pokazuj języki</h2><p class="muted small">OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.</p><div class="checks langs-list"></div><h2>Język kategorii</h2><p class="muted small">Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia. Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.</p><div class="checks cats-list"></div></div></div>');
+    var o = el('<div class="detail plain"><div class="detail-content scroll langs-screen"><h1>' + esc(t("Języki i kategorie")) + '</h1><div class="row-btns sect-tabs"></div><h2>' + esc(t("Pokazuj języki")) + '</h2><p class="muted small">' + esc(t("OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.")) + '</p><div class="checks langs-list"></div><h2>' + esc(t("Język kategorii")) + '</h2><p class="muted small">' + esc(t("Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia.")) + " " + esc(t("Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.")) + '</p><div class="checks cats-list"></div></div></div>');
     document.getElementById("app").appendChild(o);
     var changed = false;
     function close() {
@@ -4045,7 +4682,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var langsBox = o.querySelector(".langs-list");
     var catsBox = o.querySelector(".cats-list");
     SECTIONS.forEach(function (sct) {
-      var b = el('<div class="btn f tab" data-s="' + sct.id + '">' + esc(sct.name) + "</div>");
+      var b = el('<div class="btn f tab" data-s="' + sct.id + '">' + esc(t(sct.name)) + "</div>");
       b.onEnter = function () {
         section = sct.id;
         render2();
@@ -4066,7 +4703,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         if (!l.count && FEATURED.indexOf(l.code) < 0) return;
         var on = filter.indexOf(l.code) >= 0;
         var featured = FEATURED.indexOf(l.code) >= 0;
-        var n = el('<div class="check f' + (on ? " on" : "") + (featured ? " featured" : "") + '"><span class="box"></span><span>' + esc(l.name) + (featured ? ' <em class="star">★</em>' : "") + (l.code === NONE ? ' <em class="hint-txt">(nie rozpoznano języka)</em>' : "") + "</span><small>" + l.count + "</small></div>");
+        var n = el('<div class="check f' + (on ? " on" : "") + (featured ? " featured" : "") + '"><span class="box"></span><span>' + esc(l.name) + (featured ? ' <em class="star">★</em>' : "") + (l.code === NONE ? ' <em class="hint-txt">(' + esc(t("nie rozpoznano języka")) + ")</em>" : "") + "</span><small>" + l.count + "</small></div>");
         n.onEnter = function () {
           var f = (repo.langFilter(section) || []).slice();
           var i = f.indexOf(l.code);
@@ -4093,7 +4730,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           var manual = (repo.settings.langOverrides || {})[prefix + cat.id];
           var lang = manual || cat.autoLang || NONE;
           var b = n.querySelector(".cl-lang");
-          b.textContent = langName(lang) + (manual ? " ✎" : " · auto");
+          b.textContent = langName(lang) + (manual ? " ✎" : " · " + t("auto"));
           b.className = "cl-lang" + (manual ? " manual" : "") + (lang === "ar" || lang === "pl" ? " hl" : "");
         }
         label();
@@ -4125,7 +4762,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }, 250);
     var selectedNode = null;
     options.forEach(function (o) {
-      var n = el('<div class="cat f" data-group="cats">' + esc(o.name) + (o.count != null ? '<span class="cnt">' + o.count + "</span>" : "") + "</div>");
+      var n = el('<div class="cat f" data-group="cats"><span class="cat-name">' + esc(o.name) + "</span>" + (o.count != null ? '<span class="cnt">' + o.count + "</span>" : "") + "</div>");
       if (o.id === selectedId) {
         n.classList.add("sel");
         selectedNode = n;
@@ -4160,13 +4797,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
     var options = [{
       id: FAV,
-      name: "★ Ulubione"
+      name: "★ " + t("Ulubione")
     }, {
       id: RECENT,
-      name: "Ostatnio oglądane"
+      name: t("Ostatnio oglądane")
     }, {
       id: ALL,
-      name: "Wszystkie kanały",
+      name: t("Wszystkie kanały"),
       count: c.live.length
     }].concat(c.liveCategories.map(function (x) {
       return {
@@ -4194,7 +4831,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       selected = id;
       var items = itemsFor(id);
       if (!items.length) {
-        listBox.innerHTML = '<div class="empty">' + (id === FAV ? "Brak ulubionych kanałów.<br>Na liście kanałów naciśnij czerwony przycisk, żeby dodać." : "Brak kanałów.") + "</div>";
+        listBox.innerHTML = '<div class="empty">' + (id === FAV ? esc(t("Brak ulubionych kanałów.")) + "<br>" + esc(t("Na liście kanałów naciśnij czerwony przycisk, żeby dodać.")) : esc(t("Brak kanałów."))) + "</div>";
         panel.innerHTML = "";
         return;
       }
@@ -4213,7 +4850,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           var star = n.querySelector(".fav");
           if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
           if (!added && star) star.parentNode.removeChild(star);
-          toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+          toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
           return true;
         };
         return n;
@@ -4235,21 +4872,21 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       panel.innerHTML = "";
       return;
     }
-    panel.innerHTML = '<div class="epg-head">' + img(item2.image, item2.title, "logo-l") + '<div class="epg-name">' + esc(item2.title) + '</div></div><div class="epg-body"><div class="muted">' + (repo.api() ? "Wczytywanie programu…" : "Program TV dostępny przy logowaniu Xtream.") + '</div></div><div class="hint">OK – oglądaj · czerwony – ulubione</div>';
+    panel.innerHTML = '<div class="epg-head">' + img(item2.image, item2.title, "logo-l") + '<div class="epg-name">' + esc(item2.title) + '</div></div><div class="epg-body"><div class="muted">' + esc(repo.api() ? t("Wczytywanie programu…") : t("Program TV dostępny przy logowaniu Xtream.")) + '</div></div><div class="hint">' + esc(t("OK – oglądaj · czerwony – ulubione")) + "</div>";
     if (!repo.api()) return;
     repo.programs(item2).then(function (list) {
       if (!panel.isConnected && !document.body.contains(panel)) return;
       var body = panel.querySelector(".epg-body");
       if (!body) return;
       if (!list.length) {
-        body.innerHTML = '<div class="muted">Brak programu dla tego kanału.</div>';
+        body.innerHTML = '<div class="muted">' + esc(t("Brak programu dla tego kanału.")) + "</div>";
         return;
       }
       var now = Date.now();
-      body.innerHTML = list.slice(0, 5).map(function (p, i) {
-        var isNow = p.start <= now && p.end > now;
-        var frac = isNow ? Math.round((now - p.start) / (p.end - p.start) * 100) : 0;
-        return '<div class="prog' + (isNow ? " now" : "") + '"><div class="prog-time">' + formatTime(p.start) + " – " + formatTime(p.end) + '</div><div class="prog-title">' + esc(p.title) + "</div>" + (isNow ? '<div class="bar"><div style="width:' + frac + '%"></div></div>' : "") + (i === 0 && p.description ? '<div class="prog-desc">' + esc(p.description) + "</div>" : "") + "</div>";
+      body.innerHTML = list.slice(0, 5).map(function (p2, i) {
+        var isNow = p2.start <= now && p2.end > now;
+        var frac = isNow ? Math.round((now - p2.start) / (p2.end - p2.start) * 100) : 0;
+        return '<div class="prog' + (isNow ? " now" : "") + '"><div class="prog-time">' + formatTime(p2.start) + " – " + formatTime(p2.end) + '</div><div class="prog-title">' + esc(p2.title) + "</div>" + (isNow ? '<div class="bar"><div style="width:' + frac + '%"></div></div>' : "") + (i === 0 && p2.description ? '<div class="prog-desc">' + esc(p2.description) + "</div>" : "") + "</div>";
       }).join("");
     });
   }
@@ -4271,9 +4908,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     lazyList(box, entries, function (e) {
       var o = e.obj;
       var key = (e.type === "movie" ? "movie:" : "series:") + o.id;
-      var p = repo.progressOf(key);
+      var p2 = repo.progressOf(key);
       var badge = formatRating(o.rating) || (e.type === "series" && o.year ? o.year : null);
-      var n = el('<div class="card f" data-group="grid">' + img(o.poster, o.name, "poster") + (badge ? '<span class="badge">' + esc(badge) + "</span>" : "") + (repo.isFavorite(key) ? icon("star", "fav") : "") + (p && !p.finished ? '<div class="pbar"><div style="width:' + Math.round(p.fraction * 100) + '%"></div></div>' : "") + '<div class="card-title">' + esc(o.name) + "</div></div>");
+      var n = el('<div class="card f" data-group="grid">' + img(o.poster, o.name, "poster") + (badge ? '<span class="badge">' + esc(badge) + "</span>" : "") + (repo.isFavorite(key) ? icon("star", "fav") : "") + (p2 && !p2.finished ? '<div class="pbar"><div style="width:' + Math.round(p2.fraction * 100) + '%"></div></div>' : "") + '<div class="card-title">' + esc(o.name) + "</div></div>");
       n.onEnter = function () {
         if (e.type === "movie") openMovie(o, onChanged);else openSeries(o, onChanged);
       };
@@ -4283,7 +4920,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         var star = n.querySelector(".fav");
         if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
         if (!added && star) star.parentNode.removeChild(star);
-        toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+        toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
         return true;
       };
       return n;
@@ -4312,11 +4949,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var cnt = counts(c.movies);
     var options = [{
       id: ALL2,
-      name: "Wszystkie filmy",
+      name: t("Wszystkie filmy"),
       count: c.movies.length
     }, {
       id: FAV2,
-      name: "★ Ulubione"
+      name: "★ " + t("Ulubione")
     }].concat(c.movieCategories.map(function (x) {
       return {
         id: x.id,
@@ -4343,7 +4980,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           type: "movie",
           obj: m
         };
-      }), id === FAV2 ? "Brak ulubionych filmów." : "Brak filmów.");
+      }), id === FAV2 ? t("Brak ulubionych filmów.") : t("Brak filmów."));
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
     if (!options.some(function (o) {
@@ -4362,11 +4999,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var cnt = counts(c.series);
     var options = [{
       id: ALL2,
-      name: "Wszystkie seriale",
+      name: t("Wszystkie seriale"),
       count: c.series.length
     }, {
       id: FAV2,
-      name: "★ Ulubione"
+      name: "★ " + t("Ulubione")
     }].concat(c.seriesCategories.map(function (x) {
       return {
         id: x.id,
@@ -4393,7 +5030,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           type: "series",
           obj: s
         };
-      }), id === FAV2 ? "Brak ulubionych seriali." : "Brak seriali.");
+      }), id === FAV2 ? t("Brak ulubionych seriali.") : t("Brak seriali."));
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
     if (!options.some(function (o) {
@@ -4411,7 +5048,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var cats = repo.showCategories();
     if (!cats.length) {
       main2.innerHTML = "";
-      var box = el('<div class="center-msg"><p>Nie znaleziono automatycznie kategorii z programami typu show.<br>Wybierz je z listy kategorii Twojej playlisty.</p><div class="row-btns"><div class="btn f">Wybierz kategorie Show</div></div></div>');
+      var box = el('<div class="center-msg"><p>' + esc(t("Nie znaleziono automatycznie kategorii z programami typu show.")) + "<br>" + esc(t("Wybierz je z listy kategorii Twojej playlisty.")) + '</p><div class="row-btns"><div class="btn f">' + esc(t("Wybierz kategorie Show")) + "</div></div></div>");
       box.querySelector(".btn").onEnter = openShowSettings2;
       main2.appendChild(box);
       return;
@@ -4419,15 +5056,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var L = vodLayout(main2);
     var options = [{
       id: ALL2,
-      name: "Wszystkie"
+      name: t("Wszystkie")
     }].concat(cats.map(function (x) {
       return {
         id: x.key,
-        name: x.name + (x.isSeries ? "" : " (filmy)")
+        name: x.name + (x.isSeries ? "" : " (" + t("filmy") + ")")
       };
     })).concat([{
       id: "__edit",
-      name: "✎ Zmień kategorie…"
+      name: "✎ " + t("Zmień kategorie…")
     }]);
     function fill(id, focus) {
       if (id === "__edit") {
@@ -4458,7 +5095,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           obj: m
         };
       }));
-      posterGrid(L.grid, entries, "Brak pozycji w tej kategorii.");
+      posterGrid(L.grid, entries, t("Brak pozycji w tej kategorii."));
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
     if (selectedBy.show !== ALL2 && !cats.some(function (x) {
@@ -4493,7 +5130,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function favButton(item2) {
     var b = el('<div class="btn f">' + icon("star") + "<span></span></div>");
     function label() {
-      b.querySelector("span").textContent = repo.isFavorite(item2.key) ? "W ulubionych" : "Dodaj do ulubionych";
+      b.querySelector("span").textContent = repo.isFavorite(item2.key) ? t("W ulubionych") : t("Dodaj do ulubionych");
     }
     label();
     b.onEnter = function () {
@@ -4509,15 +5146,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var btns = ov.content.querySelector(".d-buttons");
     function renderButtons() {
       btns.innerHTML = "";
-      var p = repo.progressOf(item2.key);
-      var resume = p && !p.finished && p.pos > 3e4;
-      var play = el('<div class="btn primary f">' + icon("play") + "<span>" + (resume ? "Wznów od " + formatClock(p.pos) : "Odtwórz") + "</span></div>");
+      var p2 = repo.progressOf(item2.key);
+      var resume = p2 && !p2.finished && p2.pos > 3e4;
+      var play = el('<div class="btn primary f">' + icon("play") + "<span>" + esc(resume ? t("Wznów od {time}", {
+        time: formatClock(p2.pos)
+      }) : t("Odtwórz")) + "</span></div>");
       play.onEnter = function () {
         Player.play([item2], 0, -1, afterPlay);
       };
       btns.appendChild(play);
       if (resume) {
-        var again = el('<div class="btn f">Od początku</div>');
+        var again = el('<div class="btn f">' + esc(t("Od początku")) + "</div>");
         again.onEnter = function () {
           Player.play([item2], 0, 0, afterPlay);
         };
@@ -4537,7 +5176,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       setBg(ov.bg, d.backdrop || movie.poster);
       ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre].filter(Boolean).map(esc).join("<span class='dot'>·</span>");
       ov.content.querySelector(".d-plot").textContent = d.plot || "";
-      ov.content.querySelector(".d-extra").innerHTML = (d.director ? "<p><b>Reżyseria:</b> " + esc(d.director) + "</p>" : "") + (d.cast ? "<p><b>Obsada:</b> " + esc(d.cast) + "</p>" : "");
+      ov.content.querySelector(".d-extra").innerHTML = (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "") + (d.cast ? "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>" : "");
     });
   }
   function openSeries(series, onChanged) {
@@ -4558,12 +5197,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       detail = d;
       if (d.backdrop) setBg(ov.bg, d.backdrop);
       if (d.plot) ov.content.querySelector(".d-plot").textContent = d.plot;
-      if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>Obsada:</b> " + esc(d.cast) + "</p>";
+      if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>";
       var nums = Object.keys(d.seasons).map(Number).sort(function (a, b) {
         return a - b;
       });
       if (!nums.length) {
-        epsBox.innerHTML = '<div class="empty">Brak odcinków.</div>';
+        epsBox.innerHTML = '<div class="empty">' + esc(t("Brak odcinków.")) + "</div>";
         return;
       }
       var last = lastWatched();
@@ -4571,7 +5210,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       renderContinue(last, nums);
       seasonsBox.innerHTML = "";
       nums.forEach(function (n) {
-        var b = el('<div class="chip f" data-group="seasons">Sezon ' + n + "</div>");
+        var b = el('<div class="chip f" data-group="seasons">' + esc(t("Sezon {n}", {
+          n
+        })) + "</div>");
         if (n === season) b.classList.add("sel");
         b.onFocus = function () {
           if (season === n) return;
@@ -4586,7 +5227,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       renderEpisodes();
       nav.focusFirst(btns);
     }, function () {
-      epsBox.innerHTML = '<div class="empty">Nie udało się pobrać odcinków.</div>';
+      epsBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać odcinków.")) + "</div>";
     });
     function allEpisodes() {
       var out = [];
@@ -4600,8 +5241,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     function lastWatched() {
       var best = null;
       Object.keys(repo.progress).forEach(function (k) {
-        var p = repo.progress[k];
-        if (p.item && p.item.parentId === series.id && (!best || p.at > best.at)) best = p;
+        var p2 = repo.progress[k];
+        if (p2.item && p2.item.parentId === series.id && (!best || p2.at > best.at)) best = p2;
       });
       if (!best) return null;
       var ep = allEpisodes().filter(function (e) {
@@ -4626,16 +5267,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var old = btns.querySelector(".cont");
       if (old) btns.removeChild(old);
       var target = null,
-        label = "Odtwórz";
+        label = t("Odtwórz");
       var all = allEpisodes();
       if (last) {
         if (!last.p.finished) {
           target = last.ep;
-          label = "Kontynuuj S" + last.ep.season + "E" + last.ep.number;
+          label = t("Kontynuuj S{s}E{e}", {
+            s: last.ep.season,
+            e: last.ep.number
+          });
         } else {
           var idx = all.indexOf(last.ep);
           target = all[idx + 1] || last.ep;
-          label = "Następny: S" + target.season + "E" + target.number;
+          label = t("Następny: S{s}E{e}", {
+            s: target.season,
+            e: target.number
+          });
         }
       } else target = all[0];
       if (!target) return;
@@ -4650,8 +5297,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var list = detail.seasons[season] || [];
       epsBox.innerHTML = "";
       list.forEach(function (ep, i) {
-        var p = repo.progressOf("episode:" + ep.id);
-        var n = el('<div class="ep f" data-group="eps">' + img(ep.image || series.poster, String(ep.number), "ep-img") + '<div class="ep-text"><div class="ep-title">' + ep.number + ". " + esc(ep.title) + "</div>" + (ep.duration ? '<div class="muted">' + esc(ep.duration) + "</div>" : "") + (ep.plot ? '<div class="ep-plot">' + esc(ep.plot) + "</div>" : "") + "</div>" + (p ? '<div class="pbar"><div style="width:' + Math.round(p.fraction * 100) + '%"></div></div>' : "") + "</div>");
+        var p2 = repo.progressOf("episode:" + ep.id);
+        var n = el('<div class="ep f" data-group="eps">' + img(ep.image || series.poster, String(ep.number), "ep-img") + '<div class="ep-text"><div class="ep-title">' + ep.number + ". " + esc(ep.title) + "</div>" + (ep.duration ? '<div class="muted">' + esc(ep.duration) + "</div>" : "") + (ep.plot ? '<div class="ep-plot">' + esc(ep.plot) + "</div>" : "") + "</div>" + (p2 ? '<div class="pbar"><div style="width:' + Math.round(p2.fraction * 100) + '%"></div></div>' : "") + "</div>");
         n.onEnter = function () {
           play(list, i);
         };
@@ -4829,22 +5476,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
     };
   }
-  function profileToSource(p) {
-    if (String(p.type).toLowerCase() === "m3u") {
+  function profileToSource(p2) {
+    if (String(p2.type).toLowerCase() === "m3u") {
       var m = {
         type: "m3u",
-        m3uUrl: String(p.m3uUrl || "").trim()
+        m3uUrl: String(p2.m3uUrl || "").trim()
       };
-      if (p.epgUrl) m.epgUrl = String(p.epgUrl).trim();
+      if (p2.epgUrl) m.epgUrl = String(p2.epgUrl).trim();
       return m;
     }
     var x = {
       type: "xtream",
-      server: String(p.server || "").trim(),
-      username: String(p.username || "").trim(),
-      password: String(p.password || "")
+      server: String(p2.server || "").trim(),
+      username: String(p2.username || "").trim(),
+      password: String(p2.password || "")
     };
-    if (p.epgUrl) x.epgUrl = String(p.epgUrl).trim();
+    if (p2.epgUrl) x.epgUrl = String(p2.epgUrl).trim();
     return x;
   }
 
@@ -4865,10 +5512,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var id = f.key.slice(f.key.indexOf(":") + 1);
     if (f.kind === "movie") {
       var m = repo.findMovie(id);
-      if (m) openMovie(m, rerender);else toast("Tej pozycji nie ma już w playliście");
+      if (m) openMovie(m, rerender);else toast(t("Tej pozycji nie ma już w playliście"));
     } else {
       var s = repo.findSeries(id);
-      if (s) openSeries(s, rerender);else toast("Tej pozycji nie ma już w playliście");
+      if (s) openSeries(s, rerender);else toast(t("Tej pozycji nie ma już w playliście"));
     }
   }
   function renderHome(main2, goTo2) {
@@ -4880,8 +5527,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
     var cont = Object.keys(repo.progress).map(function (k) {
       return repo.progressOf(k);
-    }).filter(function (p) {
-      return !p.finished && p.pos > 3e4;
+    }).filter(function (p2) {
+      return !p2.finished && p2.pos > 3e4;
     }).sort(function (a, b) {
       return b.at - a.at;
     }).slice(0, 20);
@@ -4895,20 +5542,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return f.kind === "radio";
     });
     var recent = repo.recent;
-    var sections = [rowSection("Kontynuuj oglądanie", cont, function (p) {
-      var n = wideCard(p.item.title, p.item.subtitle || "Pozostało " + formatDuration(p.dur - p.pos), p.item.image, false, p.fraction);
+    var sections = [rowSection(t("Kontynuuj oglądanie"), cont, function (p2) {
+      var n = wideCard(p2.item.title, p2.item.subtitle || t("Pozostało {time}", {
+        time: formatDuration(p2.dur - p2.pos)
+      }), p2.item.image, false, p2.fraction);
       n.onEnter = function () {
-        Player.play([p.item], 0, -1, rerender);
+        Player.play([p2.item], 0, -1, rerender);
       };
       return n;
-    }), rowSection("Ulubione kanały", favLive, function (f, i) {
+    }), rowSection(t("Ulubione kanały"), favLive, function (f, i) {
       var n = wideCard(f.title, null, f.image, true);
       n.onEnter = function () {
         Player.play(favLive, i, -1);
       };
       return n;
-    }), rowSection("Ostatnio oglądane", recent, function (f, i) {
-      var n = wideCard(f.title, f.kind === "radio" ? "Radio" : null, f.image, true);
+    }), rowSection(t("Ostatnio oglądane"), recent, function (f, i) {
+      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : null, f.image, true);
       n.onEnter = function () {
         if (f.kind === "radio") Radio.play(f);else Player.play(recent.filter(function (r) {
           return r.kind === "live";
@@ -4917,13 +5566,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }).indexOf(f), -1);
       };
       return n;
-    }), rowSection("Ulubione filmy i seriale", favVod, function (f) {
+    }), rowSection(t("Ulubione filmy i seriale"), favVod, function (f) {
       var n = el('<div class="card f">' + img(f.image, f.title, "poster") + '<div class="card-title">' + esc(f.title) + "</div></div>");
       n.onEnter = function () {
         openFavoriteVod(f, rerender);
       };
       return n;
-    }), rowSection("Ulubione stacje radiowe", favRadio, function (f) {
+    }), rowSection(t("Ulubione stacje radiowe"), favRadio, function (f) {
       var n = wideCard(f.title, f.subtitle, f.image, true);
       n.onEnter = function () {
         Radio.play(f);
@@ -4931,7 +5580,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return n;
     })].filter(Boolean);
     if (!sections.length) {
-      var hello = el('<div class="center-msg"><h1>Witaj w MojaTV</h1><p>Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.<br>Czerwony przycisk na pilocie dodaje do ulubionych.</p><div class="row-btns"><div class="btn f" data-t="live">Telewizja</div><div class="btn f" data-t="movies">Filmy</div><div class="btn f" data-t="series">Seriale</div></div></div>');
+      var hello = el('<div class="center-msg"><h1>' + esc(t("Witaj w MojaTV")) + "</h1><p>" + esc(t("Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.")) + "<br>" + esc(t("Czerwony przycisk na pilocie dodaje do ulubionych.")) + '</p><div class="row-btns"><div class="btn f" data-t="live">' + esc(t("Telewizja")) + '</div><div class="btn f" data-t="movies">' + esc(t("Filmy")) + '</div><div class="btn f" data-t="series">' + esc(t("Seriale")) + "</div></div></div>");
       hello.querySelectorAll(".btn").forEach(function (b) {
         b.onEnter = function () {
           goTo2(b.getAttribute("data-t"), true);
@@ -4950,7 +5599,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var radioSelected = null;
   function renderRadio(main2) {
     main2.innerHTML = "";
-    var root2 = el('<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="Szukaj stacji…"><div class="cat-list"></div></div><div class="chan-list wide scroll"></div></div>');
+    var root2 = el('<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="' + esc(t("Szukaj stacji…")) + '"><div class="cat-list"></div></div><div class="chan-list wide scroll"></div></div>');
     main2.appendChild(root2);
     var input = root2.querySelector("input");
     var catList = root2.querySelector(".cat-list");
@@ -4963,17 +5612,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
     var options = [{
       id: "fav",
-      name: "★ Ulubione"
+      name: "★ " + t("Ulubione")
     }];
     if (playlistRadio.length) options.push({
       id: "playlist",
-      name: "Z Twojej playlisty",
+      name: t("Z Twojej playlisty"),
       count: playlistRadio.length
     });
     COUNTRIES.forEach(function (c) {
       options.push({
         id: "c:" + c[0],
-        name: c[1]
+        name: t(c[1])
       });
     });
     if (!radioSelected) radioSelected = "c:" + (repo.settings.radioCountry || "PL");
@@ -4994,7 +5643,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           var star = n.querySelector(".fav");
           if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
           if (!added && star) star.parentNode.removeChild(star);
-          toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+          toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
           return true;
         };
         return n;
@@ -5005,9 +5654,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       listBox.innerHTML = '<div class="center-msg"><div class="spinner"></div></div>';
       promise.then(function (list) {
         if (my !== token) return;
-        showList(list.map(radioItem2), "Brak stacji.");
+        showList(list.map(radioItem2), t("Brak stacji."));
       }, function () {
-        if (my === token) listBox.innerHTML = '<div class="empty">Nie udało się pobrać listy stacji.</div>';
+        if (my === token) listBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać listy stacji.")) + "</div>";
       });
     }
     function fill(id, focus) {
@@ -5015,7 +5664,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       token++;
       if (id === "fav") showList(repo.favorites.filter(function (f) {
         return f.kind === "radio";
-      }), "Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych.");else if (id === "playlist") showList(playlistRadio, "Brak stacji.");else {
+      }), t("Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych."));else if (id === "playlist") showList(playlistRadio, t("Brak stacji."));else {
         var cc = id.slice(2);
         repo.settings.radioCountry = cc;
         repo.saveSettings();
@@ -5037,7 +5686,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function renderSearch(main2) {
     if (!catalogGate(main2)) return;
     main2.innerHTML = "";
-    var root2 = el('<div class="search scroll"><input class="f search-input big" placeholder="Szukaj kanałów, filmów i seriali…"><div class="results"></div></div>');
+    var root2 = el('<div class="search scroll"><input class="f search-input big" placeholder="' + esc(t("Szukaj kanałów, filmów i seriali…")) + '"><div class="results"></div></div>');
     main2.appendChild(root2);
     var input = root2.querySelector("input");
     var results = root2.querySelector(".results");
@@ -5047,27 +5696,27 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var r = repo.search(input.value);
       results.innerHTML = "";
       if (input.value.trim().length < 2) {
-        results.innerHTML = '<div class="empty">Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).</div>';
+        results.innerHTML = '<div class="empty">' + esc(t("Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).")) + "</div>";
         return;
       }
       if (!r.live.length && !r.movies.length && !r.series.length) {
-        results.innerHTML = '<div class="empty">Nic nie znaleziono.</div>';
+        results.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>";
         return;
       }
       var liveItems = r.live.map(liveItem);
-      [rowSection("Kanały (" + r.live.length + ")", liveItems, function (it, i) {
+      [rowSection(t("Kanały") + " (" + r.live.length + ")", liveItems, function (it, i) {
         var n = wideCard(it.title, null, it.image, true);
         n.onEnter = function () {
           Player.play(liveItems, i, -1);
         };
         return n;
-      }), rowSection("Filmy (" + r.movies.length + ")", r.movies, function (m) {
+      }), rowSection(t("Filmy") + " (" + r.movies.length + ")", r.movies, function (m) {
         var n = el('<div class="card f">' + img(m.poster, m.name, "poster") + '<div class="card-title">' + esc(m.name) + "</div></div>");
         n.onEnter = function () {
           openMovie(m);
         };
         return n;
-      }), rowSection("Seriale i show (" + r.series.length + ")", r.series, function (s) {
+      }), rowSection(t("Seriale i show") + " (" + r.series.length + ")", r.series, function (s) {
         var n = el('<div class="card f">' + img(s.poster, s.name, "poster") + '<div class="card-title">' + esc(s.name) + "</div></div>");
         n.onEnter = function () {
           openSeries(s);
@@ -5087,14 +5736,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var src = repo.source || {};
     var a = repo.account;
     var c = repo.catalog;
-    var info = [["Źródło", src.type === "xtream" ? "Xtream Codes" : "Playlista M3U"], ["Adres", src.type === "xtream" ? src.server + " · " + src.username : String(src.m3uUrl || "").slice(0, 70)]];
+    var info = [[t("Źródło"), src.type === "xtream" ? "Xtream Codes" : t("Playlista M3U")], [t("Adres"), src.type === "xtream" ? src.server + " · " + src.username : String(src.m3uUrl || "").slice(0, 70)]];
     if (a) {
-      info.push(["Status konta", a.status || "—"]);
-      if (a.expiresAt) info.push(["Ważne do", new Date(a.expiresAt).toLocaleDateString("pl-PL")]);
-      info.push(["Połączenia", (a.activeConnections || "?") + " / " + (a.maxConnections || "?")]);
+      info.push([t("Status konta"), a.status || "—"]);
+      if (a.expiresAt) info.push([t("Ważne do"), new Date(a.expiresAt).toLocaleDateString(LANG === "ar" ? "ar-OM" : LANG === "en" ? "en-GB" : "pl-PL")]);
+      info.push([t("Połączenia"), (a.activeConnections || "?") + " / " + (a.maxConnections || "?")]);
     }
-    if (c) info.push(["Zawartość", c.live.length + " kanałów · " + c.movies.length + " filmów · " + c.series.length + " seriali"]);
-    var root2 = el('<div class="settings scroll"><h1>Ustawienia</h1><div class="info"></div><div class="opts"></div><p class="muted small">MojaTV dla Samsung TV · odtwarza Twoje własne playlisty</p></div>');
+    if (c) info.push([t("Zawartość"), t("{live} kanałów · {movies} filmów · {series} seriali", {
+      live: c.live.length,
+      movies: c.movies.length,
+      series: c.series.length
+    })]);
+    var root2 = el('<div class="settings scroll"><h1>' + esc(t("Ustawienia")) + '</h1><div class="info"></div><div class="opts"></div><p class="muted small">' + esc(t("MojaTV dla Samsung TV · odtwarza Twoje własne playlisty")) + "</p></div>");
     root2.querySelector(".info").innerHTML = info.map(function (r) {
       return '<div class="info-row"><span>' + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></div>";
     }).join("");
@@ -5108,58 +5761,68 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       opts.appendChild(n);
       return n;
     }
-    opt("Odśwież playlistę", "", function () {
+    var me = activeProfile();
+    opt(t("Profil"), profileName(me) + " · " + appLangName(me.lang) + " " + NEXT, function () {
+      actions.switchProfile();
+    });
+    opt(t("Odśwież playlistę"), "", function () {
       repo.load(true);
-      toast("Odświeżam playlistę…");
+      toast(t("Odświeżam playlistę…"));
     });
     if (src.type === "xtream") {
-      opt("Format kanałów na żywo", s.liveFormat === "ts" ? "MPEG-TS" : "HLS", function (n) {
+      opt(t("Format kanałów na żywo"), s.liveFormat === "ts" ? "MPEG-TS" : "HLS", function (n) {
         s.liveFormat = s.liveFormat === "ts" ? "m3u8" : "ts";
         repo.saveSettings();
         n.querySelector(".val").textContent = s.liveFormat === "ts" ? "MPEG-TS" : "HLS";
         repo.load(true);
       });
     }
-    opt("Ukryj kategorie dla dorosłych", s.hideAdult ? "Tak" : "Nie", function (n) {
+    opt(t("Ukryj treści dla dorosłych"), s.hideAdult ? t("Tak") : t("Nie"), function (n) {
       s.hideAdult = !s.hideAdult;
       repo.saveSettings();
-      n.querySelector(".val").textContent = s.hideAdult ? "Tak" : "Nie";
+      n.querySelector(".val").textContent = s.hideAdult ? t("Tak") : t("Nie");
       repo.load(true);
     });
-    var langOpt = opt("Języki i kategorie", langSummary(), function () {
+    var langOpt = opt(t("Języki i kategorie"), langSummary(), function () {
       openLanguages("live", function () {
         langOpt.querySelector(".val").textContent = langSummary();
         nav.focus(langOpt);
       });
     });
-    opt("Kategorie w zakładce Show", "›", function () {
+    opt(t("Kategorie w zakładce Show"), NEXT, function () {
       openShowSettings();
     });
-    opt("Wyczyść historię oglądania", "", function () {
+    opt(t("Wyczyść historię oglądania"), "", function () {
       repo.clearHistory();
-      toast("Historia wyczyszczona");
+      toast(t("Historia wyczyszczona"));
     });
-    opt("Zmień źródło (wyloguj)", "", function () {
-      confirmDialog("Zmienić źródło?", "Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane.", "Zmień").then(function (ok) {
+    opt(t("Zmień źródło (wyloguj)"), "", function () {
+      confirmDialog(t("Zmienić źródło?"), t("Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane."), t("Zmień")).then(function (ok) {
         if (ok) actions.signOut();
       });
     });
   }
+  function appLangName(code) {
+    var l = APP_LANGS.filter(function (x) {
+      return x.code === code;
+    })[0];
+    return l ? l.name : "Polski";
+  }
   function langSummary() {
-    var parts = [["TV", "live"], ["Filmy", "movies"], ["Seriale", "series"]].filter(function (x) {
+    var parts = [[t("TV"), "live"], [t("Filmy"), "movies"], [t("Seriale"), "series"]].filter(function (x) {
       return repo.langFilter(x[1]);
     });
-    if (!parts.length) return "Wszystkie ›";
+    if (!parts.length) return t("Wszystkie") + " " + NEXT;
     return parts.map(function (x) {
       return x[0] + ": " + filterLabel(x[1]);
-    }).join(" · ") + " ›";
+    }).join(" · ") + " " + NEXT;
   }
   function openShowSettings(onDone) {
     if (!repo.catalog) {
-      toast("Playlista jeszcze się wczytuje…");
+      toast(t("Playlista jeszcze się wczytuje…"));
       return;
     }
-    var o = el('<div class="detail plain"><div class="detail-content scroll"><h1>Kategorie Show</h1><p class="muted mode"></p><div class="row-btns"><div class="btn f auto">Wybierz automatycznie</div></div><div class="checks"></div></div></div>');
+    var o = el('<div class="detail plain"><div class="detail-content scroll"><h1>' + esc(t("Kategorie Show")) + '</h1><p class="muted mode"></p><div class="row-btns"><div class="btn f auto">' + esc(t("Wybierz automatycznie")) + '</div></div><div class="checks"></div></div></div>');
     document.getElementById("app").appendChild(o);
     function close() {
       nav.pop();
@@ -5172,7 +5835,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var selected2 = (repo.settings.showCategories || repo.autoShowKeys()).slice();
     var mode2 = o.querySelector(".mode");
     function setMode() {
-      mode2.textContent = repo.settings.showCategories ? "Wybór ręczny. OK zaznacza lub odznacza kategorię." : "Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.";
+      mode2.textContent = repo.settings.showCategories ? t("Wybór ręczny. OK zaznacza lub odznacza kategorię.") : t("Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.");
     }
     setMode();
     var checks = o.querySelector(".checks");
@@ -5180,7 +5843,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       checks.innerHTML = "";
       repo.allShowCandidates().forEach(function (cat) {
         var on = selected2.indexOf(cat.key) >= 0;
-        var n = el('<div class="check f' + (on ? " on" : "") + '"><span class="box"></span><span>' + esc(cat.name) + "</span><small>" + (cat.isSeries ? "Seriale" : "Filmy") + "</small></div>");
+        var n = el('<div class="check f' + (on ? " on" : "") + '"><span class="box"></span><span>' + esc(cat.name) + "</span><small>" + esc(cat.isSeries ? t("Seriale") : t("Filmy")) + "</small></div>");
         n.onEnter = function () {
           var i = selected2.indexOf(cat.key);
           if (i >= 0) selected2.splice(i, 1);else selected2.push(cat.key);
@@ -5208,7 +5871,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var hasDefaults = !!(d.server || d.m3uUrl);
     var tab = saved.type === "m3u" || !saved.type && d.m3uUrl && !d.server ? "m3u" : saved.type === "xtream" || hasDefaults ? "xtream" : "phone";
     container.innerHTML = "";
-    var root2 = el('<div class="login"><div class="login-box"><div class="login-logo">' + icon("live") + '<h1>MojaTV</h1><p>Dodaj swoją playlistę IPTV</p></div><div class="row-btns tabs"><div class="btn f tab" data-t="phone">Telefonem (kod QR)</div><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">Playlista M3U</div></div><div class="fields phone"><div class="pair"><div class="qr-box"><canvas width="420" height="420"></canvas></div><div class="pair-info"><div class="pair-step"><b>1</b><span>Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.</span></div><div class="pair-step"><b>2</b><span>Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.</span></div><div class="pair-step"><b>3</b><span>Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.</span></div><div class="pair-pin">PIN <span class="pin"></span></div><div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div></div></div></div><div class="fields xtream"><input class="f" name="server" placeholder="Adres serwera, np. http://serwer.com:8080"><input class="f" name="username" placeholder="Nazwa użytkownika"><input class="f" name="password" placeholder="Hasło"></div><div class="fields m3u"><input class="f" name="m3uUrl" placeholder="Link do playlisty M3U (http://…)"></div><p class="muted small manual-hint">OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.</p><div class="login-error"></div><div class="row-btns submit-row"><div class="btn primary f submit">Zaloguj</div></div></div></div>');
+    var root2 = el('<div class="login"><div class="login-box"><div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(t("Dodaj swoją playlistę IPTV")) + '</p></div><div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + '</div><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + '</div></div><div class="fields phone"><div class="pair"><div class="qr-box"><canvas width="420" height="420"></canvas></div><div class="pair-info"><div class="pair-step"><b>1</b><span>' + t("Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.") + '</span></div><div class="pair-step"><b>2</b><span>' + t("Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.") + '</span></div><div class="pair-step"><b>3</b><span>' + t("Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.") + '</span></div><div class="pair-pin">PIN <span class="pin"></span></div><div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div></div></div></div><div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '"><input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div><div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div><p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + '</p><div class="login-error"></div><div class="row-btns submit-row"><div class="btn primary f submit">' + esc(t("Zaloguj")) + "</div></div></div></div>");
     container.appendChild(root2);
     function field(n) {
       return root2.querySelector('input[name="' + n + '"]');
@@ -5237,14 +5900,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           busy = true;
           err.textContent = "";
           pairSpinner.style.display = "";
-          pairStatus.textContent = "Odebrano profil" + (profile.name ? " „" + profile.name + "”" : "") + " z telefonu. Wczytywanie kanałów…";
+          pairStatus.textContent = t("Odebrano profil {name} z telefonu. Wczytywanie kanałów…", {
+            name: profile.name ? "„" + profile.name + "”" : ""
+          }).replace("  ", " ");
           repo.signIn(profileToSource(profile)).then(function () {
             busy = false;
             me.report(true, "Gotowe! Telewizor jest zalogowany.");
             onDone();
           }, function (e) {
             busy = false;
-            var msg = e.message || "Nie udało się zalogować.";
+            var msg = e.message || t("Nie udało się zalogować.");
             me.report(false, "Telewizor: " + msg);
             err.textContent = msg;
             if (tab === "phone") startPhone();
@@ -5252,27 +5917,31 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         },
         onSweep: function onSweep(n) {
           if (n >= 3 && pairing) {
-            pairStatus.textContent = "Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor" + (pairing.ip ? " (" + pairing.ip.slice(0, pairing.ip.lastIndexOf(".")) + ".x)" : "") + " i czy ekran „Wyślij profil na telewizor” jest otwarty.";
+            pairStatus.textContent = t("Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor{net} i czy ekran „Wyślij profil na telewizor” jest otwarty.", {
+              net: pairing.ip ? " (" + pairing.ip.slice(0, pairing.ip.lastIndexOf(".")) + ".x)" : ""
+            });
           }
         }
       });
       drawQr(root2.querySelector(".qr-box canvas"), pairing.link);
       root2.querySelector(".pair-pin .pin").textContent = pairing.pin;
       pairSpinner.style.display = "";
-      pairStatus.textContent = pairing.ip ? "Czekam na telefon… (adres telewizora: " + pairing.ip + ")" : "Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.";
+      pairStatus.textContent = pairing.ip ? t("Czekam na telefon… (adres telewizora: {ip})", {
+        ip: pairing.ip
+      }) : t("Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.");
     }
-    function setTab(t) {
-      tab = t;
-      root2.querySelector(".fields.phone").style.display = t === "phone" ? "" : "none";
-      root2.querySelector(".fields.xtream").style.display = t === "xtream" ? "" : "none";
-      root2.querySelector(".fields.m3u").style.display = t === "m3u" ? "" : "none";
-      root2.querySelector(".submit-row").style.display = t === "phone" ? "none" : "";
-      root2.querySelector(".manual-hint").style.display = t === "phone" ? "none" : "";
-      root2.querySelector(".login-box").classList.toggle("wide", t === "phone");
+    function setTab(t2) {
+      tab = t2;
+      root2.querySelector(".fields.phone").style.display = t2 === "phone" ? "" : "none";
+      root2.querySelector(".fields.xtream").style.display = t2 === "xtream" ? "" : "none";
+      root2.querySelector(".fields.m3u").style.display = t2 === "m3u" ? "" : "none";
+      root2.querySelector(".submit-row").style.display = t2 === "phone" ? "none" : "";
+      root2.querySelector(".manual-hint").style.display = t2 === "phone" ? "none" : "";
+      root2.querySelector(".login-box").classList.toggle("wide", t2 === "phone");
       root2.querySelectorAll(".tab").forEach(function (b) {
-        b.classList.toggle("sel", b.getAttribute("data-t") === t);
+        b.classList.toggle("sel", b.getAttribute("data-t") === t2);
       });
-      if (t === "phone") {
+      if (t2 === "phone") {
         if (!pairing) startPhone();
       } else stopPairing();
     }
@@ -5300,14 +5969,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
       busy = true;
       err.textContent = "";
-      submit.innerHTML = '<div class="spinner small"></div> Wczytywanie…';
+      submit.innerHTML = '<div class="spinner small"></div> ' + esc(t("Wczytywanie…"));
       repo.signIn(cfg).then(function () {
         busy = false;
         onDone();
       }, function (e) {
         busy = false;
-        submit.textContent = "Zaloguj";
-        err.textContent = e.message || "Nie udało się zalogować.";
+        submit.textContent = t("Zaloguj");
+        err.textContent = e.message || t("Nie udało się zalogować.");
       });
     }
     submit.onEnter = go;
@@ -5324,6 +5993,137 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }, 1e3);
     setTab(tab);
     nav.focus(tab === "phone" ? root2.querySelector('.tab[data-t="phone"]') : submit);
+  }
+
+  // src/screens/profiles.js
+  function langLabel(code) {
+    var l = APP_LANGS.filter(function (x) {
+      return x.code === code;
+    })[0];
+    return l ? l.name : "Polski";
+  }
+  function renderProfiles(container, onChoose) {
+    var managing = false;
+    container.innerHTML = "";
+    var root2 = el('<div class="profiles"><div class="pf-brand">' + icon("live") + '<span>MojaTV</span></div><h1 class="pf-title"></h1><div class="pf-row"></div><div class="row-btns pf-actions"><div class="btn f pf-manage"></div></div></div>');
+    container.appendChild(root2);
+    var row = root2.querySelector(".pf-row");
+    var manageBtn = root2.querySelector(".pf-manage");
+    function render2(focusId) {
+      root2.querySelector(".pf-title").textContent = managing ? t("Zarządzaj profilami") : t("Kto ogląda?");
+      manageBtn.textContent = managing ? t("Gotowe") : t("Zarządzaj profilami");
+      row.innerHTML = "";
+      var list = profiles();
+      list.forEach(function (p2) {
+        var name = profileName(p2);
+        var n = el('<div class="pf-tile f" data-group="profiles" data-id="' + esc(p2.id) + '"><div class="pf-avatar" style="background:' + esc(p2.color || "#e5484d") + '"><span>' + esc(name.charAt(0).toUpperCase()) + "</span>" + (managing ? '<div class="pf-edit">✎</div>' : "") + '</div><div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p2.lang)) + "</div></div>");
+        n.onEnter = function () {
+          if (managing) editProfile(p2, function (savedId) {
+            render2(savedId || p2.id);
+          });else onChoose(p2);
+        };
+        row.appendChild(n);
+      });
+      if (list.length < 6) {
+        var add2 = el('<div class="pf-tile pf-add f" data-group="profiles"><div class="pf-avatar"><span>+</span></div><div class="pf-name">' + esc(t("Dodaj profil")) + '</div><div class="pf-lang">&nbsp;</div></div>');
+        add2.onEnter = function () {
+          editProfile(null, function (savedId) {
+            render2(savedId);
+          });
+        };
+        row.appendChild(add2);
+      }
+      var target = focusId && row.querySelector('.pf-tile[data-id="' + focusId + '"]');
+      nav.focus(target || row.querySelector(".pf-tile"));
+    }
+    manageBtn.onEnter = function () {
+      managing = !managing;
+      render2(activeProfile() && activeProfile().id);
+      nav.focus(manageBtn);
+    };
+    render2(activeProfile() && activeProfile().id);
+  }
+  function editProfile(p2, done) {
+    var isNew = !p2;
+    var prof = p2 ? Object.assign({}, p2) : newProfile("", "pl");
+    var d = el('<div class="modal"><div class="modal-box pf-editor"><h2></h2><input class="f pf-input" data-group="pf-name"><div class="pf-label"></div><div class="row-btns pf-langs"></div><div class="row-btns pf-buttons"></div></div></div>');
+    d.querySelector("h2").textContent = isNew ? t("Nowy profil") : t("Edytuj profil");
+    var input = d.querySelector("input");
+    input.placeholder = t("Nazwa profilu");
+    input.value = p2 ? p2.name || "" : "";
+    input.onSubmit = function () {
+      nav.focus(input);
+    };
+    d.querySelector(".pf-label").textContent = t("Język aplikacji");
+    var langs = d.querySelector(".pf-langs");
+    APP_LANGS.forEach(function (l) {
+      var b = el('<div class="btn f pf-lang-btn" data-code="' + l.code + '">' + esc(l.name) + "</div>");
+      b.onEnter = function () {
+        prof.lang = l.code;
+        langs.querySelectorAll(".pf-lang-btn").forEach(function (x) {
+          x.classList.toggle("sel", x.getAttribute("data-code") === l.code);
+        });
+      };
+      if (l.code === (prof.lang || "pl")) b.classList.add("sel");
+      langs.appendChild(b);
+    });
+    var buttons = d.querySelector(".pf-buttons");
+    function button(label, cls, fn) {
+      var b = el('<div class="btn f ' + cls + '">' + esc(label) + "</div>");
+      b.onEnter = fn;
+      buttons.appendChild(b);
+      return b;
+    }
+    document.getElementById("app").appendChild(d);
+    function close(id) {
+      nav.pop();
+      if (d.parentNode) d.parentNode.removeChild(d);
+      done(id);
+    }
+    nav.push(d, {
+      onBack: function onBack() {
+        close(null);
+      }
+    });
+    button(t("Zapisz"), "primary", function () {
+      prof.name = input.value.trim();
+      saveProfile(prof);
+      close(prof.id);
+    });
+    if (!isNew && profiles().length > 1) {
+      button(t("Usuń profil"), "", function () {
+        confirmDialog(t("Usunąć profil {name}?", {
+          name: profileName(p2)
+        }), t("Ulubione i historia tego profilu zostaną usunięte."), t("Usuń")).then(function (ok) {
+          if (ok) {
+            deleteProfile(p2.id);
+            close(null);
+          }
+        });
+      });
+    }
+    button(t("Anuluj"), "", function () {
+      close(null);
+    });
+    input.onKey = function (k) {
+      if (k !== "down") return false;
+      nav.focus(langs.querySelector(".sel") || langs.querySelector(".btn"));
+      return true;
+    };
+    langs.querySelectorAll(".btn").forEach(function (b) {
+      b.onKey = function (k) {
+        if (k === "down") {
+          nav.focus(buttons.querySelector(".btn"));
+          return true;
+        }
+        if (k === "up") {
+          nav.focus(input);
+          return true;
+        }
+        return false;
+      };
+    });
+    nav.focus(input);
   }
 
   // src/main.js
@@ -5366,7 +6166,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     main = shell.querySelector(".main");
     var menu = shell.querySelector(".menu");
     MENU.forEach(function (m) {
-      var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + m[1] + "</span></div>");
+      var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + esc(t(m[1])) + "</span></div>");
       n.onEnter = function () {
         goTo(m[0], true);
       };
@@ -5419,7 +6219,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         break;
       case "settings":
         renderSettings(main, {
-          signOut
+          signOut,
+          switchProfile
         });
         break;
     }
@@ -5440,7 +6241,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       nav.focus(shell.querySelector('.mi[data-id="' + currentScreen + '"]'));
       return;
     }
-    confirmDialog("Zamknąć MojaTV?", "", "Zamknij").then(function (ok) {
+    confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) {
       if (ok) exitApp();
     });
   }
@@ -5449,13 +6250,51 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     repo.signOut();
     showLogin();
   }
+  function showProfiles() {
+    app.innerHTML = "";
+    shell = null;
+    main = null;
+    var box = el('<div class="profiles-wrap"></div>');
+    app.appendChild(box);
+    nav.reset(box, {
+      onBack: function onBack() {
+        confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) {
+          if (ok) exitApp();
+        });
+      }
+    });
+    renderProfiles(box, function (p2) {
+      markChosen(true);
+      var cur = activeProfile();
+      if (!cur || p2.id !== cur.id || (p2.lang || "pl") !== LANG) {
+        setActive(p2.id);
+        location.reload();
+        return;
+      }
+      boot();
+    });
+    if (repo.source && !repo.catalog && !repo.loading) repo.load();
+  }
+  function switchProfile() {
+    Radio.stop();
+    markChosen(false);
+    showProfiles();
+  }
+  function boot() {
+    if (repo.source) {
+      startApp();
+      if (!repo.catalog && !repo.loading) repo.load();
+    } else {
+      showLogin();
+    }
+  }
   function showLogin() {
     app.innerHTML = "";
     var box = el('<div class="login-wrap"></div>');
     app.appendChild(box);
     nav.reset(box, {
       onBack: function onBack() {
-        confirmDialog("Zamknąć MojaTV?", "", "Zamknij").then(function (ok) {
+        confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) {
           if (ok) exitApp();
         });
       }
@@ -5494,13 +6333,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return;
     }
     var label = {
-      buffering: "Łączenie…",
-      playing: "Teraz gra",
-      paused: "Pauza",
-      error: "Błąd odtwarzania"
+      buffering: t("Łączenie…"),
+      playing: t("Teraz gra"),
+      paused: t("Pauza"),
+      error: t("Błąd odtwarzania")
     }[state.state] || "";
     bar.className = "radio-bar on";
-    bar.innerHTML = img(state.item.image, state.item.title, "logo-s") + '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + '</div><div class="rb-hint">⏯ pauza · ⏹ stop</div></div>';
+    bar.innerHTML = img(state.item.image, state.item.title, "logo-s") + '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + '</div><div class="rb-hint">' + esc(t("⏯ pauza · ⏹ stop")) + "</div></div>";
   }
   Radio.onChange(renderRadioBar);
   document.addEventListener("keydown", function (e) {
@@ -5543,10 +6382,6 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (avObj) avObj.parentNode.removeChild(avObj);
   }
   var avObj;
-  if (repo.source) {
-    startApp();
-    repo.load();
-  } else {
-    showLogin();
-  }
+  applyDocumentLang();
+  if (chosenThisSession()) boot();else showProfiles();
 })();

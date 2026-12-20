@@ -3,6 +3,7 @@ import { esc, formatTime, formatClock } from "./util.js";
 import { nav } from "./nav.js";
 import { el, lazyList, img, toast } from "./dom.js";
 import { repo } from "./repo.js";
+import { t } from "./i18n.js";
 
 // ---------------- Silniki ----------------
 
@@ -148,7 +149,7 @@ function build() {
       '<div class="p-error hidden"></div>' +
       '<div class="p-bottom"><div class="p-bar"><div class="p-fill"></div></div>' +
         '<div class="p-times"><span class="p-cur"></span><span class="p-hint"></span><span class="p-dur"></span></div></div>' +
-      '<div class="p-list hidden"><div class="p-list-title">Kanały</div><div class="p-list-items scroll"></div></div>' +
+      '<div class="p-list hidden"><div class="p-list-title">' + t("Kanały") + '</div><div class="p-list-items scroll"></div></div>' +
     "</div>"
   );
   document.getElementById("app").appendChild(root);
@@ -295,7 +296,7 @@ function startEngine(startMs) {
     onBuffering: function (b) { if (item === current) { buffering = b; root.classList.toggle("buffering", b); } },
     onEnd: function () {
       if (item !== current) return;
-      if (current.kind === "live") return onFail("Transmisja została przerwana.");
+      if (current.kind === "live") return onFail(t("Transmisja została przerwana."));
       var d = getEngine().duration();
       if (d > 0) repo.saveProgress(current, d, d);
       if (index < queue.length - 1) openAt(index + 1, 0);
@@ -320,18 +321,18 @@ function onFail(code) {
 
 function describe(code) {
   var c = String(code || "");
-  if (/NETWORK|CONNECTION|TIMEOUT/i.test(c)) return "Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).";
-  if (/UNSUPPORTED|NOT_SUPPORT|CODEC|FORMAT/i.test(c)) return "Telewizor nie obsługuje formatu tego materiału.";
-  if (/HTML5_MEDIA_ERROR/.test(c)) return "Nie udało się odtworzyć tego materiału.";
-  return "Nie udało się odtworzyć (" + esc(c || "nieznany błąd") + ").";
+  if (/NETWORK|CONNECTION|TIMEOUT/i.test(c)) return t("Brak połączenia z serwerem albo serwer odrzucił połączenie (np. limit urządzeń).");
+  if (/UNSUPPORTED|NOT_SUPPORT|CODEC|FORMAT/i.test(c)) return t("Telewizor nie obsługuje formatu tego materiału.");
+  if (/HTML5_MEDIA_ERROR/.test(c)) return t("Nie udało się odtworzyć tego materiału.");
+  return t("Nie udało się odtworzyć ({code}).", { code: c || t("nieznany błąd") });
 }
 
 function showError(text) {
   var box = q(".p-error");
   box.innerHTML = '<div class="p-error-text">' + esc(text) + '</div><div class="row-btns">' +
-    '<div class="btn f" data-a="retry">Spróbuj ponownie</div>' +
-    (queue.length > 1 ? '<div class="btn f" data-a="next">' + (isLive() ? "Następny kanał" : "Następny") + "</div>" : "") +
-    '<div class="btn f" data-a="exit">Wyjdź</div></div>';
+    '<div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" +
+    (queue.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") +
+    '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
   box.className = "p-error";
   root.classList.remove("buffering");
   box.querySelectorAll(".btn").forEach(function (b) {
@@ -384,7 +385,7 @@ function togglePause() {
 
 function toggleFav() {
   var added = repo.toggleFavorite(stripItem(item));
-  toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+  toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
 }
 
 function stripItem(it) {
@@ -402,7 +403,7 @@ function typeNumber(digit) {
     numberBuffer = "";
     box.className = "p-num";
     if (n >= 1 && n <= queue.length) openAt(n - 1, -1);
-    else toast("Brak kanału o numerze " + n);
+    else toast(t("Brak kanału o numerze {n}", { n: n }));
   }, 1800);
 }
 
@@ -451,8 +452,8 @@ function renderInfo() {
   q(".p-now").textContent = "";
   q(".p-next").textContent = "";
   q(".p-hint").textContent = isLive()
-    ? "▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione"
-    : "◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione";
+    ? t("▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione")
+    : t("◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione");
   root.classList.toggle("live", isLive());
   root.classList.remove("paused");
 }
@@ -477,17 +478,17 @@ function updateOsd(forcedTime) {
     var cur = programs.filter(function (p) { return p.start <= now && p.end > now; })[0];
     var next = programs.filter(function (p) { return p.start > now; })[0];
     q(".p-now").textContent = cur ? formatTime(cur.start) + " – " + formatTime(cur.end) + "  " + cur.title : "";
-    q(".p-next").textContent = next ? "Następnie " + formatTime(next.start) + "  " + next.title : "";
+    q(".p-next").textContent = next ? t("Następnie") + " " + formatTime(next.start) + "  " + next.title : "";
     var frac = cur ? (now - cur.start) / (cur.end - cur.start) : 0;
     fill.style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
     q(".p-cur").textContent = cur ? formatTime(cur.start) : "";
     q(".p-dur").textContent = cur ? formatTime(cur.end) : "";
   } else {
     var e = getEngine();
-    var t = forcedTime !== undefined ? forcedTime : e.time();
+    var tm = forcedTime !== undefined ? forcedTime : e.time();
     var d = e.duration();
-    fill.style.width = d > 0 ? Math.min(100, (t / d) * 100) + "%" : "0%";
-    q(".p-cur").textContent = formatClock(t);
+    fill.style.width = d > 0 ? Math.min(100, (tm / d) * 100) + "%" : "0%";
+    q(".p-cur").textContent = formatClock(tm);
     q(".p-dur").textContent = d > 0 ? formatClock(d) : "";
   }
 }

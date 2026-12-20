@@ -7,6 +7,7 @@ import { Player } from "../player.js";
 import { movieItem, seriesItem, episodeItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
 import { langBar } from "./langs.js";
+import { t } from "../i18n.js";
 
 var ALL = "__all", FAV = "__fav";
 var selectedBy = { movies: ALL, series: ALL, show: ALL };
@@ -40,7 +41,7 @@ function posterGrid(box, entries, emptyText, onChanged) {
       var star = n.querySelector(".fav");
       if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
       if (!added && star) star.parentNode.removeChild(star);
-      toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+      toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
       return true;
     };
     return n;
@@ -65,7 +66,7 @@ export function renderMovies(main) {
   var c = repo.catalog;
   var L = vodLayout(main);
   var cnt = counts(c.movies);
-  var options = [{ id: ALL, name: "Wszystkie filmy", count: c.movies.length }, { id: FAV, name: "★ Ulubione" }]
+  var options = [{ id: ALL, name: t("Wszystkie filmy"), count: c.movies.length }, { id: FAV, name: "★ " + t("Ulubione") }]
     .concat(c.movieCategories.map(function (x) { return { id: x.id, name: x.name, count: cnt[x.id] || 0 }; }));
   function fill(id, focus) {
     selectedBy.movies = id;
@@ -76,7 +77,7 @@ export function renderMovies(main) {
       repo.favorites.forEach(function (f) { if (f.kind === "movie") keys[f.key.slice(6)] = 1; });
       list = c.movies.filter(function (m) { return keys[m.id]; });
     } else list = c.movies.filter(function (m) { return m.categoryId === id; });
-    posterGrid(L.grid, list.map(function (m) { return { type: "movie", obj: m }; }), id === FAV ? "Brak ulubionych filmów." : "Brak filmów.");
+    posterGrid(L.grid, list.map(function (m) { return { type: "movie", obj: m }; }), id === FAV ? t("Brak ulubionych filmów.") : t("Brak filmów."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (!options.some(function (o) { return o.id === selectedBy.movies; })) selectedBy.movies = ALL; // kategoria ukryta filtrem języków
@@ -90,7 +91,7 @@ export function renderSeries(main) {
   var c = repo.catalog;
   var L = vodLayout(main);
   var cnt = counts(c.series);
-  var options = [{ id: ALL, name: "Wszystkie seriale", count: c.series.length }, { id: FAV, name: "★ Ulubione" }]
+  var options = [{ id: ALL, name: t("Wszystkie seriale"), count: c.series.length }, { id: FAV, name: "★ " + t("Ulubione") }]
     .concat(c.seriesCategories.map(function (x) { return { id: x.id, name: x.name, count: cnt[x.id] || 0 }; }));
   function fill(id, focus) {
     selectedBy.series = id;
@@ -101,7 +102,7 @@ export function renderSeries(main) {
       repo.favorites.forEach(function (f) { if (f.kind === "series") keys[f.key.slice(7)] = 1; });
       list = c.series.filter(function (s) { return keys[s.id]; });
     } else list = c.series.filter(function (s) { return s.categoryId === id; });
-    posterGrid(L.grid, list.map(function (s) { return { type: "series", obj: s }; }), id === FAV ? "Brak ulubionych seriali." : "Brak seriali.");
+    posterGrid(L.grid, list.map(function (s) { return { type: "series", obj: s }; }), id === FAV ? t("Brak ulubionych seriali.") : t("Brak seriali."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (!options.some(function (o) { return o.id === selectedBy.series; })) selectedBy.series = ALL; // kategoria ukryta filtrem języków
@@ -117,17 +118,18 @@ export function renderShow(main, openShowSettings) {
   if (!cats.length) {
     main.innerHTML = "";
     var box = el(
-      '<div class="center-msg"><p>Nie znaleziono automatycznie kategorii z programami typu show.<br>Wybierz je z listy kategorii Twojej playlisty.</p>' +
-      '<div class="row-btns"><div class="btn f">Wybierz kategorie Show</div></div></div>'
+      '<div class="center-msg"><p>' + esc(t("Nie znaleziono automatycznie kategorii z programami typu show.")) + "<br>" +
+      esc(t("Wybierz je z listy kategorii Twojej playlisty.")) + "</p>" +
+      '<div class="row-btns"><div class="btn f">' + esc(t("Wybierz kategorie Show")) + "</div></div></div>"
     );
     box.querySelector(".btn").onEnter = openShowSettings;
     main.appendChild(box);
     return;
   }
   var L = vodLayout(main);
-  var options = [{ id: ALL, name: "Wszystkie" }].concat(cats.map(function (x) {
-    return { id: x.key, name: x.name + (x.isSeries ? "" : " (filmy)") };
-  })).concat([{ id: "__edit", name: "✎ Zmień kategorie…" }]);
+  var options = [{ id: ALL, name: t("Wszystkie") }].concat(cats.map(function (x) {
+    return { id: x.key, name: x.name + (x.isSeries ? "" : " (" + t("filmy") + ")") };
+  })).concat([{ id: "__edit", name: "✎ " + t("Zmień kategorie…") }]);
   function fill(id, focus) {
     if (id === "__edit") {
       if (focus) openShowSettings();
@@ -142,7 +144,7 @@ export function renderShow(main, openShowSettings) {
     });
     var entries = c.series.filter(function (s) { return sc[s.categoryId]; }).map(function (s) { return { type: "series", obj: s }; })
       .concat(c.movies.filter(function (m) { return mc[m.categoryId]; }).map(function (m) { return { type: "movie", obj: m }; }));
-    posterGrid(L.grid, entries, "Brak pozycji w tej kategorii.");
+    posterGrid(L.grid, entries, t("Brak pozycji w tej kategorii."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (selectedBy.show !== ALL && !cats.some(function (x) { return x.key === selectedBy.show; })) selectedBy.show = ALL;
@@ -175,7 +177,7 @@ function header(o, meta) {
 
 function favButton(item) {
   var b = el('<div class="btn f">' + icon("star") + "<span></span></div>");
-  function label() { b.querySelector("span").textContent = repo.isFavorite(item.key) ? "W ulubionych" : "Dodaj do ulubionych"; }
+  function label() { b.querySelector("span").textContent = repo.isFavorite(item.key) ? t("W ulubionych") : t("Dodaj do ulubionych"); }
   label();
   b.onEnter = function () { repo.toggleFavorite(item); label(); };
   return b;
@@ -191,11 +193,11 @@ export function openMovie(movie, onChanged) {
     btns.innerHTML = "";
     var p = repo.progressOf(item.key);
     var resume = p && !p.finished && p.pos > 30000;
-    var play = el('<div class="btn primary f">' + icon("play") + "<span>" + (resume ? "Wznów od " + formatClock(p.pos) : "Odtwórz") + "</span></div>");
+    var play = el('<div class="btn primary f">' + icon("play") + "<span>" + esc(resume ? t("Wznów od {time}", { time: formatClock(p.pos) }) : t("Odtwórz")) + "</span></div>");
     play.onEnter = function () { Player.play([item], 0, -1, afterPlay); };
     btns.appendChild(play);
     if (resume) {
-      var again = el('<div class="btn f">Od początku</div>');
+      var again = el('<div class="btn f">' + esc(t("Od początku")) + "</div>");
       again.onEnter = function () { Player.play([item], 0, 0, afterPlay); };
       btns.appendChild(again);
     }
@@ -216,8 +218,8 @@ export function openMovie(movie, onChanged) {
       .filter(Boolean).map(esc).join("<span class='dot'>·</span>");
     ov.content.querySelector(".d-plot").textContent = d.plot || "";
     ov.content.querySelector(".d-extra").innerHTML =
-      (d.director ? "<p><b>Reżyseria:</b> " + esc(d.director) + "</p>" : "") +
-      (d.cast ? "<p><b>Obsada:</b> " + esc(d.cast) + "</p>" : "");
+      (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "") +
+      (d.cast ? "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>" : "");
   });
 }
 
@@ -242,15 +244,15 @@ export function openSeries(series, onChanged) {
     detail = d;
     if (d.backdrop) setBg(ov.bg, d.backdrop);
     if (d.plot) ov.content.querySelector(".d-plot").textContent = d.plot;
-    if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>Obsada:</b> " + esc(d.cast) + "</p>";
+    if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>";
     var nums = Object.keys(d.seasons).map(Number).sort(function (a, b) { return a - b; });
-    if (!nums.length) { epsBox.innerHTML = '<div class="empty">Brak odcinków.</div>'; return; }
+    if (!nums.length) { epsBox.innerHTML = '<div class="empty">' + esc(t("Brak odcinków.")) + "</div>"; return; }
     var last = lastWatched();
     season = last ? last.ep.season : nums[0];
     renderContinue(last, nums);
     seasonsBox.innerHTML = "";
     nums.forEach(function (n) {
-      var b = el('<div class="chip f" data-group="seasons">Sezon ' + n + "</div>");
+      var b = el('<div class="chip f" data-group="seasons">' + esc(t("Sezon {n}", { n: n })) + "</div>");
       if (n === season) b.classList.add("sel");
       b.onFocus = function () {
         if (season === n) return;
@@ -265,7 +267,7 @@ export function openSeries(series, onChanged) {
     renderEpisodes();
     nav.focusFirst(btns);
   }, function () {
-    epsBox.innerHTML = '<div class="empty">Nie udało się pobrać odcinków.</div>';
+    epsBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać odcinków.")) + "</div>";
   });
 
   function allEpisodes() {
@@ -299,16 +301,16 @@ export function openSeries(series, onChanged) {
   function renderContinue(last) {
     var old = btns.querySelector(".cont");
     if (old) btns.removeChild(old);
-    var target = null, label = "Odtwórz";
+    var target = null, label = t("Odtwórz");
     var all = allEpisodes();
     if (last) {
       if (!last.p.finished) {
         target = last.ep;
-        label = "Kontynuuj S" + last.ep.season + "E" + last.ep.number;
+        label = t("Kontynuuj S{s}E{e}", { s: last.ep.season, e: last.ep.number });
       } else {
         var idx = all.indexOf(last.ep);
         target = all[idx + 1] || last.ep;
-        label = "Następny: S" + target.season + "E" + target.number;
+        label = t("Następny: S{s}E{e}", { s: target.season, e: target.number });
       }
     } else target = all[0];
     if (!target) return;

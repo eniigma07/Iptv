@@ -7,6 +7,8 @@
 //  4. wskazówki: pismo arabskie, polskie litery (ą, ę, ł…), słowa „Arabic”, „Polska”, „Lektor”, „TVP”, „MBC”…
 // Pozycja bez własnego oznaczenia dziedziczy język kategorii. Czego nie da się rozpoznać → „bez oznaczenia”.
 
+import { t } from "./i18n.js";
+
 /** Wyróżnione języki — zawsze na początku listy. */
 export var FEATURED = ["ar", "pl"];
 /** Kod dla pozycji bez rozpoznanego języka. */
@@ -23,7 +25,7 @@ var NAMES = {
 NAMES[NONE] = "Bez oznaczenia";
 
 export function langName(code) {
-  return NAMES[code] || String(code).toUpperCase();
+  return NAMES[code] ? t(NAMES[code]) : String(code).toUpperCase();
 }
 
 // Oznaczenia → język. Krótkie (2–3 litery) liczą się tylko pisane WIELKIMI literami.

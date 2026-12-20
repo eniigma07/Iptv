@@ -1,5 +1,6 @@
 // Źródła danych: Xtream Codes, playlisty M3U, katalog radia.
 import { httpJson, httpText, str, b64decode, normalize } from "./util.js";
+import { t } from "./i18n.js";
 
 // ================= Xtream Codes =================
 
@@ -16,8 +17,8 @@ export function normalizeServer(raw) {
 
 /** Rozpoznaje link typu http://serwer:port/get.php?username=X&password=Y */
 export function credentialsFromUrl(url) {
-  var t = String(url || "").trim();
-  var m = t.match(/^(https?:\/\/[^/?#]+)[^?]*\?(.*)$/i);
+  var u = String(url || "").trim();
+  var m = u.match(/^(https?:\/\/[^/?#]+)[^?]*\?(.*)$/i);
   if (!m) return null;
   var params = {};
   m[2].split("&").forEach(function (p) {
@@ -68,12 +69,12 @@ export function Xtream(cfg) {
       return httpJson(api(), 30000).then(function (root) {
         var info = root && root.user_info;
         if (!info) {
-          var e = new Error("Serwer nie odpowiada jak panel Xtream. Sprawdź adres.");
+          var e = new Error(t("Serwer nie odpowiada jak panel Xtream. Sprawdź adres."));
           e.notXtream = true;
           throw e;
         }
         if (String(info.auth) !== "1") {
-          var a = new Error("Nieprawidłowy login lub hasło.");
+          var a = new Error(t("Nieprawidłowy login lub hasło."));
           a.auth = true;
           throw a;
         }
@@ -91,7 +92,7 @@ export function Xtream(cfg) {
     categories: function (action) {
       return httpJson(api(action)).then(function (j) {
         return list(j).filter(function (o) { return o && str(o, "category_id"); }).map(function (o) {
-          return { id: str(o, "category_id"), name: str(o, "category_name") || "Bez nazwy" };
+          return { id: str(o, "category_id"), name: str(o, "category_name") || t("Bez nazwy") };
         });
       });
     },
@@ -102,7 +103,7 @@ export function Xtream(cfg) {
           var id = str(o, "stream_id");
           return {
             id: id,
-            name: str(o, "name") || "Kanał " + id,
+            name: str(o, "name") || t("Kanał {n}", { n: id }),
             logo: str(o, "stream_icon"),
             categoryId: str(o, "category_id") || "",
             epgId: str(o, "epg_channel_id"),
@@ -120,7 +121,7 @@ export function Xtream(cfg) {
           var r = str(o, "rating");
           return {
             id: id,
-            name: str(o, "name") || "Film " + id,
+            name: str(o, "name") || t("Film {n}", { n: id }),
             poster: str(o, "stream_icon"),
             categoryId: str(o, "category_id") || "",
             rating: r === "0" ? null : r,
@@ -139,7 +140,7 @@ export function Xtream(cfg) {
           var date = str(o, "releaseDate") || str(o, "release_date");
           return {
             id: id,
-            name: str(o, "name") || "Serial " + id,
+            name: str(o, "name") || t("Serial {n}", { n: id }),
             poster: str(o, "cover"),
             categoryId: str(o, "category_id") || "",
             rating: r === "0" ? null : r,
@@ -186,7 +187,7 @@ export function Xtream(cfg) {
             id: id,
             season: season,
             number: num,
-            title: str(o, "title") || "Odcinek " + num,
+            title: str(o, "title") || t("Odcinek {n}", { n: num }),
             plot: str(ei, "plot"),
             image: str(ei, "movie_image"),
             duration: str(ei, "duration"),
@@ -287,9 +288,9 @@ export function parseM3u(text) {
     } else if (info) {
       var at = attrs(info);
       entries.push({
-        name: nameOf(info) || at["tvg-name"] || "Bez nazwy",
+        name: nameOf(info) || at["tvg-name"] || t("Bez nazwy"),
         url: line,
-        group: (at["group-title"] && at["group-title"].trim()) || group || "Inne",
+        group: (at["group-title"] && at["group-title"].trim()) || group || t("Inne"),
         logo: at["tvg-logo"] || null,
         tvgId: at["tvg-id"] || null,
       });
@@ -369,13 +370,13 @@ export function catalogFromM3u(playlist) {
 
 export function fetchM3u(url) {
   return httpText(url, 180000).then(function (text) {
-    var t = text.replace(/^﻿/, "").trim();
-    if (t.indexOf("#EXTM3U") !== 0 && t.indexOf("#EXTINF") < 0) {
-      var e = new Error("Pod tym linkiem nie ma playlisty M3U.");
+    var body = text.replace(/^﻿/, "").trim();
+    if (body.indexOf("#EXTM3U") !== 0 && body.indexOf("#EXTINF") < 0) {
+      var e = new Error(t("Pod tym linkiem nie ma playlisty M3U."));
       e.notM3u = true;
       throw e;
     }
-    return parseM3u(t);
+    return parseM3u(body);
   });
 }
 

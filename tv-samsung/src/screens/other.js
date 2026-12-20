@@ -10,6 +10,8 @@ import { categoryColumn } from "./live.js";
 import { openLanguages, filterLabel } from "./langs.js";
 import { startPairing, drawQr, profileToSource } from "../pairing.js";
 import { openMovie, openSeries } from "./vod.js";
+import { t, LANG, NEXT, profileName } from "../i18n.js";
+import { activeProfile as activeProfileObj, APP_LANGS } from "../profiles.js";
 
 // ---------------- Start ----------------
 
@@ -33,10 +35,10 @@ function openFavoriteVod(f, rerender) {
   var id = f.key.slice(f.key.indexOf(":") + 1);
   if (f.kind === "movie") {
     var m = repo.findMovie(id);
-    if (m) openMovie(m, rerender); else toast("Tej pozycji nie ma już w playliście");
+    if (m) openMovie(m, rerender); else toast(t("Tej pozycji nie ma już w playliście"));
   } else {
     var s = repo.findSeries(id);
-    if (s) openSeries(s, rerender); else toast("Tej pozycji nie ma już w playliście");
+    if (s) openSeries(s, rerender); else toast(t("Tej pozycji nie ma już w playliście"));
   }
 }
 
@@ -55,30 +57,30 @@ export function renderHome(main, goTo) {
   var recent = repo.recent;
 
   var sections = [
-    rowSection("Kontynuuj oglądanie", cont, function (p) {
-      var n = wideCard(p.item.title, p.item.subtitle || "Pozostało " + formatDuration(p.dur - p.pos), p.item.image, false, p.fraction);
+    rowSection(t("Kontynuuj oglądanie"), cont, function (p) {
+      var n = wideCard(p.item.title, p.item.subtitle || t("Pozostało {time}", { time: formatDuration(p.dur - p.pos) }), p.item.image, false, p.fraction);
       n.onEnter = function () { Player.play([p.item], 0, -1, rerender); };
       return n;
     }),
-    rowSection("Ulubione kanały", favLive, function (f, i) {
+    rowSection(t("Ulubione kanały"), favLive, function (f, i) {
       var n = wideCard(f.title, null, f.image, true);
       n.onEnter = function () { Player.play(favLive, i, -1); };
       return n;
     }),
-    rowSection("Ostatnio oglądane", recent, function (f, i) {
-      var n = wideCard(f.title, f.kind === "radio" ? "Radio" : null, f.image, true);
+    rowSection(t("Ostatnio oglądane"), recent, function (f, i) {
+      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : null, f.image, true);
       n.onEnter = function () {
         if (f.kind === "radio") Radio.play(f);
         else Player.play(recent.filter(function (r) { return r.kind === "live"; }), recent.filter(function (r) { return r.kind === "live"; }).indexOf(f), -1);
       };
       return n;
     }),
-    rowSection("Ulubione filmy i seriale", favVod, function (f) {
+    rowSection(t("Ulubione filmy i seriale"), favVod, function (f) {
       var n = el('<div class="card f">' + img(f.image, f.title, "poster") + '<div class="card-title">' + esc(f.title) + "</div></div>");
       n.onEnter = function () { openFavoriteVod(f, rerender); };
       return n;
     }),
-    rowSection("Ulubione stacje radiowe", favRadio, function (f) {
+    rowSection(t("Ulubione stacje radiowe"), favRadio, function (f) {
       var n = wideCard(f.title, f.subtitle, f.image, true);
       n.onEnter = function () { Radio.play(f); };
       return n;
@@ -87,9 +89,10 @@ export function renderHome(main, goTo) {
 
   if (!sections.length) {
     var hello = el(
-      '<div class="center-msg"><h1>Witaj w MojaTV</h1><p>Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.<br>' +
-      "Czerwony przycisk na pilocie dodaje do ulubionych.</p>" +
-      '<div class="row-btns"><div class="btn f" data-t="live">Telewizja</div><div class="btn f" data-t="movies">Filmy</div><div class="btn f" data-t="series">Seriale</div></div></div>'
+      '<div class="center-msg"><h1>' + esc(t("Witaj w MojaTV")) + "</h1><p>" + esc(t("Tu pojawią się ulubione kanały, ostatnio oglądane i „kontynuuj oglądanie”.")) + "<br>" +
+      esc(t("Czerwony przycisk na pilocie dodaje do ulubionych.")) + "</p>" +
+      '<div class="row-btns"><div class="btn f" data-t="live">' + esc(t("Telewizja")) + '</div><div class="btn f" data-t="movies">' + esc(t("Filmy")) +
+      '</div><div class="btn f" data-t="series">' + esc(t("Seriale")) + "</div></div></div>"
     );
     hello.querySelectorAll(".btn").forEach(function (b) { b.onEnter = function () { goTo(b.getAttribute("data-t"), true); }; });
     wrap.appendChild(hello);
@@ -102,13 +105,13 @@ export function renderHome(main, goTo) {
 
 // ---------------- Radio ----------------
 
-var COUNTRIES = [["PL", "Polska"], ["OM", "Oman"], ["EG", "Egipt"], ["AE", "ZEA"], ["GB", "Wlk. Brytania"], ["US", "USA"], ["DE", "Niemcy"]];
+var COUNTRIES = [["PL", "Polska"], ["OM", "Oman"], ["EG", "Egipt"], ["AE", "ZEA"], ["GB", "Wlk. Brytania"], ["US", "USA"], ["DE", "Niemcy"]]; // nazwy przez t()
 var radioSelected = null;
 
 export function renderRadio(main) {
   main.innerHTML = "";
   var root = el(
-    '<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="Szukaj stacji…"><div class="cat-list"></div></div>' +
+    '<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="' + esc(t("Szukaj stacji…")) + '"><div class="cat-list"></div></div>' +
     '<div class="chan-list wide scroll"></div></div>'
   );
   main.appendChild(root);
@@ -123,9 +126,9 @@ export function renderRadio(main) {
     return it;
   });
 
-  var options = [{ id: "fav", name: "★ Ulubione" }];
-  if (playlistRadio.length) options.push({ id: "playlist", name: "Z Twojej playlisty", count: playlistRadio.length });
-  COUNTRIES.forEach(function (c) { options.push({ id: "c:" + c[0], name: c[1] }); });
+  var options = [{ id: "fav", name: "★ " + t("Ulubione") }];
+  if (playlistRadio.length) options.push({ id: "playlist", name: t("Z Twojej playlisty"), count: playlistRadio.length });
+  COUNTRIES.forEach(function (c) { options.push({ id: "c:" + c[0], name: t(c[1]) }); });
   if (!radioSelected) radioSelected = "c:" + (repo.settings.radioCountry || "PL");
 
   var token = 0;
@@ -142,7 +145,7 @@ export function renderRadio(main) {
         var star = n.querySelector(".fav");
         if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
         if (!added && star) star.parentNode.removeChild(star);
-        toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+        toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
         return true;
       };
       return n;
@@ -154,17 +157,17 @@ export function renderRadio(main) {
     listBox.innerHTML = '<div class="center-msg"><div class="spinner"></div></div>';
     promise.then(function (list) {
       if (my !== token) return;
-      showList(list.map(radioItem), "Brak stacji.");
+      showList(list.map(radioItem), t("Brak stacji."));
     }, function () {
-      if (my === token) listBox.innerHTML = '<div class="empty">Nie udało się pobrać listy stacji.</div>';
+      if (my === token) listBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać listy stacji.")) + "</div>";
     });
   }
 
   function fill(id, focus) {
     radioSelected = id;
     token++;
-    if (id === "fav") showList(repo.favorites.filter(function (f) { return f.kind === "radio"; }), "Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych.");
-    else if (id === "playlist") showList(playlistRadio, "Brak stacji.");
+    if (id === "fav") showList(repo.favorites.filter(function (f) { return f.kind === "radio"; }), t("Brak ulubionych stacji. Czerwony przycisk dodaje do ulubionych."));
+    else if (id === "playlist") showList(playlistRadio, t("Brak stacji."));
     else {
       var cc = id.slice(2);
       repo.settings.radioCountry = cc;
@@ -190,7 +193,7 @@ var lastQuery = "";
 export function renderSearch(main) {
   if (!catalogGate(main)) return;
   main.innerHTML = "";
-  var root = el('<div class="search scroll"><input class="f search-input big" placeholder="Szukaj kanałów, filmów i seriali…"><div class="results"></div></div>');
+  var root = el('<div class="search scroll"><input class="f search-input big" placeholder="' + esc(t("Szukaj kanałów, filmów i seriali…")) + '"><div class="results"></div></div>');
   main.appendChild(root);
   var input = root.querySelector("input");
   var results = root.querySelector(".results");
@@ -200,21 +203,21 @@ export function renderSearch(main) {
     lastQuery = input.value;
     var r = repo.search(input.value);
     results.innerHTML = "";
-    if (input.value.trim().length < 2) { results.innerHTML = '<div class="empty">Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).</div>'; return; }
-    if (!r.live.length && !r.movies.length && !r.series.length) { results.innerHTML = '<div class="empty">Nic nie znaleziono.</div>'; return; }
+    if (input.value.trim().length < 2) { results.innerHTML = '<div class="empty">' + esc(t("Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).")) + "</div>"; return; }
+    if (!r.live.length && !r.movies.length && !r.series.length) { results.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>"; return; }
     var liveItems = r.live.map(liveItem);
     [
-      rowSection("Kanały (" + r.live.length + ")", liveItems, function (it, i) {
+      rowSection(t("Kanały") + " (" + r.live.length + ")", liveItems, function (it, i) {
         var n = wideCard(it.title, null, it.image, true);
         n.onEnter = function () { Player.play(liveItems, i, -1); };
         return n;
       }),
-      rowSection("Filmy (" + r.movies.length + ")", r.movies, function (m) {
+      rowSection(t("Filmy") + " (" + r.movies.length + ")", r.movies, function (m) {
         var n = el('<div class="card f">' + img(m.poster, m.name, "poster") + '<div class="card-title">' + esc(m.name) + "</div></div>");
         n.onEnter = function () { openMovie(m); };
         return n;
       }),
-      rowSection("Seriale i show (" + r.series.length + ")", r.series, function (s) {
+      rowSection(t("Seriale i show") + " (" + r.series.length + ")", r.series, function (s) {
         var n = el('<div class="card f">' + img(s.poster, s.name, "poster") + '<div class="card-title">' + esc(s.name) + "</div></div>");
         n.onEnter = function () { openSeries(s); };
         return n;
@@ -236,18 +239,18 @@ export function renderSettings(main, actions) {
   var a = repo.account;
   var c = repo.catalog;
   var info = [
-    ["Źródło", src.type === "xtream" ? "Xtream Codes" : "Playlista M3U"],
-    ["Adres", src.type === "xtream" ? src.server + " · " + src.username : String(src.m3uUrl || "").slice(0, 70)],
+    [t("Źródło"), src.type === "xtream" ? "Xtream Codes" : t("Playlista M3U")],
+    [t("Adres"), src.type === "xtream" ? src.server + " · " + src.username : String(src.m3uUrl || "").slice(0, 70)],
   ];
   if (a) {
-    info.push(["Status konta", a.status || "—"]);
-    if (a.expiresAt) info.push(["Ważne do", new Date(a.expiresAt).toLocaleDateString("pl-PL")]);
-    info.push(["Połączenia", (a.activeConnections || "?") + " / " + (a.maxConnections || "?")]);
+    info.push([t("Status konta"), a.status || "—"]);
+    if (a.expiresAt) info.push([t("Ważne do"), new Date(a.expiresAt).toLocaleDateString(LANG === "ar" ? "ar-OM" : LANG === "en" ? "en-GB" : "pl-PL")]);
+    info.push([t("Połączenia"), (a.activeConnections || "?") + " / " + (a.maxConnections || "?")]);
   }
-  if (c) info.push(["Zawartość", c.live.length + " kanałów · " + c.movies.length + " filmów · " + c.series.length + " seriali"]);
+  if (c) info.push([t("Zawartość"), t("{live} kanałów · {movies} filmów · {series} seriali", { live: c.live.length, movies: c.movies.length, series: c.series.length })]);
 
-  var root = el('<div class="settings scroll"><h1>Ustawienia</h1><div class="info"></div><div class="opts"></div>' +
-    '<p class="muted small">MojaTV dla Samsung TV · odtwarza Twoje własne playlisty</p></div>');
+  var root = el('<div class="settings scroll"><h1>' + esc(t("Ustawienia")) + '</h1><div class="info"></div><div class="opts"></div>' +
+    '<p class="muted small">' + esc(t("MojaTV dla Samsung TV · odtwarza Twoje własne playlisty")) + "</p></div>");
   root.querySelector(".info").innerHTML = info.map(function (r) {
     return '<div class="info-row"><span>' + esc(r[0]) + "</span><b>" + esc(r[1]) + "</b></div>";
   }).join("");
@@ -261,46 +264,53 @@ export function renderSettings(main, actions) {
     return n;
   }
 
-  opt("Odśwież playlistę", "", function () { repo.load(true); toast("Odświeżam playlistę…"); });
+  var me = activeProfileObj();
+  opt(t("Profil"), profileName(me) + " · " + appLangName(me.lang) + " " + NEXT, function () { actions.switchProfile(); });
+  opt(t("Odśwież playlistę"), "", function () { repo.load(true); toast(t("Odświeżam playlistę…")); });
   if (src.type === "xtream") {
-    opt("Format kanałów na żywo", s.liveFormat === "ts" ? "MPEG-TS" : "HLS", function (n) {
+    opt(t("Format kanałów na żywo"), s.liveFormat === "ts" ? "MPEG-TS" : "HLS", function (n) {
       s.liveFormat = s.liveFormat === "ts" ? "m3u8" : "ts";
       repo.saveSettings();
       n.querySelector(".val").textContent = s.liveFormat === "ts" ? "MPEG-TS" : "HLS";
       repo.load(true);
     });
   }
-  opt("Ukryj kategorie dla dorosłych", s.hideAdult ? "Tak" : "Nie", function (n) {
+  opt(t("Ukryj treści dla dorosłych"), s.hideAdult ? t("Tak") : t("Nie"), function (n) {
     s.hideAdult = !s.hideAdult;
     repo.saveSettings();
-    n.querySelector(".val").textContent = s.hideAdult ? "Tak" : "Nie";
+    n.querySelector(".val").textContent = s.hideAdult ? t("Tak") : t("Nie");
     repo.load(true);
   });
-  var langOpt = opt("Języki i kategorie", langSummary(), function () {
+  var langOpt = opt(t("Języki i kategorie"), langSummary(), function () {
     openLanguages("live", function () {
       langOpt.querySelector(".val").textContent = langSummary();
       nav.focus(langOpt);
     });
   });
-  opt("Kategorie w zakładce Show", "›", function () { openShowSettings(); });
-  opt("Wyczyść historię oglądania", "", function () { repo.clearHistory(); toast("Historia wyczyszczona"); });
-  opt("Zmień źródło (wyloguj)", "", function () {
-    confirmDialog("Zmienić źródło?", "Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane.", "Zmień").then(function (ok) {
+  opt(t("Kategorie w zakładce Show"), NEXT, function () { openShowSettings(); });
+  opt(t("Wyczyść historię oglądania"), "", function () { repo.clearHistory(); toast(t("Historia wyczyszczona")); });
+  opt(t("Zmień źródło (wyloguj)"), "", function () {
+    confirmDialog(t("Zmienić źródło?"), t("Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane."), t("Zmień")).then(function (ok) {
       if (ok) actions.signOut();
     });
   });
 }
 
+function appLangName(code) {
+  var l = APP_LANGS.filter(function (x) { return x.code === code; })[0];
+  return l ? l.name : "Polski";
+}
+
 function langSummary() {
-  var parts = [["TV", "live"], ["Filmy", "movies"], ["Seriale", "series"]].filter(function (x) { return repo.langFilter(x[1]); });
-  if (!parts.length) return "Wszystkie ›";
-  return parts.map(function (x) { return x[0] + ": " + filterLabel(x[1]); }).join(" · ") + " ›";
+  var parts = [[t("TV"), "live"], [t("Filmy"), "movies"], [t("Seriale"), "series"]].filter(function (x) { return repo.langFilter(x[1]); });
+  if (!parts.length) return t("Wszystkie") + " " + NEXT;
+  return parts.map(function (x) { return x[0] + ": " + filterLabel(x[1]); }).join(" · ") + " " + NEXT;
 }
 
 export function openShowSettings(onDone) {
-  if (!repo.catalog) { toast("Playlista jeszcze się wczytuje…"); return; }
-  var o = el('<div class="detail plain"><div class="detail-content scroll"><h1>Kategorie Show</h1>' +
-    '<p class="muted mode"></p><div class="row-btns"><div class="btn f auto">Wybierz automatycznie</div></div><div class="checks"></div></div></div>');
+  if (!repo.catalog) { toast(t("Playlista jeszcze się wczytuje…")); return; }
+  var o = el('<div class="detail plain"><div class="detail-content scroll"><h1>' + esc(t("Kategorie Show")) + "</h1>" +
+    '<p class="muted mode"></p><div class="row-btns"><div class="btn f auto">' + esc(t("Wybierz automatycznie")) + '</div></div><div class="checks"></div></div></div>');
   document.getElementById("app").appendChild(o);
   function close() {
     nav.pop();
@@ -312,8 +322,8 @@ export function openShowSettings(onDone) {
   var mode = o.querySelector(".mode");
   function setMode() {
     mode.textContent = repo.settings.showCategories
-      ? "Wybór ręczny. OK zaznacza lub odznacza kategorię."
-      : "Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.";
+      ? t("Wybór ręczny. OK zaznacza lub odznacza kategorię.")
+      : t("Tryb automatyczny: zaznaczone są kategorie rozpoznane po nazwie. Zmiana dowolnej pozycji przełącza na wybór ręczny.");
   }
   setMode();
   var checks = o.querySelector(".checks");
@@ -322,7 +332,7 @@ export function openShowSettings(onDone) {
     repo.allShowCandidates().forEach(function (cat) {
       var on = selected.indexOf(cat.key) >= 0;
       var n = el('<div class="check f' + (on ? " on" : "") + '"><span class="box"></span><span>' + esc(cat.name) +
-        '</span><small>' + (cat.isSeries ? "Seriale" : "Filmy") + "</small></div>");
+        '</span><small>' + esc(cat.isSeries ? t("Seriale") : t("Filmy")) + "</small></div>");
       n.onEnter = function () {
         var i = selected.indexOf(cat.key);
         if (i >= 0) selected.splice(i, 1); else selected.push(cat.key);
@@ -356,25 +366,25 @@ export function renderLogin(container, onDone) {
   container.innerHTML = "";
   var root = el(
     '<div class="login"><div class="login-box">' +
-      '<div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>Dodaj swoją playlistę IPTV</p></div>" +
-      '<div class="row-btns tabs"><div class="btn f tab" data-t="phone">Telefonem (kod QR)</div>' +
-        '<div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">Playlista M3U</div></div>' +
+      '<div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(t("Dodaj swoją playlistę IPTV")) + "</p></div>" +
+      '<div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + "</div>" +
+        '<div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + "</div></div>" +
       '<div class="fields phone"><div class="pair">' +
         '<div class="qr-box"><canvas width="420" height="420"></canvas></div>' +
         '<div class="pair-info">' +
-          '<div class="pair-step"><b>1</b><span>Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.</span></div>' +
-          '<div class="pair-step"><b>2</b><span>Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.</span></div>' +
-          '<div class="pair-step"><b>3</b><span>Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.</span></div>' +
+          '<div class="pair-step"><b>1</b><span>' + t("Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.") + "</span></div>" +
+          '<div class="pair-step"><b>2</b><span>' + t("Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.") + "</span></div>" +
+          '<div class="pair-step"><b>3</b><span>' + t("Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.") + "</span></div>" +
           '<div class="pair-pin">PIN <span class="pin"></span></div>' +
           '<div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div>' +
         "</div>" +
       "</div></div>" +
-      '<div class="fields xtream"><input class="f" name="server" placeholder="Adres serwera, np. http://serwer.com:8080">' +
-        '<input class="f" name="username" placeholder="Nazwa użytkownika"><input class="f" name="password" placeholder="Hasło"></div>' +
-      '<div class="fields m3u"><input class="f" name="m3uUrl" placeholder="Link do playlisty M3U (http://…)"></div>' +
-      '<p class="muted small manual-hint">OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.</p>' +
+      '<div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '">' +
+        '<input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div>' +
+      '<div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div>' +
+      '<p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + "</p>" +
       '<div class="login-error"></div>' +
-      '<div class="row-btns submit-row"><div class="btn primary f submit">Zaloguj</div></div>' +
+      '<div class="row-btns submit-row"><div class="btn primary f submit">' + esc(t("Zaloguj")) + "</div></div>" +
     "</div></div>"
   );
   container.appendChild(root);
@@ -407,14 +417,14 @@ export function renderLogin(container, onDone) {
         busy = true;
         err.textContent = "";
         pairSpinner.style.display = "";
-        pairStatus.textContent = "Odebrano profil" + (profile.name ? " „" + profile.name + "”" : "") + " z telefonu. Wczytywanie kanałów…";
+        pairStatus.textContent = t("Odebrano profil {name} z telefonu. Wczytywanie kanałów…", { name: profile.name ? "„" + profile.name + "”" : "" }).replace("  ", " ");
         repo.signIn(profileToSource(profile)).then(function () {
           busy = false;
           me.report(true, "Gotowe! Telewizor jest zalogowany.");
           onDone();
         }, function (e) {
           busy = false;
-          var msg = e.message || "Nie udało się zalogować.";
+          var msg = e.message || t("Nie udało się zalogować.");
           me.report(false, "Telewizor: " + msg);
           err.textContent = msg;
           if (tab === "phone") startPhone(); // nowy kod — można spróbować innym profilem
@@ -422,9 +432,8 @@ export function renderLogin(container, onDone) {
       },
       onSweep: function (n) {
         if (n >= 3 && pairing) {
-          pairStatus.textContent = "Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor" +
-            (pairing.ip ? " (" + pairing.ip.slice(0, pairing.ip.lastIndexOf(".")) + ".x)" : "") +
-            " i czy ekran „Wyślij profil na telewizor” jest otwarty.";
+          pairStatus.textContent = t("Wciąż szukam telefonu… Sprawdź, czy telefon jest w tej samej sieci Wi‑Fi co telewizor{net} i czy ekran „Wyślij profil na telewizor” jest otwarty.",
+            { net: pairing.ip ? " (" + pairing.ip.slice(0, pairing.ip.lastIndexOf(".")) + ".x)" : "" });
         }
       },
     });
@@ -432,8 +441,8 @@ export function renderLogin(container, onDone) {
     root.querySelector(".pair-pin .pin").textContent = pairing.pin;
     pairSpinner.style.display = "";
     pairStatus.textContent = pairing.ip
-      ? "Czekam na telefon… (adres telewizora: " + pairing.ip + ")"
-      : "Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.";
+      ? t("Czekam na telefon… (adres telewizora: {ip})", { ip: pairing.ip })
+      : t("Czekam na telefon… Nie znam adresu telewizora, szukanie może potrwać dłużej.");
   }
 
   function setTab(t) {
@@ -463,14 +472,14 @@ export function renderLogin(container, onDone) {
     }
     busy = true;
     err.textContent = "";
-    submit.innerHTML = '<div class="spinner small"></div> Wczytywanie…';
+    submit.innerHTML = '<div class="spinner small"></div> ' + esc(t("Wczytywanie…"));
     repo.signIn(cfg).then(function () {
       busy = false;
       onDone();
     }, function (e) {
       busy = false;
-      submit.textContent = "Zaloguj";
-      err.textContent = e.message || "Nie udało się zalogować.";
+      submit.textContent = t("Zaloguj");
+      err.textContent = e.message || t("Nie udało się zalogować.");
     });
   }
   submit.onEnter = go;

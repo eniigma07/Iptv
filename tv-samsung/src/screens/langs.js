@@ -4,9 +4,10 @@ import { el, lazyList, toast } from "../dom.js";
 import { nav } from "../nav.js";
 import { repo } from "../repo.js";
 import { FEATURED, NONE, langName } from "../lang.js";
+import { t } from "../i18n.js";
 
 var SECTIONS = [
-  { id: "live", name: "Kanały" },
+  { id: "live", name: "Kanały" }, // nazwy przez t()
   { id: "movies", name: "Filmy" },
   { id: "series", name: "Seriale" },
 ];
@@ -18,10 +19,10 @@ var SECTIONS = [
 export function langBar(catsBox, section, rerender) {
   var filter = repo.langFilter(section) || [];
   var others = filter.filter(function (c) { return FEATURED.indexOf(c) < 0; });
-  var chips = [{ code: "all", name: "Wszystkie", on: !filter.length }]
+  var chips = [{ code: "all", name: t("Wszystkie"), on: !filter.length }]
     .concat(FEATURED.map(function (c) { return { code: c, name: langName(c), on: filter.indexOf(c) >= 0 }; }))
-    .concat([{ code: "more", name: others.length ? "Więcej (+" + others.length + ")" : "Więcej…", on: others.length > 0 }]);
-  var bar = el('<div class="lang-bar"><div class="lang-title">Języki</div><div class="lang-chips"></div></div>');
+    .concat([{ code: "more", name: others.length ? t("Więcej (+{n})", { n: others.length }) : t("Więcej…"), on: others.length > 0 }]);
+  var bar = el('<div class="lang-bar"><div class="lang-title">' + esc(t("Języki")) + '</div><div class="lang-chips"></div></div>');
   var box = bar.querySelector(".lang-chips");
   chips.forEach(function (c) {
     var n = el('<div class="lang-chip f' + (c.on ? " on" : "") + '" data-group="langs" data-code="' + c.code + '">' + esc(c.name) + "</div>");
@@ -73,23 +74,23 @@ export function langBar(catsBox, section, rerender) {
 /** Krótki opis filtra, np. „Arabski, Polski” albo „Wszystkie”. */
 export function filterLabel(section) {
   var f = repo.langFilter(section);
-  if (!f) return "Wszystkie";
+  if (!f) return t("Wszystkie");
   return f.map(langName).join(", ");
 }
 
 /** Ekran „Języki i kategorie”: które języki widać + ręczna poprawka języka kategorii. */
 export function openLanguages(section, onDone) {
-  if (!repo.fullCatalog) { toast("Playlista jeszcze się wczytuje…"); return; }
+  if (!repo.fullCatalog) { toast(t("Playlista jeszcze się wczytuje…")); return; }
   section = section || "live";
   var o = el(
-    '<div class="detail plain"><div class="detail-content scroll langs-screen"><h1>Języki i kategorie</h1>' +
+    '<div class="detail plain"><div class="detail-content scroll langs-screen"><h1>' + esc(t("Języki i kategorie")) + "</h1>" +
       '<div class="row-btns sect-tabs"></div>' +
-      '<h2>Pokazuj języki</h2>' +
-      '<p class="muted small">OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.</p>' +
+      "<h2>" + esc(t("Pokazuj języki")) + "</h2>" +
+      '<p class="muted small">' + esc(t("OK zaznacza lub odznacza język. Gdy nic nie jest zaznaczone, widać wszystko.")) + "</p>" +
       '<div class="checks langs-list"></div>' +
-      '<h2>Język kategorii</h2>' +
-      '<p class="muted small">Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia. ' +
-        "Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.</p>" +
+      "<h2>" + esc(t("Język kategorii")) + "</h2>" +
+      '<p class="muted small">' + esc(t("Gdy kategoria ma zły język (albo żaden), wybierz ją i naciskaj OK: Automatycznie → Arabski → Polski → Bez oznaczenia.")) + " " +
+        esc(t("Filmy, seriale i kanały bez własnego oznaczenia w nazwie dostają język swojej kategorii.")) + "</p>" +
       '<div class="checks cats-list"></div>' +
     "</div></div>"
   );
@@ -108,7 +109,7 @@ export function openLanguages(section, onDone) {
   var catsBox = o.querySelector(".cats-list");
 
   SECTIONS.forEach(function (sct) {
-    var b = el('<div class="btn f tab" data-s="' + sct.id + '">' + esc(sct.name) + "</div>");
+    var b = el('<div class="btn f tab" data-s="' + sct.id + '">' + esc(t(sct.name)) + "</div>");
     b.onEnter = function () { section = sct.id; render(); };
     tabs.appendChild(b);
   });
@@ -128,7 +129,7 @@ export function openLanguages(section, onDone) {
       var featured = FEATURED.indexOf(l.code) >= 0;
       var n = el(
         '<div class="check f' + (on ? " on" : "") + (featured ? " featured" : "") + '"><span class="box"></span><span>' + esc(l.name) +
-        (featured ? ' <em class="star">★</em>' : "") + (l.code === NONE ? ' <em class="hint-txt">(nie rozpoznano języka)</em>' : "") +
+        (featured ? ' <em class="star">★</em>' : "") + (l.code === NONE ? ' <em class="hint-txt">(' + esc(t("nie rozpoznano języka")) + ")</em>" : "") +
         "</span><small>" + l.count + "</small></div>"
       );
       n.onEnter = function () {
@@ -156,7 +157,7 @@ export function openLanguages(section, onDone) {
         var manual = (repo.settings.langOverrides || {})[prefix + cat.id];
         var lang = manual || cat.autoLang || NONE;
         var b = n.querySelector(".cl-lang");
-        b.textContent = langName(lang) + (manual ? " ✎" : " · auto");
+        b.textContent = langName(lang) + (manual ? " ✎" : " · " + t("auto"));
         b.className = "cl-lang" + (manual ? " manual" : "") + (lang === "ar" || lang === "pl" ? " hl" : "");
       }
       label();

@@ -317,3 +317,81 @@ input.f:focus { border-color: #fff; background: #272d37; }
 .p-list-row .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-list-row.current .name { color: #e5484d; }
 .p-list-row.focused { background: #1f242d; border-color: #e5484d; }
+
+/* ---------- Profile ---------- */
+.profiles-wrap { width: 1920px; height: 1080px; }
+.profiles { position: relative; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pf-brand { position: absolute; top: 50px; left: 70px; display: flex; align-items: center; font-size: 34px; font-weight: 700; }
+.pf-brand .ic { color: #e5484d; width: 46px; height: 46px; margin-right: 14px; }
+.pf-title { font-size: 56px; font-weight: 600; margin-bottom: 60px; }
+.pf-row { display: flex; justify-content: center; }
+.pf-tile { width: 250px; margin: 0 20px; padding: 20px 10px; text-align: center; border-radius: 24px; border: 3px solid transparent; }
+.pf-avatar {
+  position: relative; width: 180px; height: 180px; margin: 0 auto; border-radius: 28px; background: #1f242d;
+  display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 700; color: #fff; border: 5px solid transparent;
+}
+.pf-add .pf-avatar { background: #161a21; border: 4px dashed #3a414d; color: #9ba3af; }
+.pf-edit { position: absolute; right: -10px; bottom: -10px; width: 60px; height: 60px; border-radius: 30px; background: #0e1116; border: 3px solid #fff; font-size: 30px; line-height: 54px; text-align: center; }
+.pf-name { font-size: 30px; margin-top: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c5cbd4; }
+.pf-lang { font-size: 22px; color: #9ba3af; margin-top: 6px; }
+.pf-tile.focused { transform: scale(1.08); }
+.pf-tile.focused .pf-avatar { border-color: #fff; }
+.pf-tile.focused .pf-name { color: #fff; }
+.pf-actions { margin-top: 60px; justify-content: center; }
+.pf-editor { width: 960px; }
+.pf-label { color: #9ba3af; margin: 26px 0 4px; }
+.pf-buttons { margin-top: 30px; }
+
+/* ---------- Arabski: od prawej do lewej ---------- */
+.rtl body { direction: rtl; font-family: "SamsungOneArabic", "SamsungOne", "Samsung Sans", "Noto Sans Arabic", "Roboto", Tahoma, Arial, sans-serif; }
+.rtl .side { border-right: 0; border-left: 1px solid #1f242d; }
+.rtl .brand .ic, .rtl .pf-brand .ic { margin-right: 0; margin-left: 14px; }
+.rtl .pf-brand { left: auto; right: 70px; }
+.rtl .pf-edit { right: auto; left: -10px; }
+.rtl .mi .ic { margin-right: 0; margin-left: 20px; }
+.rtl .radio-bar .logo-s { margin-right: 0; margin-left: 14px; }
+.rtl .cats { border-right: 0; border-left: 1px solid #1f242d; }
+.rtl .cat .cnt { margin-left: 0; margin-right: auto; padding-left: 0; padding-right: 12px; }
+.rtl .lang-title { margin: 0 12px 10px 0; letter-spacing: 0; }
+.rtl .lang-chip { margin: 0 0 8px 8px; }
+.rtl .chan-list.wide { padding-right: 20px; padding-left: 50px; }
+.rtl .row .num { text-align: left; margin-right: 0; margin-left: 18px; }
+.rtl .row .logo-s { margin-right: 0; margin-left: 22px; }
+.rtl .row .fav { margin-left: 0; margin-right: 12px; }
+.rtl .epg-name { margin-left: 0; margin-right: 24px; }
+.rtl .grid { padding: 36px 30px 400px 20px; }
+.rtl .card { margin: 0 0 30px 14px; }
+.rtl .card .badge { right: auto; left: 14px; }
+.rtl .card .fav { left: auto; right: 14px; }
+.rtl .home { padding: 30px 36px 400px 0; }
+.rtl .home .section h2, .rtl .search .section h2 { margin-left: 0; margin-right: 14px; }
+.rtl .wcard, .rtl .hrow .card { margin-right: 0; margin-left: 22px; }
+.rtl .btn { margin: 10px 0 10px 18px; }
+.rtl .btn .ic { margin-right: 0; margin-left: 12px; }
+.rtl .detail-shade { background: -webkit-linear-gradient(right, #0e1116 30%, rgba(14,17,22,.6)); background: linear-gradient(270deg, #0e1116 30%, rgba(14,17,22,.6)); }
+.rtl .d-info { margin-left: 0; margin-right: 60px; }
+.rtl .chip { margin-right: 0; margin-left: 14px; }
+.rtl .ep-text { margin-left: 0; margin-right: 30px; }
+.rtl .ep .pbar { left: auto; right: 14px; }
+.rtl .search { padding: 40px 36px 400px 0; }
+.rtl .search .big { margin-left: 0; margin-right: 14px; }
+.rtl .opt .val { margin-left: 0; margin-right: auto; }
+.rtl .check .box { margin-right: 0; margin-left: 24px; }
+.rtl .check small { margin-left: 0; margin-right: auto; }
+.rtl .check .star, .rtl .check .hint-txt { margin-left: 0; margin-right: 8px; }
+.rtl .cat-lang .cl-count { margin: 0 20px 0 30px !important; }
+.rtl .cat-lang .cl-lang { text-align: left; }
+.rtl .pair-info { margin-left: 0; margin-right: 60px; }
+.rtl .pair-step > b { margin-right: 0; margin-left: 20px; }
+.rtl .pair-pin { margin: 10px 64px 16px 0; }
+.rtl .pair-pin .pin { margin-left: 0; margin-right: 14px; }
+.rtl .pair-status { margin-left: 0; margin-right: 64px; }
+.rtl .pair-status .spinner, .rtl .spinner.small { margin: 0 0 0 12px; }
+/* nazwy z playlisty (zwykle po łacinie) — kierunek wg treści, wyrównanie do prawej */
+.rtl .cat-name, .rtl .row .name, .rtl .card-title, .rtl .wtitle, .rtl .wsub, .rtl .epg-name, .rtl .prog-title, .rtl .prog-desc,
+.rtl .d-info h1, .rtl .d-meta, .rtl .d-plot, .rtl .d-extra p, .rtl .ep-title, .rtl .ep-plot, .rtl .info-row b, .rtl .cl-name,
+.rtl .pf-name, .rtl .rb-name, .rtl .check > span:nth-child(2) { unicode-bidi: plaintext; text-align: right; }
+.rtl .cat-name { flex: 1; }
+.rtl .pf-name { text-align: center; }
+/* odtwarzacz zostaje od lewej do prawej (pasek czasu, przewijanie strzałkami) */
+.rtl #player { direction: ltr; }

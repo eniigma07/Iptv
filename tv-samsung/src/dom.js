@@ -1,6 +1,7 @@
 // Pomocnicze funkcje do budowania widoków.
 import { esc } from "./util.js";
 import { nav } from "./nav.js";
+import { t } from "./i18n.js";
 
 export function el(html) {
   var t = document.createElement("div");
@@ -87,7 +88,7 @@ export function confirmDialog(title, text, okLabel) {
     var d = el(
       '<div class="modal"><div class="modal-box"><h2>' + esc(title) + "</h2><p>" + esc(text) +
       '</p><div class="row-btns"><div class="btn f" data-v="1">' + esc(okLabel || "OK") +
-      '</div><div class="btn f" data-v="0">Anuluj</div></div></div></div>'
+      '</div><div class="btn f" data-v="0">' + t("Anuluj") + "</div></div></div></div>"
     );
     document.getElementById("app").appendChild(d);
     function close(v) {

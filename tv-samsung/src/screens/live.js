@@ -6,6 +6,7 @@ import { repo } from "../repo.js";
 import { Player } from "../player.js";
 import { liveItem, catalogGate } from "../items.js";
 import { langBar } from "./langs.js";
+import { t } from "../i18n.js";
 
 var FAV = "__fav", ALL = "__all", RECENT = "__recent";
 var selected = ALL;
@@ -16,7 +17,7 @@ export function categoryColumn(container, options, selectedId, onSelect) {
   var change = debounce(function (id) { onSelect(id, false); }, 250);
   var selectedNode = null;
   options.forEach(function (o) {
-    var n = el('<div class="cat f" data-group="cats">' + esc(o.name) + (o.count != null ? '<span class="cnt">' + o.count + "</span>" : "") + "</div>");
+    var n = el('<div class="cat f" data-group="cats"><span class="cat-name">' + esc(o.name) + "</span>" + (o.count != null ? '<span class="cnt">' + o.count + "</span>" : "") + "</div>");
     if (o.id === selectedId) { n.classList.add("sel"); selectedNode = n; }
     n.onFocus = function () {
       if (container.querySelector(".sel") !== n) {
@@ -49,9 +50,9 @@ export function renderLive(main) {
   var counts = {};
   c.live.forEach(function (ch) { counts[ch.categoryId] = (counts[ch.categoryId] || 0) + 1; });
   var options = [
-    { id: FAV, name: "★ Ulubione" },
-    { id: RECENT, name: "Ostatnio oglądane" },
-    { id: ALL, name: "Wszystkie kanały", count: c.live.length },
+    { id: FAV, name: "★ " + t("Ulubione") },
+    { id: RECENT, name: t("Ostatnio oglądane") },
+    { id: ALL, name: t("Wszystkie kanały"), count: c.live.length },
   ].concat(c.liveCategories.map(function (x) { return { id: x.id, name: x.name, count: counts[x.id] || 0 }; }));
 
   function itemsFor(id) {
@@ -67,7 +68,7 @@ export function renderLive(main) {
     selected = id;
     var items = itemsFor(id);
     if (!items.length) {
-      listBox.innerHTML = '<div class="empty">' + (id === FAV ? "Brak ulubionych kanałów.<br>Na liście kanałów naciśnij czerwony przycisk, żeby dodać." : "Brak kanałów.") + "</div>";
+      listBox.innerHTML = '<div class="empty">' + (id === FAV ? esc(t("Brak ulubionych kanałów.")) + "<br>" + esc(t("Na liście kanałów naciśnij czerwony przycisk, żeby dodać.")) : esc(t("Brak kanałów."))) + "</div>";
       panel.innerHTML = "";
       return;
     }
@@ -86,7 +87,7 @@ export function renderLive(main) {
         var star = n.querySelector(".fav");
         if (added && !star) n.insertAdjacentHTML("beforeend", icon("star", "fav"));
         if (!added && star) star.parentNode.removeChild(star);
-        toast(added ? "Dodano do ulubionych" : "Usunięto z ulubionych");
+        toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
         return true;
       };
       return n;
@@ -105,14 +106,14 @@ function renderPanel(panel, item) {
   if (!item) { panel.innerHTML = ""; return; }
   panel.innerHTML =
     '<div class="epg-head">' + img(item.image, item.title, "logo-l") + '<div class="epg-name">' + esc(item.title) + "</div></div>" +
-    '<div class="epg-body"><div class="muted">' + (repo.api() ? "Wczytywanie programu…" : "Program TV dostępny przy logowaniu Xtream.") + "</div></div>" +
-    '<div class="hint">OK – oglądaj · czerwony – ulubione</div>';
+    '<div class="epg-body"><div class="muted">' + esc(repo.api() ? t("Wczytywanie programu…") : t("Program TV dostępny przy logowaniu Xtream.")) + "</div></div>" +
+    '<div class="hint">' + esc(t("OK – oglądaj · czerwony – ulubione")) + "</div>";
   if (!repo.api()) return;
   repo.programs(item).then(function (list) {
     if (!panel.isConnected && !document.body.contains(panel)) return;
     var body = panel.querySelector(".epg-body");
     if (!body) return;
-    if (!list.length) { body.innerHTML = '<div class="muted">Brak programu dla tego kanału.</div>'; return; }
+    if (!list.length) { body.innerHTML = '<div class="muted">' + esc(t("Brak programu dla tego kanału.")) + "</div>"; return; }
     var now = Date.now();
     body.innerHTML = list.slice(0, 5).map(function (p, i) {
       var isNow = p.start <= now && p.end > now;

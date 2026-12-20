@@ -23,6 +23,10 @@ let step = 0;
   const log = async (label) => console.log(label.padEnd(28), "→", await focused());
 
   await page.goto("http://localhost:8000/index.html");
+  await page.waitForTimeout(400);
+  await shot("profile");
+  await log("profil");
+  await key("Enter", 1, 500); // „Kto ogląda?” → Profil 1
   await shot("logowanie");
 
   // --- logowanie: zakładka Xtream (domyślnie jest „Telefonem”), złe hasło, potem dobre ---

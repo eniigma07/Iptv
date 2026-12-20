@@ -12,6 +12,7 @@ const OUT = process.argv[2] || "shots";
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForTimeout(300);
+  await key("Enter", 1, 500); // „Kto ogląda?” → Profil 1
   // zakładka M3U (start na zakładce „Telefonem”): dwa razy w prawo
   console.log("zakładka:", await focused());
   await key("ArrowRight", 2);
