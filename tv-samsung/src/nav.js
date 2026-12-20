@@ -159,22 +159,22 @@ function findNext(root, from, dir) {
     var bx = b.left + b.width / 2, by = b.top + b.height / 2;
     var primary, overlap, secondary;
     if (dir === "left") {
-      if (b.right > a.left + 1 && (bx >= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
+      if (b.right > a.left + 1 && (bx >= ax - 1 || b.bottom <= a.top || b.top >= a.bottom)) continue;
       primary = Math.max(0, a.left - b.right);
       overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       secondary = Math.abs(by - ay);
     } else if (dir === "right") {
-      if (b.left < a.right - 1 && (bx <= ax || b.bottom <= a.top || b.top >= a.bottom)) continue;
+      if (b.left < a.right - 1 && (bx <= ax + 1 || b.bottom <= a.top || b.top >= a.bottom)) continue;
       primary = Math.max(0, b.left - a.right);
       overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       secondary = Math.abs(by - ay);
     } else if (dir === "up") {
-      if (b.bottom > a.top + 1 && by >= ay) continue;
+      if (b.bottom > a.top + 1 && by >= ay - 1) continue; // ±1 px: powiększony (scale) element ma środek w ułamkach
       primary = Math.max(0, a.top - b.bottom);
       overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       secondary = Math.abs(bx - ax);
     } else {
-      if (b.top < a.bottom - 1 && by <= ay) continue;
+      if (b.top < a.bottom - 1 && by <= ay + 1) continue;
       primary = Math.max(0, b.top - a.bottom);
       overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       secondary = Math.abs(bx - ax);

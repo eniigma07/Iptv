@@ -4,6 +4,7 @@ import { el, icon, confirmDialog } from "../dom.js";
 import { nav } from "../nav.js";
 import { t, profileName } from "../i18n.js";
 import { profiles, activeProfile, saveProfile, newProfile, deleteProfile, APP_LANGS } from "../profiles.js";
+import { AVATARS, avatarHtml } from "../avatars.js";
 
 function langLabel(code) {
   var l = APP_LANGS.filter(function (x) { return x.code === code; })[0];
@@ -32,7 +33,7 @@ export function renderProfiles(container, onChoose) {
       var name = profileName(p);
       var n = el(
         '<div class="pf-tile f" data-group="profiles" data-id="' + esc(p.id) + '">' +
-          '<div class="pf-avatar" style="background:' + esc(p.color || "#e5484d") + '"><span>' + esc(name.charAt(0).toUpperCase()) + "</span>" +
+          '<div class="pf-avatar"' + (p.avatar ? "" : ' style="background-color:' + esc(p.color || "#e5484d") + '"') + ">" + avatarHtml(p.avatar, esc(name.charAt(0).toUpperCase())) +
           (managing ? '<div class="pf-edit">✎</div>' : "") + "</div>" +
           '<div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p.lang)) + "</div></div>"
       );
@@ -72,15 +73,44 @@ function editProfile(p, done) {
   var d = el(
     '<div class="modal"><div class="modal-box pf-editor"><h2></h2>' +
       '<input class="f pf-input" data-group="pf-name">' +
-      '<div class="pf-label"></div><div class="row-btns pf-langs"></div>' +
+      '<div class="pf-label pf-label-av"></div><div class="pf-avatars"></div>' +
+      '<div class="pf-label pf-label-lang"></div><div class="row-btns pf-langs"></div>' +
       '<div class="row-btns pf-buttons"></div></div></div>'
   );
   d.querySelector("h2").textContent = isNew ? t("Nowy profil") : t("Edytuj profil");
   var input = d.querySelector("input");
   input.placeholder = t("Nazwa profilu");
   input.value = p ? p.name || "" : "";
-  input.onSubmit = function () { nav.focus(input); };
-  d.querySelector(".pf-label").textContent = t("Język aplikacji");
+  input.onSubmit = function () {
+    nav.focus(input);
+    var l = avBox.querySelector('.pf-av[data-i="0"] span');
+    if (l) l.textContent = (input.value.trim().charAt(0) || "?").toUpperCase();
+  };
+  d.querySelector(".pf-label-lang").textContent = t("Język aplikacji");
+  d.querySelector(".pf-label-av").textContent = t("Awatar");
+
+  // awatary: pierwsza litera nazwy (kolor profilu) + rysunki
+  var avBox = d.querySelector(".pf-avatars");
+  var PER_ROW = 9;
+  var choices = [{ id: null, name: t("Litera") }].concat(AVATARS);
+  choices.forEach(function (a, i) {
+    var letter = esc(((input.value || "").trim().charAt(0) || (p ? profileName(p).charAt(0) : "") || "?").toUpperCase());
+    var n = el('<div class="pf-av f" data-i="' + i + '"' + (a.id ? "" : ' style="background-color:' + esc(prof.color || "#e5484d") + '"') + ">" + avatarHtml(a.id, letter) + "</div>");
+    if ((prof.avatar || null) === a.id) n.classList.add("sel");
+    n.onEnter = function () {
+      prof.avatar = a.id;
+      avBox.querySelectorAll(".pf-av").forEach(function (x) { x.classList.toggle("sel", x === n); });
+    };
+    n.onKey = function (k) {
+      if (k === "up" && i < PER_ROW) { nav.focus(input); return true; }
+      if (k === "down" && i >= choices.length - (choices.length % PER_ROW || PER_ROW)) {
+        nav.focus(langs.querySelector(".sel") || langs.querySelector(".btn"));
+        return true;
+      }
+      return false;
+    };
+    avBox.appendChild(n);
+  });
   var langs = d.querySelector(".pf-langs");
   APP_LANGS.forEach(function (l) {
     var b = el('<div class="btn f pf-lang-btn" data-code="' + l.code + '">' + esc(l.name) + "</div>");
@@ -123,16 +153,17 @@ function editProfile(p, done) {
     });
   }
   button(t("Anuluj"), "", function () { close(null); });
-  // w dół z nazwy → wybrany język, z języków → Zapisz
+  // w dół: nazwa → wybrany awatar → wybrany język → Zapisz
+  function selectedAvatar() { return avBox.querySelector(".pf-av.sel") || avBox.querySelector(".pf-av"); }
   input.onKey = function (k) {
     if (k !== "down") return false;
-    nav.focus(langs.querySelector(".sel") || langs.querySelector(".btn"));
+    nav.focus(selectedAvatar());
     return true;
   };
   langs.querySelectorAll(".btn").forEach(function (b) {
     b.onKey = function (k) {
       if (k === "down") { nav.focus(buttons.querySelector(".btn")); return true; }
-      if (k === "up") { nav.focus(input); return true; }
+      if (k === "up") { nav.focus(selectedAvatar()); return true; }
       return false;
     };
   });

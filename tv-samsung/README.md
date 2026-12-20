@@ -48,8 +48,8 @@ Gdy telewizor nie znajduje telefonu: oba urządzenia muszą być w tej samej sie
 
 Po uruchomieniu pojawia się ekran **„Kto ogląda?”**. Każdy profil ma własny **język aplikacji** (polski, English, العربية — po arabsku cały układ jest od prawej do lewej), własne **ulubione, historię, „kontynuuj oglądanie”** i **filtr języków treści**. Playlista i pozostałe ustawienia są wspólne.
 
-- **Dodaj profil** — nazwa (OK otwiera klawiaturę) i język aplikacji.
-- **Zarządzaj profilami** — zmiana nazwy i języka albo usunięcie profilu.
+- **Dodaj profil** — nazwa (OK otwiera klawiaturę), awatar (litera albo rysunek: rybka, rekin, ośmiornica, krab, żółwik, wieloryb, rozdymka, meduza, robot, potworek, kosmita, kotek, duszek, dinozaur, żabka, sówka) i język aplikacji.
+- **Zarządzaj profilami** — zmiana nazwy, awatara i języka albo usunięcie profilu.
 - Zmiana profilu w trakcie: Ustawienia → Profil.
 - Po aktualizacji dotychczasowe ulubione i historia trafiają do „Profil 1”.
 
