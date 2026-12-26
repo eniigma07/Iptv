@@ -62,15 +62,17 @@ def controls():
         if any("▾" in t for t in texts()): return
         sh("input tap 500 500"); time.sleep(.7)
 controls(); shot("odtwarzacz"); has("4K · 720p")
+CHIP = [b for t, b in nodes() if "▾" in t][:1] or [[0, 0, 0, 0]]
 tap("▾", exact=False); shot("jakosc"); has("Automatycznie", "RAW", "FHD", "SD")
 streams = lambda: [l.split("/")[-1].strip() for l in open("/tmp/strumienie.txt")]
 tap("HD"); time.sleep(3); say("strumienie:", streams()); check(streams()[-1] == "4003.ts", "wybór HD otwiera strumień HD")
 sh("input tap 500 500"); time.sleep(.4); shot("po-zmianie")
 # wersja RAW (4001) nie działa: ma sama przejść na FHD (4002)
-for _ in range(8):
-    if any("▾" in t for t in texts()): break
-    sh("input tap 500 500"); time.sleep(.3)
-tap("▾", exact=False); tap("RAW"); time.sleep(8); say("strumienie:", streams()); check(streams()[-1] == "4002.ts", "niedziałająca wersja RAW → następna FHD")
+b = CHIP[0]
+for _ in range(4):
+    sh(f"input tap 500 500; sleep 0.5; input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(1)
+    if "Automatycznie" in texts(): break
+tap("RAW"); time.sleep(8); say("strumienie:", streams()); check(streams()[-1] == "4002.ts", "niedziałająca wersja RAW → następna FHD")
 sh("input keyevent 4"); time.sleep(1); 
 if not any("Szukaj" in t for t in texts()): sh("input keyevent 4"); time.sleep(1)
 
