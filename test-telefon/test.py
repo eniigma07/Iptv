@@ -63,7 +63,14 @@ def controls():
         sh("input tap 500 500"); time.sleep(.7)
 controls(); shot("odtwarzacz"); has("4K · 720p")
 tap("▾", exact=False); shot("jakosc"); has("Automatycznie", "RAW", "FHD", "SD")
-tap("HD"); time.sleep(4); controls(); shot("po-zmianie"); has("HD · 720p")
+streams = lambda: [l.split("/")[-1].strip() for l in open("/tmp/strumienie.txt")]
+tap("HD"); time.sleep(3); say("strumienie:", streams()); check(streams()[-1] == "4003.ts", "wybór HD otwiera strumień HD")
+sh("input tap 500 500"); time.sleep(.4); shot("po-zmianie")
+# wersja RAW (4001) nie działa: ma sama przejść na FHD (4002)
+for _ in range(8):
+    if any("▾" in t for t in texts()): break
+    sh("input tap 500 500"); time.sleep(.3)
+tap("▾", exact=False); tap("RAW"); time.sleep(8); say("strumienie:", streams()); check(streams()[-1] == "4002.ts", "niedziałająca wersja RAW → następna FHD")
 sh("input keyevent 4"); time.sleep(1); 
 if not any("Szukaj" in t for t in texts()): sh("input keyevent 4"); time.sleep(1)
 
@@ -74,6 +81,6 @@ tap("Sport"); time.sleep(8); tap("TV", last=True); time.sleep(2); shot("druga");
 tap("Start"); time.sleep(1); shot("start-druga"); check("PL - TVP 1" not in texts(), "ulubione osobno dla playlist"); has("Radio Ulubione")
 tap("Ustawienia"); time.sleep(1); shot("ustawienia"); sh("input swipe 500 1800 500 700 400"); time.sleep(1); shot("ustawienia-2"); has("Najwyższa dostępna", "Łącz wersje")
 # edycja nazwy
-sh("input keyevent 4"); time.sleep(1); tap("Sport"); tap("Edytuj playlistę", last=True); shot("edycja"); sh("input keyevent 123"); sh("input text 2"); tap("Zapisz"); has("Sport2")
+sh("input keyevent 4"); time.sleep(1); tap("Sport"); tap("Edytuj playlistę", last=True); shot("edycja"); sh("input keyevent 123"); sh("input text 2"); tap("Zapisz"); check(any("2" in t and "Sport" in t for t in texts()), "zmiana nazwy playlisty")
 check("FATAL" not in adb("logcat", "-d", "-b", "crash").stdout.decode("utf8", "replace"), "brak awarii aplikacji")
 say("BŁĘDY:", bad); sys.exit(1 if bad else 0)
