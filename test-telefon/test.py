@@ -95,8 +95,8 @@ def bar(w):
     for _ in range(6):
         if any(w in t for t in texts()): return
         sh("input tap 500 600"); time.sleep(.6)
-back_to("Szukaj we wszystkich filmach" if any("Szukaj" in t for t in texts()) else "incep"); shot("lista")
-tap("Wyczyść"); sh("input text diuna"); time.sleep(2); sh("input keyevent 4"); time.sleep(1); shot("diuny")
+def restart(): sh("am force-stop com.mojatv.app; am start -n com.mojatv.app/.ui.MainActivity"); time.sleep(10)
+restart(); tap("Filmy"); time.sleep(1); tap("Szukaj we wszystkich filmach"); sh("input text diuna"); time.sleep(2); sh("input keyevent 4"); time.sleep(1); shot("diuny")
 tap("PL - Diuna FHD (2021)"); time.sleep(4); shot("wersje"); has("Jakość: FHD")
 tap("Jakość: FHD", exact=False); has("4K", "Standard", "SD"); shot("wersje-menu"); tap("✓", exact=False)
 tap("Odtwórz", exact=False); time.sleep(7); bar("▾"); shot("film-fhd"); has("FHD · 1920×804")
@@ -106,7 +106,7 @@ time.sleep(.5); shot("sciezki-dol"); has("Japoński", "Polski · Dla niesłyszą
 bar("▾"); tap("▾", exact=False); time.sleep(1.5); shot("jakosc-filmu"); has("4K", "teraz · 1920×804", "1280×534")
 tap("Standard"); time.sleep(5); say("strumienie:", streams()[-3:]); check(any("6100.mp4" in x for x in streams()[-4:]), "przełączenie filmu na inną wersję"); bar("▾"); shot("film-inna")
 back_to("Jakość:"); shot("po-filmie"); has("Jakość: Standard", "Wznów")
-back_to("Szukaj" if False else "diuna"); sh("input keyevent 4"); time.sleep(1.5)
+restart()
 for _ in range(3):
     if "Dom" in texts(): break
     sh("input keyevent 4"); time.sleep(1.5)
