@@ -1,0 +1,69 @@
+ok    widać: Dom
+ok    widać: PL - TVP 1
+ok    widać: Radio Ulubione
+ok    ulubione drugiej playlisty nie mieszają się z pierwszą
+ok    widać: PL - TVP 1
+ok    widać: 4K
+ok    widać: RAW
+ok    widać: Szukaj we wszystkich
+program przy kanałach: 6 ['20:08  Wiadomości', '20:08  Wiadomości']
+ok    program TV przy każdym widocznym kanale
+ok    widać: Szukaj w: PL | HD
+ok    widać: PL - Bez wersji
+ok    w kategorii HD tylko jej wersje
+ok    widać: PL - Kino
+ok    wyszukiwanie zawęża listę
+ok    widać: 4K · 1280×720
+ok    widać: Automatycznie
+ok    widać: RAW
+ok    widać: FHD
+ok    widać: SD
+strumienie: ['4000.ts', '4000.ts', '4000.ts', '4003.ts', '4003.ts', '4003.ts']
+ok    wybór HD otwiera strumień HD
+strumienie: ['4000.ts', '4000.ts', '4000.ts', '4003.ts', '4003.ts', '4003.ts', '4001.ts', '4001.ts', '4001.ts', '4001.ts', '4001.ts', '4001.ts', '4001.ts', '4001.ts', '4002.ts', '4002.ts', '4002.ts']
+ok    niedziałająca wersja RAW → następna FHD
+ok    widać: Incepcja
+ok    filmy zawężone
+ok    widać: Obsada
+ok    widać: Leonardo DiCaprio
+ok    widać: Tom Holland
+pamięć zdjęć: <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="Leonardo DiCaprio">1798317010247 https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/LeoPTABFI191125-28_%28cropped%29.jpg/330px-LeoPTABFI191125-28_%28cropped%29.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail</string>
+    <string name="عادل إمام">1798317010247 https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Adel_Imam_2009_cropped.jpg/330px-Adel_Imam_2009_cropped.jpg?utm_source=ar.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail</string>
+    <string name="Tom Holland">1798317010247 https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/TomHolland-byPhilipRomano.jpg/330px-TomHolland-byPhilipRomano.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail</string>
+    <string name="Elliot Page">1798317010247 https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/ElliotPage-byPhilipRomano2.jpg/330px-ElliotPage-byPhilipRomano2.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail</string>
+    <string name="Cezary Pazura">1798317010247 https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/JKRUK_20090830_CEZARY_PAZURA_IMG_6021P.jpg/330px-JKRUK_20090830_CEZARY_PAZURA_IMG_6021P.jpg?utm_source=en.wikipedia.org&amp;utm_campaign=api&amp;utm_content=thumbnail</string>
+    <string name="Nieznany Aktorski">1798317010247 </string>
+</map>
+
+ok    widać: Jakość: FHD
+ok    widać: 4K
+ok    widać: Standard
+ok    widać: SD
+ok    widać: FHD · 1920×804
+ok    widać: Dźwięk
+ok    widać: Polski
+ok    widać: Angielski
+ok    widać: Napisy
+ok    widać: Wyłączone
+ok    widać: Japoński
+ok    widać: Polski · Dla niesłyszących
+ok    widać: 4K
+ok    widać: teraz · 1920×804
+ok    widać: 1280×534
+strumienie: ['6100.mp4', '6100.mp4', '6100.mp4']
+ok    przełączenie filmu na inną wersję
+ok    widać: Jakość: Standard
+ok    widać: Używana teraz
+ok    widać: Sport
+ok    widać: Dodaj playlistę
+ok    widać: Sport
+ok    widać: Kanał z drugiej playlisty
+ok    ulubione osobno dla playlist
+ok    widać: Radio Ulubione
+ok    widać: Najwyższa dostępna
+ok    widać: Łącz wersje
+ok    zmiana nazwy playlisty
+ok    brak awarii aplikacji
+BŁĘDY: 0

@@ -1,0 +1,28 @@
+(node:2556) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/Iptv/Iptv/tv-samsung/src/actors.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /home/runner/work/Iptv/Iptv/tv-samsung/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+aktorzy: wszystko OK
+jest Leonardo DiCaprio  https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/LeoPTABFI191125-28_%28cropped%29.jpg/330px-LeoPTABFI191125-28_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Tom Holland  https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/TomHolland-byPhilipRomano.jpg/330px-TomHolland-byPhilipRomano.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Elliot Page  https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/ElliotPage-byPhilipRomano2.jpg/330px-ElliotPage-byPhilipRomano2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Zendaya  https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Zendaya-byPhilipRomano.jpg/330px-Zendaya-byPhilipRomano.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Chris Evans  https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg/330px-Chris_Evans_at_the_2025_Toronto_International_Film_Festival_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Millie Bobby Brown  https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Millie_Bobby_Brown_2025_%281%29.png/330px-Millie_Bobby_Brown_2025_%281%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Cezary Pazura  https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/JKRUK_20090830_CEZARY_PAZURA_IMG_6021P.jpg/330px-JKRUK_20090830_CEZARY_PAZURA_IMG_6021P.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Małgorzata Kożuchowska  https://upload.wikimedia.org/wikipedia/commons/9/91/Ma%C5%82gorzata_Ko%C5%BCuchowska_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled
+jest Tomasz Kot  https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Tomasz_Kot_%2838299848441%29_%28cropped%29.jpg/330px-Tomasz_Kot_%2838299848441%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Agnieszka Dygant  https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Agnieszka_Dygant_2017.jpg/330px-Agnieszka_Dygant_2017.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Piotr Adamczyk  https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Piotr_Adamczyk_2012.jpg/330px-Piotr_Adamczyk_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Bogusław Linda  https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Bogus%C5%82aw_Linda_%282018%29.jpg/330px-Bogus%C5%82aw_Linda_%282018%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Danuta Stenka  https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Danuta_Stenka_%2800156x%29.jpg/330px-Danuta_Stenka_%2800156x%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+brak Mohamed Henedi  
+jest Mona Zaki  https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Mona_Zaki_2015.jpg/330px-Mona_Zaki_2015.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest عادل إمام  https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Adel_Imam_2009_cropped.jpg/330px-Adel_Imam_2009_cropped.jpg?utm_source=ar.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest منى زكي  https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Mona_Zaki_2015.jpg/330px-Mona_Zaki_2015.jpg?utm_source=ar.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest أحمد حلمي  https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Ahmed_Helmy_in_Sawiris_2018.jpg/330px-Ahmed_Helmy_in_Sawiris_2018.jpg?utm_source=ar.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Louis Hofmann  https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Louis_Hofmann_at_79th_Locarno_Film_Festival_2026_Red_Carpet-14_%28cropped%29.jpg/330px-Louis_Hofmann_at_79th_Locarno_Film_Festival_2026_Red_Carpet-14_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Úrsula Corberó  https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/%C3%9Arsula_Corber%C3%B3-65339.jpg/330px-%C3%9Arsula_Corber%C3%B3-65339.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+jest Haluk Bilginer  https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Haluk_Bilginer2022.jpg/330px-Haluk_Bilginer2022.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail
+brak Nieznany Aktorski  
+obrazek: 200 image/jpeg 45422
