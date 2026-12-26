@@ -35,6 +35,9 @@ data class Catalog(
     private val radioCategoryIds: Set<String> =
         liveCategories.filter { isRadioName(it.name) }.map { it.id }.toSet()
 
+    /** Wersje jakości kanałów (liczone raz, w tle po wczytaniu playlisty). */
+    val quality: Quality.Index by lazy { Quality.Index(live) }
+
     val radioChannels: List<LiveChannel> = live.filter { it.categoryId in radioCategoryIds }
 }
 
@@ -80,6 +83,9 @@ class Repository(context: Context) {
     init {
         Http.userAgent = storage.userAgent
         EpgTime.configure(storage)
+        storage.sameItem = { a, b ->
+            a == b || (storage.groupQuality && catalog?.quality?.let { q -> q.groupOf(a)?.let { it == q.groupOf(b) } } == true)
+        }
     }
 
     val catalog: Catalog? get() = (_state.value as? LoadState.Ready)?.catalog
@@ -124,11 +130,20 @@ class Repository(context: Context) {
         } catch (e: Exception) {
             throw IOException(friendlyError(e), e)
         }
+        val previous = storage.source
         storage.source = cfg
         _state.value = LoadState.Idle
         loadNow(force = true)
         val s = _state.value
-        if (s is LoadState.Error) throw IOException(s.message)
+        if (s is LoadState.Error) {
+            // nowa playlista się nie wczytała — zostajemy przy poprzedniej
+            if (previous != null) {
+                storage.source = previous
+                _state.value = LoadState.Idle
+                load(force = true)
+            }
+            throw IOException(s.message)
+        }
         storage.upsertProfile(cfg, profileName)
     }
 
@@ -285,6 +300,9 @@ class Repository(context: Context) {
                 val cat = if (storage.hideAdult) withoutAdult(raw) else raw
                 movieDetails.clear()
                 seriesDetails.clear()
+                cat.quality // od razu w tle, żeby ekran kanałów nie czekał
+                synchronized(shortEpgCache) { shortEpgCache.clear() }
+                synchronized(fullEpgCache) { fullEpgCache.clear() }
                 _state.value = LoadState.Ready(cat)
                 if (storage.epgEnabled) {
                     scope.launch { loadEpg(cfg, cat) }
@@ -438,6 +456,54 @@ class Repository(context: Context) {
     fun findMovie(id: String): Movie? = catalog?.movies?.firstOrNull { it.id == id }
     fun findSeries(id: String): Series? = catalog?.series?.firstOrNull { it.id == id }
 
+    // ---------------- Jakość kanałów ----------------
+
+    fun liveItems(c: Catalog, channels: List<LiveChannel>): List<PlayItem> =
+        Quality.items(channels, c.quality, storage.groupQuality)
+
+    fun variants(item: PlayItem): List<Quality.Variant> =
+        if (item.kind == ContentKind.LIVE) catalog?.quality?.variants(item.key).orEmpty() else emptyList()
+
+    /** Zapisany kanał (ulubione, ostatnie) z aktualną nazwą i znacznikami z playlisty. */
+    fun freshLive(item: PlayItem): PlayItem {
+        if (item.kind != ContentKind.LIVE) return item
+        val c = catalog ?: return item
+        val entry = c.quality.byId[item.key.removePrefix("live:")] ?: return item
+        if (!storage.groupQuality) return Quality.items(listOf(entry.variant.channel), c.quality, false).first()
+        val fresh = Quality.items(c.quality.groups[entry.key].orEmpty().map { it.channel }, c.quality, true).firstOrNull() ?: return item
+        return fresh.copy(key = item.key, ids = null)
+    }
+
+    /** Konkretna wersja do odtworzenia albo nagrania: wybrana ręcznie, a jak nie — według ustawienia jakości. */
+    fun resolveLive(item: PlayItem): PlayItem {
+        val list = variants(item)
+        if (list.isEmpty()) return item
+        val v = if (storage.groupQuality) {
+            val group = catalog?.quality?.groupOf(item.key).orEmpty()
+            Quality.pick(list, storage.liveQuality, item.ids, storage.pickedQuality(group))
+        } else list.firstOrNull { "live:" + it.channel.id == item.key }
+        return if (v == null) item else withVariant(item, v)
+    }
+
+    fun withVariant(item: PlayItem, v: Quality.Variant) = item.copy(
+        key = "live:" + v.channel.id, url = v.channel.url, epgId = v.channel.epgId ?: item.epgId, quality = v.label,
+    )
+
+    /** null = z powrotem automatycznie. */
+    fun rememberQuality(item: PlayItem, v: Quality.Variant?) {
+        catalog?.quality?.groupOf(item.key)?.let { storage.setPickedQuality(it, v?.channel?.id) }
+    }
+
+    /** Klucze ulubionych; ulubiony kanał obejmuje wszystkie swoje wersje jakości. */
+    fun favoriteKeys(favorites: List<PlayItem>): Set<String> {
+        val out = HashSet<String>()
+        favorites.forEach { f ->
+            out.add(f.key)
+            if (storage.groupQuality) variants(f).forEach { out.add("live:" + it.channel.id) }
+        }
+        return out
+    }
+
     // ---------------- EPG ----------------
 
     private suspend fun loadEpg(cfg: SourceConfig, cat: Catalog) {
@@ -484,7 +550,13 @@ class Repository(context: Context) {
                 if (System.currentTimeMillis() - at < 5 * 60_000L) return list
             }
         }
-        val list = runCatching { api.shortEpg(streamId, limit) }.getOrDefault(emptyList())
+        var list = runCatching { api.shortEpg(streamId, limit) }.getOrDefault(emptyList())
+        if (list.isEmpty()) {
+            // ta wersja kanału nie ma programu — sprawdź jedną inną (np. HD zamiast RAW)
+            variants(item).firstOrNull { it.channel.id != streamId && it.channel.epgId != null }?.let { v ->
+                list = runCatching { api.shortEpg(v.channel.id, limit) }.getOrDefault(emptyList())
+            }
+        }
         synchronized(shortEpgCache) { shortEpgCache[cacheKey] = System.currentTimeMillis() to list }
         return list
     }

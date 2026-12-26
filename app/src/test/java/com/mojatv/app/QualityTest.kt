@@ -1,0 +1,42 @@
+package com.mojatv.app
+
+import com.mojatv.app.data.LiveChannel
+import com.mojatv.app.data.Quality
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** Te same przypadki co tv-samsung/test/quality-test.mjs. */
+class QualityTest {
+    @Test fun names() {
+        listOf(
+            Triple("PL - TVP 1 HD", "PL - TVP 1", "HD"), Triple("PL: TVP 1 FHD", "PL: TVP 1", "FHD"), Triple("PL| TVP 1 4K", "PL| TVP 1", "4K"),
+            Triple("TVP 1 ᴿᴬᵂ", "TVP 1", "RAW"), Triple("TVP 1ᴴᴰ", "TVP 1", "HD"), Triple("PL 4K - Canal+ Sport", "PL - Canal+ Sport", "4K"),
+            Triple("TVN [FHD] HEVC", "TVN", "FHD HEVC"), Triple("TVN (1080p)", "TVN", "FHD"), Triple("beIN Sports 1 ⁴ᴷ", "beIN Sports 1", "4K"),
+            Triple("TVP 1 HD RAW", "TVP 1", "RAW"), Triple("TVP 1 UHD RAW", "TVP 1", "4K RAW"), Triple("TVN Full HD", "TVN", "FHD"),
+            Triple("Polsat SD", "Polsat", "SD"), Triple("SD: Sudan TV", "SD: Sudan TV", ""), Triple("WWE RAW", "WWE RAW", ""),
+            Triple("TVN 24", "TVN 24", ""), Triple("4K", "4K", ""), Triple("HDTV Show", "HDTV Show", ""), Triple("قناة الجزيرة HD", "قناة الجزيرة", "HD"),
+            Triple("TVN HD 60FPS", "TVN", "HD 60fps"), Triple("AR | MBC 1 | FHD |", "AR | MBC 1", "FHD"),
+        ).forEach { (raw, name, q) ->
+            val p = Quality.parse(raw)
+            assertEquals(raw, name, p.name)
+            assertEquals(raw, q, p.label)
+        }
+    }
+
+    @Test fun groups() {
+        val ch = listOf("PL - TVP 1 HD", "PL: TVP 1 FHD", "PL| TVP 1 4K", "PL - TVP 1 RAW", "PL - TVP 1 FHD", "PL - TVP 1", "PL - TVP 2 HD", "TVN", "TVN +1")
+            .mapIndexed { i, n -> LiveChannel("$i", n, null, "c", null, "u$i") }
+        val ix = Quality.Index(ch)
+        assertEquals(4, ix.groups.size)
+        val g = ix.variants("live:0")
+        assertEquals(listOf("4K", "RAW", "FHD", "FHD (2)", "HD", "Standard"), Quality.names(g))
+        fun pick(limit: String, ids: List<String>? = null, own: String? = null) = Quality.pick(g, limit, ids, own)!!.label
+        assertEquals("4K", pick("best")); assertEquals("FHD", pick("fhd")); assertEquals("HD", pick("hd")); assertEquals("", pick("sd"))
+        assertEquals("FHD", pick("best", listOf("0", "1"))); assertEquals("HD", pick("best", null, "0"))
+        val items = Quality.items(ch, ix, true)
+        assertEquals(4, items.size)
+        assertEquals("PL - TVP 1", items[0].title)
+        assertEquals(listOf("4K", "RAW", "FHD", "HD"), items[0].quals)
+        assertEquals(1, Quality.filterByName(items, "tvp 4k") { it.title + " " + it.quals.joinToString(" ") }.size)
+    }
+}

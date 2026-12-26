@@ -188,7 +188,7 @@ fun PairingScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             if (profiles.isNotEmpty()) {
-                Text("Zapisane profile", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("Zapisane playlisty", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 val currentKey = repo.storage.source?.let { SavedProfile.profileKey(it) }
                 profiles.forEach { p ->
@@ -274,7 +274,7 @@ fun ProfileRow(p: SavedProfile, isCurrent: Boolean, busy: Boolean, onClick: () -
         Column(Modifier.weight(1f)) {
             Text(p.name, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(
-                if (isCurrent) "Używany teraz" else SavedProfile.defaultName(p.config),
+                if (isCurrent) "Używana teraz" else SavedProfile.defaultName(p.config),
                 color = TextSecondary, fontSize = 12.sp, maxLines = 1,
             )
         }

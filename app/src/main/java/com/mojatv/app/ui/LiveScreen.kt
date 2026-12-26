@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.mojatv.app.MojaTvApp
 import com.mojatv.app.data.Catalog
 import com.mojatv.app.data.ContentKind
-import com.mojatv.app.data.toPlayItem
 import com.mojatv.app.player.playVideo
 import com.mojatv.app.ui.theme.SurfaceHigh
 import kotlinx.coroutines.delay
@@ -50,24 +49,31 @@ fun LiveScreen(c: Catalog) {
     }
     val items = remember(selected, c, favorites) {
         when (selected) {
-            FAV -> favorites.filter { it.kind == ContentKind.LIVE }
-            ALL -> c.live.map { it.toPlayItem() }
-            else -> c.live.filter { it.categoryId == selected }.map { it.toPlayItem() }
+            FAV -> favorites.filter { it.kind == ContentKind.LIVE }.map { repo.freshLive(it) }
+            ALL -> repo.liveItems(c, c.live)
+            else -> repo.liveItems(c, c.live.filter { it.categoryId == selected })
         }
     }
-    val favoriteKeys = remember(favorites) { favorites.map { it.key }.toSet() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = rememberFiltered(items, query) { it.title + " " + it.quals.joinToString(" ") }
+    val favoriteKeys = remember(favorites, c) { repo.favoriteKeys(favorites) }
     var recordFor by remember { mutableStateOf<com.mojatv.app.data.PlayItem?>(null) }
     recordFor?.let { RecordDialog(it) { recordFor = null } }
 
     Column(Modifier.fillMaxSize()) {
-        CategoryChips(options, selected) { selected = it }
+        CategoryChips(options, selected) { selected = it; query = "" }
+        if (items.isNotEmpty()) SectionSearch(query, { query = it }, searchHint(options, selected, "Szukaj we wszystkich kanałach"))
         if (items.isEmpty()) {
             EmptyState(if (selected == FAV) "Brak ulubionych kanałów. Dodaj je gwiazdką." else "Brak kanałów w tej kategorii.")
             return@Column
         }
-        val listState = remember(selected) { androidx.compose.foundation.lazy.LazyListState() }
+        if (shown.isEmpty()) {
+            EmptyState("Nic nie znaleziono.")
+            return@Column
+        }
+        val listState = remember(selected, query) { androidx.compose.foundation.lazy.LazyListState() }
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
-            itemsIndexed(items) { i, item ->
+            itemsIndexed(shown) { i, item ->
                 val (cur, next) = if (epg.isEmpty()) null to null else repo.nowAndNext(item.epgId, now)
                 ChannelRow(
                     item = item,
@@ -75,10 +81,10 @@ fun LiveScreen(c: Catalog) {
                     now = cur,
                     next = next,
                     isFavorite = item.key in favoriteKeys,
-                    onClick = { context.playVideo(items, i) },
+                    onClick = { context.playVideo(shown, i) },
                     onToggleFavorite = { repo.storage.toggleFavorite(item) },
-                    onLongClick = { recordFor = item },
-                    onGuide = { recordFor = item },
+                    onLongClick = { recordFor = repo.resolveLive(item) },
+                    onGuide = { recordFor = repo.resolveLive(item) },
                 )
                 HorizontalDivider(color = SurfaceHigh, thickness = 0.5.dp)
             }

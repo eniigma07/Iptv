@@ -12,8 +12,8 @@ android {
         applicationId = "com.mojatv.app"
         minSdk = 22 // Fire TV Stick ze starszym Fire OS 5/6 (Android 5.1/7.1)
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     buildTypes {
@@ -78,4 +78,6 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     // skaner kodu QR z ekranu Samsunga (Google Play services — bez uprawnienia do aparatu)
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -282,6 +282,7 @@ fun ChannelRow(
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(item.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (item.quals.isNotEmpty()) QualityTags(item.quals, 4)
             if (now != null) {
                 Text(
                     "${formatTime(now.start)}  ${now.title}",

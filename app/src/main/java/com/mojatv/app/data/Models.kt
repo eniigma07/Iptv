@@ -168,6 +168,12 @@ data class PlayItem(
     val subtitle: String? = null,
     val epgId: String? = null,
     val parentId: String? = null,
+    /** Kanał: dostępne jakości, np. ["4K", "FHD"] (nie zapisywane). */
+    val quals: List<String> = emptyList(),
+    /** Kanał: wersje, spośród których wybieramy (np. tylko z tej kategorii); null = wszystkie. */
+    val ids: List<String>? = null,
+    /** Jakość wersji, która jest właśnie odtwarzana. */
+    val quality: String = "",
 ) {
     val isLive: Boolean get() = kind == ContentKind.LIVE || kind == ContentKind.RADIO
 

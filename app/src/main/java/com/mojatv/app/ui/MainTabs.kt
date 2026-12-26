@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Home
@@ -40,6 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.mojatv.app.MojaTvApp
+import com.mojatv.app.data.SavedProfile
 import com.mojatv.app.player.RadioController
 import com.mojatv.app.ui.theme.Background
 import com.mojatv.app.ui.theme.SurfaceHigh
@@ -74,14 +78,31 @@ fun MainTabs(nav: NavController) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val epgStatus by MojaTvApp.repo.epgStatus.collectAsState()
     val isTv = LocalIsTv.current
+    val playlists by MojaTvApp.repo.storage.profiles.collectAsState()
+    val loadState by MojaTvApp.repo.state.collectAsState()
+    var playlistDialog by remember { mutableStateOf(false) }
+    if (playlistDialog) PlaylistDialog(nav) { playlistDialog = false }
+    // nazwa bieżącej playlisty (odświeżana także po przełączeniu)
+    val playlistName = remember(playlists, loadState) {
+        MojaTvApp.repo.storage.source?.let { SavedProfile.profileKey(it) }?.let { k -> playlists.firstOrNull { it.key == k }?.name }.orEmpty()
+    }
 
     Scaffold(
         containerColor = Background,
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
+                    Column(
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { playlistDialog = true }.padding(horizontal = 4.dp),
+                    ) {
                         Text(if (tab == 0) "MojaTV" else tabs[tab].title, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                playlistName.ifEmpty { "Playlisty" }, fontSize = 12.sp, color = TextSecondary, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Icon(Icons.Filled.ArrowDropDown, "Zmień playlistę", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                        }
                         if (tab == 1 && epgStatus != null) {
                             Text(epgStatus ?: "", fontSize = 11.sp, color = TextSecondary)
                         }
