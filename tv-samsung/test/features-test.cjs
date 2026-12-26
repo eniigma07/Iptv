@@ -66,7 +66,7 @@ const fakeAv = () => {
   await key("Enter"); await page.keyboard.type("tvp"); await page.waitForTimeout(600);
   await shot("kanaly-szukaj");
   assert.equal(await page.evaluate(() => document.querySelectorAll(".chan-list .row").length), 3);
-  await key("Enter", 1, 300); await is("TVP 1 HD", "po zatwierdzeniu pierwszy wynik");
+  await key("Enter", 1, 300); await is("TVP 1", "po zatwierdzeniu pierwszy wynik");
   await key("Escape"); await page.waitForTimeout(100);
   await key("ArrowRight"); await key("ArrowLeft").catch(() => {});
   await page.evaluate(() => { const c = [...document.querySelectorAll(".cat")].find((x) => /^Sport/.test(x.textContent)); c.onFocus(); c.onEnter(); });

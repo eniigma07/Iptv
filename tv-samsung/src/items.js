@@ -6,7 +6,50 @@ import { nav } from "./nav.js";
 import { t } from "./i18n.js";
 
 export function liveItem(ch) {
-  return { key: "live:" + ch.id, kind: "live", title: ch.name, url: ch.url, image: ch.logo, epgId: ch.epgId };
+  return { key: "live:" + ch.id, kind: "live", title: ch.name, url: ch.url, image: ch.logo, epgId: ch.epgId, quals: ch.q ? [ch.q] : [] };
+}
+
+/** Kanały → pozycje listy; wersje jakości (4K, FHD, HD…) jednego kanału łączymy w jedną pozycję. */
+export function liveItems(channels) {
+  if (!repo.settings.groupQuality) return channels.map(liveItem);
+  var out = [], seen = {};
+  channels.forEach(function (ch) {
+    var it = seen[ch.gk];
+    if (!it) {
+      it = seen[ch.gk] = liveItem(ch);
+      it.title = ch.base || ch.name;
+      it.ids = [];
+      it.found = [];
+      out.push(it);
+    }
+    it.ids.push(ch.id);
+    it.found.push(ch);
+    if (!it.image && ch.logo) it.image = ch.logo;
+  });
+  out.forEach(function (it) {
+    var quals = [];
+    it.found.sort(function (a, b) { return b.rank - a.rank; }).forEach(function (c) { if (c.q && quals.indexOf(c.q) < 0) quals.push(c.q); });
+    it.quals = quals;
+    delete it.found;
+  });
+  return out;
+}
+
+/** Zapisany kanał (ulubione, ostatnie) z aktualnymi danymi z playlisty. */
+export function freshLive(item) {
+  var list = repo.variants(item);
+  if (!list.length) return item;
+  if (!repo.settings.groupQuality) return liveItem(repo.qIndex.byId[item.key.slice(5)]);
+  var it = liveItems(list)[0];
+  it.key = item.key;
+  delete it.ids;
+  return it;
+}
+
+/** Znaczniki jakości na liście kanałów (najwyżej 3). */
+export function qualityTags(item) {
+  var q = item.quals || [];
+  return q.length ? '<span class="qtags">' + q.slice(0, 3).map(function (x) { return "<i" + (/4K|8K|RAW/.test(x) ? ' class="top"' : "") + ">" + esc(x) + "</i>"; }).join("") + "</span>" : "";
 }
 export function movieItem(m) {
   return { key: "movie:" + m.id, kind: "movie", title: m.name, url: m.url, image: m.poster };

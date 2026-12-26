@@ -2,22 +2,36 @@
 import { store, normalize, httpText } from "./util.js";
 import { Xtream, normalizeServer, fetchM3u, catalogFromM3u, isRadioName } from "./api.js";
 import { tagSection, languageCounts, passes } from "./lang.js";
-import { pkey } from "./profiles.js";
+import { pkey, activePlaylist, activeProfile, savePlaylist, setPlaylist } from "./profiles.js";
+import { indexQuality, pickVariant } from "./quality.js";
 import { t } from "./i18n.js";
 
 var listeners = [];
+var PLAYLIST = activePlaylist();
+
+/** Ustawienia zależne od kategorii playlisty — osobno dla każdej playlisty. */
+function playlistSettings() {
+  var id = PLAYLIST ? PLAYLIST.id : "s1";
+  var old = id === "s1" ? store.get("settings", {}) : {};
+  return store.get("playlistSettings@" + id, null) || { showCategories: old.showCategories || null, langOverrides: old.langOverrides || {} };
+}
 
 export const repo = {
-  source: store.get("source", null),
+  source: PLAYLIST ? PLAYLIST.source : null,
+  playlistId: PLAYLIST ? PLAYLIST.id : null,
   settings: Object.assign({
-    liveFormat: "ts", hideAdult: true, radioCountry: "PL", showCategories: null,
+    liveFormat: "ts", hideAdult: true, radioCountry: "PL", liveQuality: "best", groupQuality: true, showCategories: null,
     // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
     langFilter: { live: null, movies: null, series: null }, langOverrides: {},
-  }, store.get("settings", {}), migrateAdult(), { langFilter: store.get(pkey("langFilter"), null) || { live: null, movies: null, series: null } }),
+  }, store.get("settings", {}), migrateAdult(), playlistSettings(), { langFilter: store.get(pkey("langFilter"), null) || { live: null, movies: null, series: null } }),
   // ulubione, historia, postęp oglądania i filtr języków — osobno dla każdego profilu (profiles.js)
   favorites: store.get(pkey("favorites"), []),
   recent: store.get(pkey("recent"), []),
   progress: store.get(pkey("progress"), {}),
+  /** Jakość wybrana ręcznie w odtwarzaczu: klucz grupy → id kanału. */
+  quality: store.get(pkey("quality"), {}),
+  /** Kanały pogrupowane w wersje jakości (quality.js). */
+  qIndex: { groups: {}, byId: {} },
   account: null,
   catalog: null,
   /** Pełny katalog (przed filtrem języków). */
@@ -33,6 +47,9 @@ export const repo = {
   saveSettings: function () {
     var shared = Object.assign({}, this.settings);
     delete shared.langFilter;
+    delete shared.showCategories;
+    delete shared.langOverrides;
+    store.set("playlistSettings@" + (this.playlistId || "s1"), { showCategories: this.settings.showCategories, langOverrides: this.settings.langOverrides });
     store.set("settings", shared);
     store.set(pkey("langFilter"), this.settings.langFilter);
   },
@@ -43,8 +60,13 @@ export const repo = {
 
   // ---------------- Logowanie ----------------
 
-  /** Sprawdza dane (z automatycznymi próbami http i M3U), zapisuje i wczytuje katalog. */
-  signIn: function (input) {
+  /**
+   * Sprawdza dane (z automatycznymi próbami http i M3U) i zapisuje playlistę.
+   * opts: { add: true } — kolejna playlista, { id } — zmiana danych istniejącej; wtedy aplikację trzeba uruchomić od nowa.
+   * Bez opts (pierwsze logowanie) od razu wczytuje katalog.
+   */
+  signIn: function (input, opts) {
+    opts = opts || {};
     var self = this;
     var p;
     if (input.type === "xtream") {
@@ -54,23 +76,24 @@ export const repo = {
       if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error(t("Podaj pełny link do playlisty (http…).")));
       p = Promise.resolve(input);
     }
+    if (opts.add || opts.id) {
+      return p.then(function (cfg) {
+        if (cfg.type !== "m3u") return cfg;
+        return fetchM3u(cfg.m3uUrl).then(function (pl) {
+          if (!pl.entries.length) throw new Error(t("Playlista jest pusta."));
+          return cfg;
+        }, function (e) { throw new Error(friendlyError(e)); });
+      }).then(function (cfg) {
+        setPlaylist(activeProfile().id, savePlaylist({ id: opts.id, name: opts.name || "", source: cfg }));
+      });
+    }
     return p.then(function (cfg) {
       self.source = cfg;
-      store.set("source", cfg);
+      self.playlistId = savePlaylist({ id: self.playlistId, name: opts.name || "", source: cfg });
       return self.load(true);
     }).then(function () {
       if (self.error) throw new Error(self.error);
     });
-  },
-
-  signOut: function () {
-    this.source = null;
-    this.catalog = null;
-    this.fullCatalog = null;
-    this.account = null;
-    this.epgCache = {};
-    this.detailCache = {};
-    store.set("source", null);
   },
 
   // ---------------- Katalog ----------------
@@ -120,6 +143,7 @@ export const repo = {
       cat.liveCategories.forEach(function (c) { if (isRadioName(c.name)) radioCats[c.id] = 1; });
       cat.radioChannels = cat.live.filter(function (ch) { return radioCats[ch.categoryId]; });
       self.fullCatalog = cat;
+      self.qIndex = indexQuality(cat.live);
       self.catalog = self.filteredCatalog();
       self.detailCache = {};
     }).catch(function (e) {
@@ -179,6 +203,11 @@ export const repo = {
     var now = Date.now();
     if (c && now - c.at < 600000) return Promise.resolve(c.list.filter(function (p) { return p.end > now; }));
     return api.shortEpg(id, 6).then(function (list) {
+      if (list.length) return list;
+      // ta wersja kanału nie ma programu — sprawdź jedną inną (np. HD zamiast RAW)
+      var other = self.variants(item).filter(function (c) { return c.id !== id && c.epgId; })[0];
+      return other ? api.shortEpg(other.id, 6).catch(function () { return []; }) : list;
+    }).then(function (list) {
       self.epgCache[id] = { at: Date.now(), list: list };
       return list.filter(function (p) { return p.end > Date.now(); });
     }).catch(function () { return []; });
@@ -186,20 +215,29 @@ export const repo = {
 
   // ---------------- Ulubione / historia / postęp ----------------
 
+  /** Ten sam kanał w innej jakości to wciąż ten sam ulubiony. */
+  sameKey: function (a, b) {
+    if (a === b) return true;
+    if (!this.settings.groupQuality || a.indexOf("live:") !== 0 || b.indexOf("live:") !== 0) return false;
+    var x = this.qIndex.byId[a.slice(5)], y = this.qIndex.byId[b.slice(5)];
+    return !!(x && y && x.gk === y.gk);
+  },
   isFavorite: function (key) {
-    return this.favorites.some(function (f) { return f.key === key; });
+    var self = this;
+    return this.favorites.some(function (f) { return self.sameKey(f.key, key); });
   },
   toggleFavorite: function (item) {
-    var i = -1;
-    this.favorites.forEach(function (f, idx) { if (f.key === item.key) i = idx; });
-    if (i >= 0) this.favorites.splice(i, 1);
-    else this.favorites.unshift(item);
+    var self = this;
+    var rest = this.favorites.filter(function (f) { return !self.sameKey(f.key, item.key); });
+    var added = rest.length === this.favorites.length;
+    this.favorites = added ? [item].concat(rest) : rest;
     store.set(pkey("favorites"), this.favorites);
-    return i < 0;
+    return added;
   },
   addRecent: function (item) {
     if (item.kind !== "live" && item.kind !== "radio") return;
-    this.recent = [item].concat(this.recent.filter(function (r) { return r.key !== item.key; })).slice(0, 30);
+    var self = this;
+    this.recent = [item].concat(this.recent.filter(function (r) { return !self.sameKey(r.key, item.key); })).slice(0, 30);
     store.set(pkey("recent"), this.recent);
   },
   saveProgress: function (item, pos, dur) {
@@ -223,6 +261,27 @@ export const repo = {
     this.recent = [];
     store.set(pkey("progress"), {});
     store.set(pkey("recent"), []);
+  },
+
+  // ---------------- Jakość kanałów ----------------
+
+  /** Wszystkie wersje kanału, od najlepszej. */
+  variants: function (item) {
+    var ch = item && item.kind === "live" ? this.qIndex.byId[item.key.slice(5)] : null;
+    return ch ? this.qIndex.groups[ch.gk] : [];
+  },
+  /** Wersja do odtworzenia: wybrana ręcznie, a jak nie — według ustawienia jakości. */
+  variantFor: function (item) {
+    var list = this.variants(item);
+    if (!list.length) return null;
+    var picked = this.quality[list[0].gk];
+    if (!this.settings.groupQuality) return this.qIndex.byId[item.key.slice(5)];
+    return pickVariant(list, this.settings.liveQuality, item.ids, picked);
+  },
+  /** id = null → z powrotem automatycznie. */
+  rememberVariant: function (gk, id) {
+    if (id) this.quality[gk] = id; else delete this.quality[gk];
+    store.set(pkey("quality"), this.quality);
   },
 
   // ---------------- Języki ----------------

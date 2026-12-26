@@ -1385,10 +1385,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           };
           return _this;
         };
-        var gifImage = function gifImage(width, height) {
+        var gifImage = function gifImage(width, height2) {
           var _width = width;
-          var _height = height;
-          var _data = new Array(width * height);
+          var _height = height2;
+          var _data = new Array(width * height2);
           var _this = {};
           _this.setPixel = function (x, y, pixel) {
             _data[y * _width + x] = pixel;
@@ -1513,9 +1513,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           };
           return _this;
         };
-        var createDataURL = function createDataURL(width, height, getPixel) {
-          var gif = gifImage(width, height);
-          for (var y = 0; y < height; y += 1) {
+        var createDataURL = function createDataURL(width, height2, getPixel) {
+          var gif = gifImage(width, height2);
+          for (var y = 0; y < height2; y += 1) {
             for (var x = 0; x < width; x += 1) {
               gif.setPixel(x, y, getPixel(x, y));
             }
@@ -1633,7 +1633,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     name: "العربية"
   }];
   var COLORS = ["#e5484d", "#3e8ed0", "#30a46c", "#f5b84a", "#8e4ec6", "#d6409f"];
-  var PER_PROFILE = ["favorites", "recent", "progress", "langFilter"];
+  var PER_PROFILE = ["favorites", "recent", "progress", "langFilter", "quality"];
   (function ensureProfiles() {
     var list = get("profiles", null);
     if (list && list.length) return;
@@ -1662,7 +1662,80 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return list[0];
   }
   function pkey(key2) {
-    return PER_PROFILE.indexOf(key2) >= 0 ? key2 + "@" + activeProfile().id : key2;
+    return PER_PROFILE.indexOf(key2) >= 0 ? key2 + "@" + activeProfile().id + suffix(activePlaylistId()) : key2;
+  }
+  function suffix(playlistId) {
+    return !playlistId || playlistId === "s1" ? "" : "@" + playlistId;
+  }
+  (function ensurePlaylists() {
+    var src = get("source", null);
+    if (get("playlists", null) || !src) return;
+    set("playlists", [{
+      id: "s1",
+      name: "",
+      source: src
+    }]);
+    set("source", null);
+  })();
+  function playlists() {
+    return get("playlists", null) || [];
+  }
+  function activePlaylist(profileId) {
+    var list = playlists();
+    var id = get("playlist@" + (profileId || activeProfile().id), null);
+    return list.filter(function (x) {
+      return x.id === id;
+    })[0] || list[0] || null;
+  }
+  function activePlaylistId(profileId) {
+    var p2 = activePlaylist(profileId);
+    return p2 ? p2.id : null;
+  }
+  function setPlaylist(profileId, playlistId) {
+    set("playlist@" + profileId, playlistId);
+  }
+  function savePlaylist(p2) {
+    var list = playlists();
+    if (!p2.id) {
+      var n = 1;
+      while (list.some(function (x) {
+        return x.id === "s" + n;
+      })) n++;
+      p2.id = "s" + n;
+    }
+    var found = false;
+    list = list.map(function (x) {
+      if (x.id !== p2.id) return x;
+      found = true;
+      return p2;
+    });
+    if (!found) list.push(p2);
+    set("playlists", list);
+    return p2.id;
+  }
+  function deletePlaylist(id) {
+    profiles().forEach(function (pr) {
+      var cur = activePlaylistId(pr.id);
+      set("playlist@" + pr.id, cur === id ? null : cur);
+      PER_PROFILE.forEach(function (k) {
+        set(k + "@" + pr.id + suffix(id), null);
+      });
+    });
+    set("playlistSettings@" + id, null);
+    set("playlists", playlists().filter(function (x) {
+      return x.id !== id;
+    }));
+  }
+  function host(url) {
+    return String(url || "").replace(/^https?:\/\//i, "").replace(/[/:?].*$/, "");
+  }
+  function playlistName(p2) {
+    if (!p2) return "";
+    return p2.name || host(p2.source.server || p2.source.m3uUrl) || "IPTV";
+  }
+  function playlistInfo(p2) {
+    var s = p2.source;
+    return s.type === "xtream" ? "Xtream · " + host(s.server) + " · " + s.username : "M3U · " + host(s.m3uUrl);
   }
   function saveProfile(p2) {
     var list = profiles();
@@ -1698,7 +1771,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     set("profiles", list);
     PER_PROFILE.forEach(function (k) {
       set(k + "@" + id, null);
+      playlists().forEach(function (pl) {
+        set(k + "@" + id + suffix(pl.id), null);
+      });
     });
+    set("playlist@" + id, null);
     if (get("activeProfile", null) === id) set("activeProfile", list[0].id);
     return true;
   }
@@ -1982,7 +2059,34 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Na żywo": "Live",
     "Szukaj we wszystkich filmach…": "Search all movies…",
     "Szukaj we wszystkich serialach…": "Search all series…",
-    "Szukaj w programach show…": "Search shows…"
+    "Szukaj w programach show…": "Search shows…",
+    // playlisty i jakość
+    "Najwyższa dostępna": "Highest available",
+    "Do Full HD (bez 4K i RAW)": "Up to Full HD (no 4K or RAW)",
+    "Do HD": "Up to HD",
+    "Oszczędna (SD)": "Data saver (SD)",
+    "Jakość kanałów na żywo": "Live channel quality",
+    "Łącz wersje kanału (4K, FHD, HD…)": "Group channel versions (4K, FHD, HD…)",
+    "Playlisty": "Playlists",
+    "Zmień dane playlisty": "Change playlist details",
+    "Dodaj kolejną playlistę": "Add another playlist",
+    "Nazwa playlisty, np. Dom albo Sport (opcjonalnie)": "Playlist name, e.g. Home or Sport (optional)",
+    "Zapisz playlistę": "Save playlist",
+    "Wybierz playlistę dla tego profilu": "Choose a playlist for this profile",
+    "Edytuj": "Edit",
+    "Dodaj playlistę": "Add playlist",
+    "Zmień profil": "Switch profile",
+    "Edytuj playlistę": "Edit playlist",
+    "Zmień dane logowania": "Change login details",
+    "Usunąć playlistę {name}?": "Delete playlist {name}?",
+    "Znikną też ulubione i historia zapisane dla tej playlisty we wszystkich profilach.": "Favourites and history saved for this playlist in all profiles will also be removed.",
+    "Playlista": "Playlist",
+    "Jakość": "Quality",
+    "Automatycznie": "Automatic",
+    "Standard": "Standard",
+    "teraz": "now",
+    "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "Channel stuttering? Press OK and choose a lower quality.",
+    "Ta wersja nie działa. Włączam: {q}": "This version isn't working. Switching to: {q}"
   };
 
   // src/i18n/ar.js
@@ -2249,7 +2353,34 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Na żywo": "مباشر",
     "Szukaj we wszystkich filmach…": "ابحث في كل الأفلام…",
     "Szukaj we wszystkich serialach…": "ابحث في كل المسلسلات…",
-    "Szukaj w programach show…": "ابحث في البرامج…"
+    "Szukaj w programach show…": "ابحث في البرامج…",
+    // playlisty i jakość
+    "Najwyższa dostępna": "أعلى جودة متاحة",
+    "Do Full HD (bez 4K i RAW)": "حتى Full HD (بدون 4K وRAW)",
+    "Do HD": "حتى HD",
+    "Oszczędna (SD)": "موفّرة (SD)",
+    "Jakość kanałów na żywo": "جودة القنوات المباشرة",
+    "Łącz wersje kanału (4K, FHD, HD…)": "دمج نسخ القناة (4K، FHD، HD…)",
+    "Playlisty": "قوائم التشغيل",
+    "Zmień dane playlisty": "تغيير بيانات القائمة",
+    "Dodaj kolejną playlistę": "أضف قائمة أخرى",
+    "Nazwa playlisty, np. Dom albo Sport (opcjonalnie)": "اسم القائمة، مثل المنزل أو الرياضة (اختياري)",
+    "Zapisz playlistę": "حفظ القائمة",
+    "Wybierz playlistę dla tego profilu": "اختر قائمة لهذا الملف",
+    "Edytuj": "تعديل",
+    "Dodaj playlistę": "إضافة قائمة",
+    "Zmień profil": "تبديل الملف",
+    "Edytuj playlistę": "تعديل القائمة",
+    "Zmień dane logowania": "تغيير بيانات الدخول",
+    "Usunąć playlistę {name}?": "حذف القائمة {name}؟",
+    "Znikną też ulubione i historia zapisane dla tej playlisty we wszystkich profilach.": "ستُحذف أيضًا المفضلة والسجل لهذه القائمة في كل الملفات.",
+    "Playlista": "قائمة التشغيل",
+    "Jakość": "الجودة",
+    "Automatycznie": "تلقائي",
+    "Standard": "عادية",
+    "teraz": "الآن",
+    "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "القناة تتقطع؟ اضغط OK واختر جودة أقل.",
+    "Ta wersja nie działa. Włączam: {q}": "هذه النسخة لا تعمل. جارٍ التبديل إلى: {q}"
   };
 
   // src/i18n.js
@@ -2670,6 +2801,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
     audio: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
     subs: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z",
+    quality: "M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm7-1c0 .55-.45 1-1 1h-4V9h4c.55 0 1 .45 1 1v4zm-3.5-.5h2v-3h-2v3z",
     aspect: "M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z",
     restart: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
   };
@@ -3412,14 +3544,164 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return !filter || !filter.length || filter.indexOf(lang) >= 0;
   }
 
+  // src/quality.js
+  var SUPER = /[\u00b2\u00b3\u00b9\u02b0-\u02ff\u1d2c-\u1d6a\u1d78\u1d9b-\u1dbf\u2070-\u209c\u2c7c\u2c7d]+/g;
+  var EDGE = "(^|[\\s|:\\-–—_.,()\\[\\]{}•★⭐✦»«>#/┃│▎▏║*])";
+  var END = "(?=$|[\\s|:\\-–—_.,()\\[\\]{}•★⭐✦»«>#/┃│▎▏║*])";
+  function re(words) {
+    return new RegExp(EDGE + "(?:" + words + ")" + END, "gi");
+  }
+  var RES = [{
+    q: "8K",
+    rank: 8,
+    re: re("8K|4320p")
+  }, {
+    q: "4K",
+    rank: 7,
+    re: re("4K|UHD|2160p|ULTRA ?HD")
+  }, {
+    q: "FHD",
+    rank: 4,
+    re: re("FHD|FULL ?HD|1080[pi]?")
+  }, {
+    q: "HD",
+    rank: 3,
+    re: re("HD|720p")
+  }, {
+    q: "SD",
+    rank: 1,
+    re: re("SD|576[pi]|480p|360p|LQ|LOW")
+  }];
+  var RAW = re("RAW");
+  var HEVC = re("HEVC|H\\.?265|X265");
+  var FPS = re("(?:50|60) ?FPS");
+  function parseQuality(raw) {
+    var s = String(raw || "");
+    SUPER.lastIndex = 0;
+    if (SUPER.test(s)) s = s.replace(SUPER, function (x) {
+      return " " + (x.normalize ? x.normalize("NFKC") : x) + " ";
+    });
+    var found = null,
+      raw_ = false,
+      hevc = false,
+      fps = false;
+    function cut(rx, keep) {
+      var hit = false;
+      rx.lastIndex = 0;
+      var out = s.replace(rx, function (m, edge, off) {
+        if (keep && keep(off, m, edge)) return m;
+        hit = true;
+        return edge;
+      });
+      if (hit && !/[^\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]/.test(out)) return false;
+      if (hit) s = out;
+      return hit;
+    }
+    RES.forEach(function (r) {
+      var hit = cut(r.re, r.q === "SD" ? function (off, m, edge) {
+        return !s.slice(0, off + edge.length).trim();
+      } : null);
+      if (hit && !found) found = r;
+    });
+    raw_ = cut(RAW, function (off) {
+      return /wwe\s*$/i.test(s.slice(0, off));
+    });
+    hevc = cut(HEVC);
+    fps = cut(FPS);
+    var label = [found && !(raw_ && found.rank < 7) ? found.q : "", raw_ ? "RAW" : "", hevc ? "HEVC" : "", fps ? "60fps" : ""].filter(Boolean).join(" ");
+    var rank = raw_ ? found && found.rank >= 7 ? found.rank + 0.5 : 5 : found ? found.rank : hevc ? 3 : 2;
+    if (fps) rank += 0.2;
+    if (hevc) rank -= 0.05;
+    if (!label) return {
+      name: String(raw || ""),
+      label: "",
+      rank
+    };
+    var name = s.replace(/\(\s*\)|\[\s*\]|\{\s*\}|\|\s*\|/g, " ").replace(/\s+/g, " ").replace(/\s+([)\]])/g, "$1").replace(/([[(])\s+/g, "$1").replace(/^[\s\-–—:|_.,]+|[\s\-–—:|_.,]+$/g, "");
+    return {
+      name: name || String(raw),
+      label,
+      rank
+    };
+  }
+  function groupKey(name) {
+    return normalize(name).replace(/[\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]+/g, " ").trim();
+  }
+  function indexQuality(channels) {
+    var groups = {},
+      byId = {};
+    channels.forEach(function (ch) {
+      var p2 = parseQuality(ch.name);
+      ch.q = p2.label;
+      ch.rank = p2.rank;
+      ch.base = p2.name;
+      ch.gk = groupKey(p2.name) || "id " + ch.id;
+      byId[ch.id] = ch;
+      (groups[ch.gk] || (groups[ch.gk] = [])).push(ch);
+    });
+    Object.keys(groups).forEach(function (k) {
+      if (groups[k].length > 1) groups[k] = groups[k].map(function (c, i) {
+        return [c, i];
+      }).sort(function (a, b) {
+        return b[0].rank - a[0].rank || a[1] - b[1];
+      }).map(function (x) {
+        return x[0];
+      });
+    });
+    return {
+      groups,
+      byId
+    };
+  }
+  var LIMITS = {
+    best: 99,
+    fhd: 4.5,
+    hd: 3.5,
+    sd: 1.5
+  };
+  function pickVariant(list, limit, allowed, remembered) {
+    var pool = allowed ? list.filter(function (c) {
+      return allowed.indexOf(c.id) >= 0;
+    }) : list;
+    if (!pool.length) pool = list;
+    var own = pool.filter(function (c) {
+      return c.id === remembered;
+    })[0];
+    if (own) return own;
+    var max = LIMITS[limit] || LIMITS.best;
+    return pool.filter(function (c) {
+      return c.rank <= max;
+    })[0] || pool[pool.length - 1];
+  }
+  function variantNames(list, noName) {
+    var seen = {};
+    return list.map(function (c) {
+      var n = c.q || noName;
+      seen[n] = (seen[n] || 0) + 1;
+      return seen[n] > 1 ? n + " (" + seen[n] + ")" : n;
+    });
+  }
+
   // src/repo.js
   var listeners = [];
+  var PLAYLIST = activePlaylist();
+  function playlistSettings() {
+    var id = PLAYLIST ? PLAYLIST.id : "s1";
+    var old = id === "s1" ? store.get("settings", {}) : {};
+    return store.get("playlistSettings@" + id, null) || {
+      showCategories: old.showCategories || null,
+      langOverrides: old.langOverrides || {}
+    };
+  }
   var repo = {
-    source: store.get("source", null),
+    source: PLAYLIST ? PLAYLIST.source : null,
+    playlistId: PLAYLIST ? PLAYLIST.id : null,
     settings: Object.assign({
       liveFormat: "ts",
       hideAdult: true,
       radioCountry: "PL",
+      liveQuality: "best",
+      groupQuality: true,
       showCategories: null,
       // filtr języków na sekcję (null = wszystko) i ręczne poprawki języka kategorii ("movie:12": "pl")
       langFilter: {
@@ -3428,7 +3710,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         series: null
       },
       langOverrides: {}
-    }, store.get("settings", {}), migrateAdult(), {
+    }, store.get("settings", {}), migrateAdult(), playlistSettings(), {
       langFilter: store.get(pkey("langFilter"), null) || {
         live: null,
         movies: null,
@@ -3439,6 +3721,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     favorites: store.get(pkey("favorites"), []),
     recent: store.get(pkey("recent"), []),
     progress: store.get(pkey("progress"), {}),
+    /** Jakość wybrana ręcznie w odtwarzaczu: klucz grupy → id kanału. */
+    quality: store.get(pkey("quality"), {}),
+    /** Kanały pogrupowane w wersje jakości (quality.js). */
+    qIndex: {
+      groups: {},
+      byId: {}
+    },
     account: null,
     catalog: null,
     /** Pełny katalog (przed filtrem języków). */
@@ -3458,6 +3747,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     saveSettings: function saveSettings() {
       var shared = Object.assign({}, this.settings);
       delete shared.langFilter;
+      delete shared.showCategories;
+      delete shared.langOverrides;
+      store.set("playlistSettings@" + (this.playlistId || "s1"), {
+        showCategories: this.settings.showCategories,
+        langOverrides: this.settings.langOverrides
+      });
       store.set("settings", shared);
       store.set(pkey("langFilter"), this.settings.langFilter);
     },
@@ -3465,8 +3760,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return this.source && this.source.type === "xtream" ? Xtream(this.source) : null;
     },
     // ---------------- Logowanie ----------------
-    /** Sprawdza dane (z automatycznymi próbami http i M3U), zapisuje i wczytuje katalog. */
-    signIn: function signIn(input) {
+    /**
+     * Sprawdza dane (z automatycznymi próbami http i M3U) i zapisuje playlistę.
+     * opts: { add: true } — kolejna playlista, { id } — zmiana danych istniejącej; wtedy aplikację trzeba uruchomić od nowa.
+     * Bez opts (pierwsze logowanie) od razu wczytuje katalog.
+     */
+    signIn: function signIn(input, opts) {
+      opts = opts || {};
       var self = this;
       var p2;
       if (input.type === "xtream") {
@@ -3478,22 +3778,34 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         if (!/^https?:\/\//i.test(input.m3uUrl || "")) return Promise.reject(new Error(t("Podaj pełny link do playlisty (http…).")));
         p2 = Promise.resolve(input);
       }
+      if (opts.add || opts.id) {
+        return p2.then(function (cfg) {
+          if (cfg.type !== "m3u") return cfg;
+          return fetchM3u(cfg.m3uUrl).then(function (pl) {
+            if (!pl.entries.length) throw new Error(t("Playlista jest pusta."));
+            return cfg;
+          }, function (e) {
+            throw new Error(friendlyError(e));
+          });
+        }).then(function (cfg) {
+          setPlaylist(activeProfile().id, savePlaylist({
+            id: opts.id,
+            name: opts.name || "",
+            source: cfg
+          }));
+        });
+      }
       return p2.then(function (cfg) {
         self.source = cfg;
-        store.set("source", cfg);
+        self.playlistId = savePlaylist({
+          id: self.playlistId,
+          name: opts.name || "",
+          source: cfg
+        });
         return self.load(true);
       }).then(function () {
         if (self.error) throw new Error(self.error);
       });
-    },
-    signOut: function signOut() {
-      this.source = null;
-      this.catalog = null;
-      this.fullCatalog = null;
-      this.account = null;
-      this.epgCache = {};
-      this.detailCache = {};
-      store.set("source", null);
     },
     // ---------------- Katalog ----------------
     load: function load(force) {
@@ -3541,6 +3853,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           return radioCats[ch.categoryId];
         });
         self.fullCatalog = cat;
+        self.qIndex = indexQuality(cat.live);
         self.catalog = self.filteredCatalog();
         self.detailCache = {};
       }).catch(function (e) {
@@ -3619,6 +3932,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return p2.end > now;
       }));
       return api.shortEpg(id, 6).then(function (list) {
+        if (list.length) return list;
+        var other = self.variants(item2).filter(function (c2) {
+          return c2.id !== id && c2.epgId;
+        })[0];
+        return other ? api.shortEpg(other.id, 6).catch(function () {
+          return [];
+        }) : list;
+      }).then(function (list) {
         self.epgCache[id] = {
           at: Date.now(),
           list
@@ -3631,24 +3952,35 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
     },
     // ---------------- Ulubione / historia / postęp ----------------
+    /** Ten sam kanał w innej jakości to wciąż ten sam ulubiony. */
+    sameKey: function sameKey(a, b) {
+      if (a === b) return true;
+      if (!this.settings.groupQuality || a.indexOf("live:") !== 0 || b.indexOf("live:") !== 0) return false;
+      var x = this.qIndex.byId[a.slice(5)],
+        y = this.qIndex.byId[b.slice(5)];
+      return !!(x && y && x.gk === y.gk);
+    },
     isFavorite: function isFavorite(key2) {
+      var self = this;
       return this.favorites.some(function (f) {
-        return f.key === key2;
+        return self.sameKey(f.key, key2);
       });
     },
     toggleFavorite: function toggleFavorite(item2) {
-      var i = -1;
-      this.favorites.forEach(function (f, idx) {
-        if (f.key === item2.key) i = idx;
+      var self = this;
+      var rest = this.favorites.filter(function (f) {
+        return !self.sameKey(f.key, item2.key);
       });
-      if (i >= 0) this.favorites.splice(i, 1);else this.favorites.unshift(item2);
+      var added = rest.length === this.favorites.length;
+      this.favorites = added ? [item2].concat(rest) : rest;
       store.set(pkey("favorites"), this.favorites);
-      return i < 0;
+      return added;
     },
     addRecent: function addRecent(item2) {
       if (item2.kind !== "live" && item2.kind !== "radio") return;
+      var self = this;
       this.recent = [item2].concat(this.recent.filter(function (r) {
-        return r.key !== item2.key;
+        return !self.sameKey(r.key, item2.key);
       })).slice(0, 30);
       store.set(pkey("recent"), this.recent);
     },
@@ -3689,6 +4021,25 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       this.recent = [];
       store.set(pkey("progress"), {});
       store.set(pkey("recent"), []);
+    },
+    // ---------------- Jakość kanałów ----------------
+    /** Wszystkie wersje kanału, od najlepszej. */
+    variants: function variants(item2) {
+      var ch = item2 && item2.kind === "live" ? this.qIndex.byId[item2.key.slice(5)] : null;
+      return ch ? this.qIndex.groups[ch.gk] : [];
+    },
+    /** Wersja do odtworzenia: wybrana ręcznie, a jak nie — według ustawienia jakości. */
+    variantFor: function variantFor(item2) {
+      var list = this.variants(item2);
+      if (!list.length) return null;
+      var picked = this.quality[list[0].gk];
+      if (!this.settings.groupQuality) return this.qIndex.byId[item2.key.slice(5)];
+      return pickVariant(list, this.settings.liveQuality, item2.ids, picked);
+    },
+    /** id = null → z powrotem automatycznie. */
+    rememberVariant: function rememberVariant(gk, id) {
+      if (id) this.quality[gk] = id;else delete this.quality[gk];
+      store.set(pkey("quality"), this.quality);
     },
     // ---------------- Języki ----------------
     /** Katalog po filtrze języków (pozycje dostają pole .lang). */
@@ -3937,6 +4288,120 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
     }
     return tryServer(0);
+  }
+
+  // src/items.js
+  function liveItem(ch) {
+    return {
+      key: "live:" + ch.id,
+      kind: "live",
+      title: ch.name,
+      url: ch.url,
+      image: ch.logo,
+      epgId: ch.epgId,
+      quals: ch.q ? [ch.q] : []
+    };
+  }
+  function liveItems(channels) {
+    if (!repo.settings.groupQuality) return channels.map(liveItem);
+    var out = [],
+      seen = {};
+    channels.forEach(function (ch) {
+      var it = seen[ch.gk];
+      if (!it) {
+        it = seen[ch.gk] = liveItem(ch);
+        it.title = ch.base || ch.name;
+        it.ids = [];
+        it.found = [];
+        out.push(it);
+      }
+      it.ids.push(ch.id);
+      it.found.push(ch);
+      if (!it.image && ch.logo) it.image = ch.logo;
+    });
+    out.forEach(function (it) {
+      var quals = [];
+      it.found.sort(function (a, b) {
+        return b.rank - a.rank;
+      }).forEach(function (c) {
+        if (c.q && quals.indexOf(c.q) < 0) quals.push(c.q);
+      });
+      it.quals = quals;
+      delete it.found;
+    });
+    return out;
+  }
+  function freshLive(item2) {
+    var list = repo.variants(item2);
+    if (!list.length) return item2;
+    if (!repo.settings.groupQuality) return liveItem(repo.qIndex.byId[item2.key.slice(5)]);
+    var it = liveItems(list)[0];
+    it.key = item2.key;
+    delete it.ids;
+    return it;
+  }
+  function qualityTags(item2) {
+    var q2 = item2.quals || [];
+    return q2.length ? '<span class="qtags">' + q2.slice(0, 3).map(function (x) {
+      return "<i" + (/4K|8K|RAW/.test(x) ? ' class="top"' : "") + ">" + esc(x) + "</i>";
+    }).join("") + "</span>" : "";
+  }
+  function movieItem(m) {
+    return {
+      key: "movie:" + m.id,
+      kind: "movie",
+      title: m.name,
+      url: m.url,
+      image: m.poster
+    };
+  }
+  function seriesItem(s) {
+    return {
+      key: "series:" + s.id,
+      kind: "series",
+      title: s.name,
+      url: "",
+      image: s.poster
+    };
+  }
+  function episodeItem(ep, s) {
+    var se = "S" + String(ep.season).padStart(2, "0") + "E" + String(ep.number).padStart(2, "0");
+    return {
+      key: "episode:" + ep.id,
+      kind: "episode",
+      title: s.name,
+      url: ep.url,
+      image: ep.image || s.poster,
+      subtitle: se + " · " + ep.title,
+      parentId: s.id
+    };
+  }
+  function radioItem(st) {
+    return {
+      key: "radio:" + st.id,
+      kind: "radio",
+      title: st.name,
+      url: st.url,
+      image: st.logo,
+      subtitle: st.tags,
+      country: st.country
+    };
+  }
+  function catalogGate(main2, onRetryFocus) {
+    if (repo.catalog) return true;
+    if (repo.error && !repo.loading) {
+      main2.innerHTML = "";
+      var box = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">' + t("Spróbuj ponownie") + "</div></div></div>");
+      box.querySelector(".btn").onEnter = function () {
+        repo.load(true);
+      };
+      main2.appendChild(box);
+      if (onRetryFocus) nav.focusFirst(box);
+      return false;
+    }
+    main2.innerHTML = '<div class="center-msg"><div class="spinner"></div><p>' + t("Wczytywanie kanałów, filmów i seriali…") + "</p></div>";
+    if (!repo.loading) repo.load();
+    return false;
   }
 
   // src/rds.js
@@ -4313,6 +4778,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           return null;
         }
       },
+      /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
+      videoHeight: function videoHeight() {
+        try {
+          var v = av.getCurrentStreamInfo().filter(function (x) {
+            return x.type === "VIDEO";
+          })[0];
+          var e = v ? JSON.parse(v.extra_info) : {};
+          return Number(e.Height || e.height) || 0;
+        } catch (e2) {
+          return 0;
+        }
+      },
       selectTrack: function selectTrack(type, i) {
         try {
           av.setSelectTrack(type, i);
@@ -4406,6 +4883,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       currentTrack: function currentTrack() {
         return null;
       },
+      videoHeight: function videoHeight() {
+        return v.videoHeight || 0;
+      },
       selectTrack: function selectTrack() {
         return false;
       },
@@ -4444,9 +4924,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var seekCount = 0;
   var subsOn = false;
   var subTimer = null;
+  var tried = [];
+  var height = 0;
+  var stalls = 0;
+  var started = 0;
   function build() {
     if (root) return;
-    root = el('<div id="player" class="hidden"><div class="p-subs"></div><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-times"><span class="p-cur"></span><span class="p-dur"></span></div><div class="p-bar"><div class="p-track"><div class="p-fill"></div></div><div class="p-knob"></div></div><div class="p-btns"></div></div><div class="p-list hidden"><div class="p-list-title"></div><div class="p-list-items scroll"></div></div><div class="p-menu hidden"></div></div>');
+    root = el('<div id="player" class="hidden"><div class="p-subs"></div><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"><span class="p-name"></span><span class="p-q"></span></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-times"><span class="p-cur"></span><span class="p-dur"></span></div><div class="p-bar"><div class="p-track"><div class="p-fill"></div></div><div class="p-knob"></div></div><div class="p-btns"></div></div><div class="p-list hidden"><div class="p-list-title"></div><div class="p-list-items scroll"></div></div><div class="p-menu hidden"></div></div>');
     document.getElementById("app").appendChild(root);
     var bar = q(".p-bar");
     bar.onKey = function (k) {
@@ -4626,6 +5110,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     index = Math.max(0, Math.min(queue.length - 1, i));
     item = queue[index];
     liveRetries = 0;
+    tried = [];
+    height = 0;
+    if (isLive()) useVariant(repo.variantFor(item));
     clearTimeout(retryTimer);
     repo.addRecent(item);
     var start = 0;
@@ -4641,8 +5128,29 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     startEngine(start);
     loadPrograms();
   }
+  function useVariant(ch) {
+    height = 0;
+    stalls = 0;
+    if (!ch) return;
+    item = Object.assign({}, item, {
+      key: "live:" + ch.id,
+      url: ch.url,
+      epgId: ch.epgId || item.epgId,
+      q: ch.q
+    });
+  }
+  function switchVariant(ch) {
+    liveRetries = 0;
+    clearTimeout(retryTimer);
+    useVariant(ch);
+    repo.addRecent(stripItem(item));
+    renderInfo();
+    showOsd();
+    startEngine(0);
+  }
   function startEngine(startMs) {
     var current2 = item;
+    started = Date.now();
     getEngine().open(current2.url, startMs, true, {
       onReady: function onReady() {
         if (item === current2) {
@@ -4653,7 +5161,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
       },
       onBuffering: function onBuffering(b) {
-        if (item === current2) root.classList.toggle("buffering", b);
+        if (item !== current2) return;
+        root.classList.toggle("buffering", b);
+        if (b && isLive() && Date.now() - started > 15e3 && ++stalls === 4 && repo.variants(item).length > 1) toast(t("Kanał się zacina? Naciśnij OK i wybierz niższą jakość."));
       },
       onSubtitle: function onSubtitle(text, ms) {
         if (item === current2 && subsOn) showSubtitle(text, ms);
@@ -4672,12 +5182,28 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
   }
   function onFail(code) {
-    if (isLive() && liveRetries < 3) {
+    var others = isLive() && repo.settings.groupQuality ? repo.variants(item) : [];
+    if (isLive() && liveRetries < (others.length > 1 ? 1 : 3)) {
       liveRetries++;
       root.classList.add("buffering");
       retryTimer = setTimeout(function () {
         startEngine(0);
       }, 1500 * liveRetries);
+      return;
+    }
+    var id = item.key.slice(5);
+    tried.push(id);
+    var pos = others.map(function (c) {
+      return c.id;
+    }).indexOf(id);
+    var next = others.slice(pos + 1).concat(others.slice(0, Math.max(0, pos))).filter(function (c) {
+      return tried.indexOf(c.id) < 0;
+    })[0];
+    if (next && tried.length < 5) {
+      toast(t("Ta wersja nie działa. Włączam: {q}", {
+        q: next.q || t("Standard")
+      }));
+      switchVariant(next);
       return;
     }
     showError(describe(code));
@@ -4846,6 +5372,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         updateOsd();
       });
     }
+    if (live && repo.variants(item).length > 1) add2("quality", "quality", t("Jakość"), openQuality);
     var tr = getEngine().tracks();
     if (tr.filter(function (x) {
       return x.type === "AUDIO";
@@ -4952,6 +5479,50 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     nav.focus(chosen || box.querySelector(".f"));
     showOsd(true);
   }
+  function openQuality() {
+    var list = repo.variants(item);
+    var names = variantNames(list, t("Standard"));
+    var manual = repo.quality[list[0].gk];
+    var curId = item.key.slice(5);
+    leaveMode();
+    mode = "menu";
+    var box = q(".p-menu");
+    box.className = "p-menu";
+    box.innerHTML = "<h3>" + esc(t("Jakość")) + '</h3><div class="p-opts scroll"></div>';
+    var opts = box.querySelector(".p-opts");
+    var chosen = null;
+    function row(label, note, on, fn) {
+      var n = el('<div class="p-opt f' + (on ? " sel" : "") + '"><span class="dot"></span><span>' + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</div>");
+      n.onEnter = function () {
+        fn();
+      };
+      if (on) chosen = n;
+      opts.appendChild(n);
+    }
+    function choose(ch, remember) {
+      repo.rememberVariant(list[0].gk, remember ? ch.id : null);
+      leaveMode();
+      tried = [];
+      if (ch.id !== curId) switchVariant(ch);else showOsd();
+    }
+    row(t("Automatycznie"), "", !manual, function () {
+      repo.rememberVariant(list[0].gk, null);
+      choose(repo.variantFor(queue[index]) || list[0], false);
+    });
+    list.forEach(function (c, i) {
+      row(names[i], c.id === curId ? t("teraz") : "", manual === c.id, function () {
+        choose(c, true);
+      });
+    });
+    nav.push(box, {
+      onBack: function onBack() {
+        leaveMode();
+        openControls("quality");
+      }
+    });
+    nav.focus(chosen || box.querySelector(".f"));
+    showOsd(true);
+  }
   function showSubtitle(text, ms) {
     var s = String(text || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
     var box = q(".p-subs");
@@ -4976,7 +5547,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var list = q(".p-list-items");
     var ll = lazyList(list, queue, function (it, i) {
       var name = isLive() ? it.title : it.subtitle || it.title;
-      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(name) + "</span></div>");
+      var tags = isLive() ? qualityTags(it) : "";
+      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(name) + "</span>" + tags + "</div>");
       if (i === index) n.classList.add("current");
       n.onEnter = function () {
         closeList();
@@ -5006,7 +5578,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     root.classList.remove("osd");
   }
   function renderInfo() {
-    q(".p-title").textContent = (isLive() ? index + 1 + ". " : "") + item.title;
+    q(".p-name").textContent = (isLive() ? index + 1 + ". " : "") + item.title;
     q(".p-sub").textContent = !isLive() && item.subtitle ? item.subtitle : "";
     q(".p-logo").innerHTML = isLive() ? img(item.image, item.title, "logo-m") : "";
     q(".p-now").textContent = "";
@@ -5061,6 +5633,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     q(".p-cur").textContent = left;
     q(".p-dur").textContent = right;
     root.classList.toggle("nobar", !bar);
+    if (!height) height = getEngine().videoHeight();
+    var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
+    q(".p-q").textContent = tag;
+    q(".p-q").classList.toggle("on", !!tag);
   }
   function saveProgress() {
     if (!active || !item || item.kind === "live") return;
@@ -5068,15 +5644,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var d = e.duration();
     if (d > 0) repo.saveProgress(stripItem(item), seekTarget !== null ? seekTarget : e.time(), d);
   }
-  var radioItem = null;
+  var radioItem2 = null;
   var radioState = null;
   var radioListeners = [];
   var radioText = "";
   var stopRds = null;
   var Radio = {
     current: function current() {
-      return radioItem ? {
-        item: radioItem,
+      return radioItem2 ? {
+        item: radioItem2,
         state: radioState,
         text: radioText
       } : null;
@@ -5086,40 +5662,40 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     },
     play: function play(it) {
       if (active) return;
-      radioItem = it;
+      radioItem2 = it;
       setRadio("buffering");
       repo.addRecent(it);
       startRds();
       getEngine().open(it.url, 0, false, {
         onReady: function onReady() {
-          if (radioItem === it) setRadio("playing");
+          if (radioItem2 === it) setRadio("playing");
         },
         onBuffering: function onBuffering(b) {
-          if (radioItem === it && radioState !== "paused") setRadio(b ? "buffering" : "playing");
+          if (radioItem2 === it && radioState !== "paused") setRadio(b ? "buffering" : "playing");
         },
         onEnd: function onEnd() {
-          if (radioItem === it) setRadio("error");
+          if (radioItem2 === it) setRadio("error");
         },
         onError: function onError() {
-          if (radioItem === it) setRadio("error");
+          if (radioItem2 === it) setRadio("error");
         }
       });
     },
     toggle: function toggle() {
-      if (!radioItem) return;
+      if (!radioItem2) return;
       if (radioState === "paused") {
         getEngine().resume();
         startRds();
         setRadio("playing");
-      } else if (radioState === "error") Radio.play(radioItem);else {
+      } else if (radioState === "error") Radio.play(radioItem2);else {
         getEngine().pause();
         endRds();
         setRadio("paused");
       }
     },
     stop: function stop() {
-      if (!radioItem) return;
-      radioItem = null;
+      if (!radioItem2) return;
+      radioItem2 = null;
       endRds();
       getEngine().stop();
       setRadio(null);
@@ -5132,11 +5708,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function startRds() {
     endRds();
-    var it = radioItem;
+    var it = radioItem2;
     if (it.key.indexOf("radio:pl-") === 0 && repo.api()) return;
     var arabic = /^(OM|EG|AE|SA|QA|KW|BH|JO|LB|IQ|MA|DZ|TN)$/.test(it.country || "");
     stopRds = watchRds(it.url, arabic ? "windows-1256" : "windows-1250", function (text) {
-      if (radioItem !== it) return;
+      if (radioItem2 !== it) return;
       radioText = text === it.title ? "" : text;
       setRadio(radioState);
     });
@@ -5146,75 +5722,6 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     radioListeners.forEach(function (fn) {
       fn(Radio.current());
     });
-  }
-
-  // src/items.js
-  function liveItem(ch) {
-    return {
-      key: "live:" + ch.id,
-      kind: "live",
-      title: ch.name,
-      url: ch.url,
-      image: ch.logo,
-      epgId: ch.epgId
-    };
-  }
-  function movieItem(m) {
-    return {
-      key: "movie:" + m.id,
-      kind: "movie",
-      title: m.name,
-      url: m.url,
-      image: m.poster
-    };
-  }
-  function seriesItem(s) {
-    return {
-      key: "series:" + s.id,
-      kind: "series",
-      title: s.name,
-      url: "",
-      image: s.poster
-    };
-  }
-  function episodeItem(ep, s) {
-    var se = "S" + String(ep.season).padStart(2, "0") + "E" + String(ep.number).padStart(2, "0");
-    return {
-      key: "episode:" + ep.id,
-      kind: "episode",
-      title: s.name,
-      url: ep.url,
-      image: ep.image || s.poster,
-      subtitle: se + " · " + ep.title,
-      parentId: s.id
-    };
-  }
-  function radioItem2(st) {
-    return {
-      key: "radio:" + st.id,
-      kind: "radio",
-      title: st.name,
-      url: st.url,
-      image: st.logo,
-      subtitle: st.tags,
-      country: st.country
-    };
-  }
-  function catalogGate(main2, onRetryFocus) {
-    if (repo.catalog) return true;
-    if (repo.error && !repo.loading) {
-      main2.innerHTML = "";
-      var box = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">' + t("Spróbuj ponownie") + "</div></div></div>");
-      box.querySelector(".btn").onEnter = function () {
-        repo.load(true);
-      };
-      main2.appendChild(box);
-      if (onRetryFocus) nav.focusFirst(box);
-      return false;
-    }
-    main2.innerHTML = '<div class="center-msg"><div class="spinner"></div><p>' + t("Wczytywanie kanałów, filmów i seriali…") + "</p></div>";
-    if (!repo.loading) repo.load();
-    return false;
   }
 
   // src/screens/langs.js
@@ -5500,9 +6007,21 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var listBox = root2.querySelector(".chan-list");
     var panel = root2.querySelector(".epg-panel");
     var counts2 = {};
+    var grouped = repo.settings.groupQuality,
+      once = {},
+      total = 0,
+      all = {};
     c.live.forEach(function (ch) {
+      var k = ch.categoryId + "\n" + ch.gk;
+      if (!grouped || !all[ch.gk]) {
+        all[ch.gk] = 1;
+        total++;
+      }
+      if (grouped && once[k]) return;
+      once[k] = 1;
       counts2[ch.categoryId] = (counts2[ch.categoryId] || 0) + 1;
     });
+    var listCache = {};
     var options = [{
       id: FAV,
       name: "★ " + t("Ulubione")
@@ -5512,7 +6031,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }, {
       id: ALL,
       name: t("Wszystkie kanały"),
-      count: c.live.length
+      count: total
     }].concat(c.liveCategories.map(function (x) {
       return {
         id: x.id,
@@ -5523,14 +6042,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     function itemsFor(id) {
       if (id === FAV) return repo.favorites.filter(function (f) {
         return f.kind === "live";
-      });
+      }).map(freshLive);
       if (id === RECENT) return repo.recent.filter(function (f) {
         return f.kind === "live";
-      });
+      }).map(freshLive);
+      if (listCache[id]) return listCache[id];
       var src = id === ALL ? c.live : c.live.filter(function (ch) {
         return ch.categoryId === id;
       });
-      return src.map(liveItem);
+      return listCache[id] = liveItems(src);
     }
     var showPanel = debounce(function (item2) {
       renderPanel(panel, item2);
@@ -5554,7 +6074,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     function show(focusList) {
       var id = selected;
       var items = filterByName(itemsFor(id), find.query(), function (x) {
-        return x.title;
+        return x.title + " " + (x.quals || []).join(" ");
       });
       find.count(items.length);
       if (!items.length && find.query().trim()) {
@@ -5569,7 +6089,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
       listBox.scrollTop = 0;
       lazyList(listBox, items, function (item2, i) {
-        var n = el('<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item2.image, item2.title, "logo-s") + '<span class="name">' + esc(item2.title) + "</span>" + (repo.isFavorite(item2.key) ? icon("star", "fav") : "") + "</div>");
+        var n = el('<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item2.image, item2.title, "logo-s") + '<span class="name">' + esc(item2.title) + "</span>" + qualityTags(item2) + (repo.isFavorite(item2.key) ? icon("star", "fav") : "") + "</div>");
         n.onFocus = function () {
           showPanel(item2);
         };
@@ -6137,7 +6657,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var phoneIp = null;
     var sweeps = 0;
     var timer = null;
-    function probe(host) {
+    function probe(host2) {
       return new Promise(function (resolve) {
         if (stopped) {
           resolve(null);
@@ -6151,7 +6671,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           resolve(v);
         }
         try {
-          xhr.open("GET", "http://" + host + ":" + PAIR_PORT + "/mojatv/samsung?pin=" + pin + (ip ? "&tv=" + ip : ""), true);
+          xhr.open("GET", "http://" + host2 + ":" + PAIR_PORT + "/mojatv/samsung?pin=" + pin + (ip ? "&tv=" + ip : ""), true);
           xhr.timeout = PROBE_TIMEOUT;
           xhr.onload = function () {
             if (xhr.status !== 200) {
@@ -6194,16 +6714,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           }
           return;
         }
-        var host = queue2.shift();
+        var host2 = queue2.shift();
         running++;
-        probe(host).then(function (profile) {
+        probe(host2).then(function (profile) {
           running--;
           if (stopped) return;
           if (profile) {
-            phoneIp = host;
-            store.set("pairPhoneIp", host);
+            phoneIp = host2;
+            store.set("pairPhoneIp", host2);
             finish();
-            opts.onProfile(profile, host);
+            opts.onProfile(profile, host2);
             return;
           }
           next();
@@ -6297,14 +6817,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }).slice(0, 20);
     var favLive = repo.favorites.filter(function (f) {
       return f.kind === "live";
-    });
+    }).map(freshLive);
     var favVod = repo.favorites.filter(function (f) {
       return f.kind === "movie" || f.kind === "series";
     });
     var favRadio = repo.favorites.filter(function (f) {
       return f.kind === "radio";
     });
-    var recent = repo.recent;
+    var recent = repo.recent.map(function (r) {
+      return r.kind === "live" ? freshLive(r) : r;
+    });
     var sections = [rowSection(t("Kontynuuj oglądanie"), cont, function (p2) {
       var n = wideCard(p2.item.title, p2.item.subtitle || t("Pozostało {time}", {
         time: formatDuration(p2.dur - p2.pos)
@@ -6472,7 +6994,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       listBox.innerHTML = '<div class="center-msg"><div class="spinner"></div></div>';
       promise.then(function (list) {
         if (my !== token) return;
-        showList(list.map(radioItem2), t("Brak stacji."));
+        showList(list.map(radioItem), t("Brak stacji."));
         var cur = nav.current(),
           first = listBox.querySelector(".f");
         if (focus && first && cur && catList.contains(cur)) nav.focus(first);
@@ -6528,11 +7050,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         results.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>";
         return;
       }
-      var liveItems = r.live.map(liveItem);
-      [rowSection(t("Kanały") + " (" + r.live.length + ")", liveItems, function (it, i) {
-        var n = wideCard(it.title, null, it.image, true);
+      var channels = liveItems(r.live);
+      [rowSection(t("Kanały") + " (" + channels.length + ")", channels, function (it, i) {
+        var n = wideCard(it.title, (it.quals || []).join(" · "), it.image, true);
         n.onEnter = function () {
-          Player.play(liveItems, i, -1);
+          Player.play(channels, i, -1);
         };
         return n;
       }), rowSection(t("Filmy") + " (" + r.movies.length + ")", r.movies, function (m) {
@@ -6590,6 +7112,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     opt(t("Profil"), profileName(me) + " · " + appLangName(me.lang) + " " + NEXT, function () {
       actions.switchProfile();
     });
+    opt(t("Playlisty"), playlistName(activePlaylist()) + " (" + playlists().length + ") " + NEXT, function () {
+      actions.playlists();
+    });
     opt(t("Odśwież playlistę"), "", function () {
       repo.load(true);
       toast(t("Odświeżam playlistę…"));
@@ -6602,6 +7127,25 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         repo.load(true);
       });
     }
+    var Q = [["best", t("Najwyższa dostępna")], ["fhd", t("Do Full HD (bez 4K i RAW)")], ["hd", t("Do HD")], ["sd", t("Oszczędna (SD)")]];
+    function qName() {
+      return (Q.filter(function (x) {
+        return x[0] === s.liveQuality;
+      })[0] || Q[0])[1];
+    }
+    opt(t("Jakość kanałów na żywo"), qName(), function (n) {
+      var i = Q.map(function (x) {
+        return x[0];
+      }).indexOf(s.liveQuality);
+      s.liveQuality = Q[(i + 1) % Q.length][0];
+      repo.saveSettings();
+      n.querySelector(".val").textContent = qName();
+    });
+    opt(t("Łącz wersje kanału (4K, FHD, HD…)"), s.groupQuality ? t("Tak") : t("Nie"), function (n) {
+      s.groupQuality = !s.groupQuality;
+      repo.saveSettings();
+      n.querySelector(".val").textContent = s.groupQuality ? t("Tak") : t("Nie");
+    });
     opt(t("Ukryj treści dla dorosłych"), s.hideAdult ? t("Tak") : t("Nie"), function (n) {
       s.hideAdult = !s.hideAdult;
       repo.saveSettings();
@@ -6620,11 +7164,6 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     opt(t("Wyczyść historię oglądania"), "", function () {
       repo.clearHistory();
       toast(t("Historia wyczyszczona"));
-    });
-    opt(t("Zmień źródło (wyloguj)"), "", function () {
-      confirmDialog(t("Zmienić źródło?"), t("Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane."), t("Zmień")).then(function (ok) {
-        if (ok) actions.signOut();
-      });
     });
   }
   function appLangName(code) {
@@ -6690,13 +7229,27 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
     nav.focusFirst(o);
   }
-  function renderLogin(container, onDone) {
+  function renderLogin(container, onDone, opts) {
+    opts = opts || {};
+    var more = !!(opts.add || opts.edit);
     var d = window.MOJATV_DEFAULTS || {};
-    var saved = repo.source || {};
+    if (more) d = {};
+    var saved = opts.edit ? opts.edit.source : opts.add ? {} : repo.source || {};
+    function signIn(cfg, name) {
+      return repo.signIn(cfg, {
+        add: opts.add,
+        id: opts.edit && opts.edit.id,
+        name: name || (opts.edit ? opts.edit.name : "")
+      });
+    }
+    function typedName() {
+      var f = root2.querySelector('input[name="plname"]');
+      return f ? f.value.trim() : "";
+    }
     var hasDefaults = !!(d.server || d.m3uUrl);
     var tab = saved.type === "m3u" || !saved.type && d.m3uUrl && !d.server ? "m3u" : saved.type === "xtream" || hasDefaults ? "xtream" : "phone";
     container.innerHTML = "";
-    var root2 = el('<div class="login"><div class="login-box"><div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(t("Dodaj swoją playlistę IPTV")) + '</p></div><div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + '</div><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + '</div></div><div class="fields phone"><div class="pair"><div class="qr-box"><canvas width="420" height="420"></canvas></div><div class="pair-info"><div class="pair-step"><b>1</b><span>' + t("Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.") + '</span></div><div class="pair-step"><b>2</b><span>' + t("Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.") + '</span></div><div class="pair-step"><b>3</b><span>' + t("Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.") + '</span></div><div class="pair-pin">PIN <span class="pin"></span></div><div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div></div></div></div><div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '"><input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div><div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div><p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + '</p><div class="login-error"></div><div class="row-btns submit-row"><div class="btn primary f submit">' + esc(t("Zaloguj")) + "</div></div></div></div>");
+    var root2 = el('<div class="login"><div class="login-box"><div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(opts.edit ? t("Zmień dane playlisty") : opts.add ? t("Dodaj kolejną playlistę") : t("Dodaj swoją playlistę IPTV")) + '</p></div><div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + '</div><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + '</div></div><div class="fields phone"><div class="pair"><div class="qr-box"><canvas width="420" height="420"></canvas></div><div class="pair-info"><div class="pair-step"><b>1</b><span>' + t("Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.") + '</span></div><div class="pair-step"><b>2</b><span>' + t("Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.") + '</span></div><div class="pair-step"><b>3</b><span>' + t("Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.") + '</span></div><div class="pair-pin">PIN <span class="pin"></span></div><div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div></div></div></div><div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '"><input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div><div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div>' + (more ? '<div class="fields plname"><input class="f" name="plname" placeholder="' + esc(t("Nazwa playlisty, np. Dom albo Sport (opcjonalnie)")) + '"></div>' : "") + '<p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + '</p><div class="login-error"></div><div class="row-btns submit-row"><div class="btn primary f submit">' + esc(more ? t("Zapisz playlistę") : t("Zaloguj")) + "</div></div></div></div>");
     container.appendChild(root2);
     function field(n) {
       return root2.querySelector('input[name="' + n + '"]');
@@ -6705,6 +7258,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     field("username").value = saved.username || d.username || "";
     field("password").value = saved.password || d.password || "";
     field("m3uUrl").value = saved.m3uUrl || d.m3uUrl || "";
+    if (opts.edit) field("plname").value = opts.edit.name || "";
     var err = root2.querySelector(".login-error");
     var submit = root2.querySelector(".submit");
     var busy = false;
@@ -6728,10 +7282,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           pairStatus.textContent = t("Odebrano profil {name} z telefonu. Wczytywanie kanałów…", {
             name: profile.name ? "„" + profile.name + "”" : ""
           }).replace("  ", " ");
-          repo.signIn(profileToSource(profile)).then(function () {
+          signIn(profileToSource(profile), profile.name).then(function () {
             busy = false;
             me.report(true, "Gotowe! Telewizor jest zalogowany.");
-            onDone();
+            if (more) setTimeout(onDone, 1500);else onDone();
           }, function (e) {
             busy = false;
             var msg = e.message || t("Nie udało się zalogować.");
@@ -6760,6 +7314,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       root2.querySelector(".fields.phone").style.display = t2 === "phone" ? "" : "none";
       root2.querySelector(".fields.xtream").style.display = t2 === "xtream" ? "" : "none";
       root2.querySelector(".fields.m3u").style.display = t2 === "m3u" ? "" : "none";
+      if (more) root2.querySelector(".fields.plname").style.display = t2 === "phone" ? "none" : "";
       root2.querySelector(".submit-row").style.display = t2 === "phone" ? "none" : "";
       root2.querySelector(".manual-hint").style.display = t2 === "phone" ? "none" : "";
       root2.querySelector(".login-box").classList.toggle("wide", t2 === "phone");
@@ -6795,12 +7350,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       busy = true;
       err.textContent = "";
       submit.innerHTML = '<div class="spinner small"></div> ' + esc(t("Wczytywanie…"));
-      repo.signIn(cfg).then(function () {
+      signIn(cfg, typedName()).then(function () {
         busy = false;
         onDone();
       }, function (e) {
         busy = false;
-        submit.textContent = t("Zaloguj");
+        submit.textContent = more ? t("Zapisz playlistę") : t("Zaloguj");
         err.textContent = e.message || t("Nie udało się zalogować.");
       });
     }
@@ -6978,7 +7533,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var list = profiles();
       list.forEach(function (p2) {
         var name = profileName(p2);
-        var n = el('<div class="pf-tile f" data-group="profiles" data-id="' + esc(p2.id) + '"><div class="pf-avatar"' + (p2.avatar ? "" : ' style="background-color:' + esc(p2.color || "#e5484d") + '"') + ">" + avatarHtml(p2.avatar, esc(name.charAt(0).toUpperCase())) + (managing ? '<div class="pf-edit">✎</div>' : "") + '</div><div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p2.lang)) + "</div></div>");
+        var n = el('<div class="pf-tile f" data-group="profiles" data-id="' + esc(p2.id) + '"><div class="pf-avatar"' + (p2.avatar ? "" : ' style="background-color:' + esc(p2.color || "#e5484d") + '"') + ">" + avatarHtml(p2.avatar, esc(name.charAt(0).toUpperCase())) + (managing ? '<div class="pf-edit">✎</div>' : "") + '</div><div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p2.lang)) + "</div>" + (playlists().length > 1 ? '<div class="pf-lang pf-plist">' + esc(playlistName(activePlaylist(p2.id))) + "</div>" : "") + "</div>");
         n.onEnter = function () {
           if (managing) editProfile(p2, function (savedId) {
             render2(savedId || p2.id);
@@ -7008,7 +7563,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function editProfile(p2, done) {
     var isNew = !p2;
     var prof = p2 ? Object.assign({}, p2) : newProfile("", "pl");
-    var d = el('<div class="modal"><div class="modal-box pf-editor"><h2></h2><input class="f pf-input" data-group="pf-name"><div class="pf-label pf-label-av"></div><div class="pf-avatars"></div><div class="pf-label pf-label-lang"></div><div class="row-btns pf-langs"></div><div class="row-btns pf-buttons"></div></div></div>');
+    var d = el('<div class="modal"><div class="modal-box pf-editor"><h2></h2><input class="f pf-input" data-group="pf-name"><div class="pf-label pf-label-av"></div><div class="pf-avatars"></div><div class="pf-label pf-label-lang"></div><div class="row-btns pf-langs"></div>' + (playlists().length > 1 ? '<div class="pf-label">' + esc(t("Playlista")) + '</div><div class="row-btns pf-lists"></div>' : "") + '<div class="row-btns pf-buttons"></div></div></div>');
     d.querySelector("h2").textContent = isNew ? t("Nowy profil") : t("Edytuj profil");
     var input = d.querySelector("input");
     input.placeholder = t("Nazwa profilu");
@@ -7062,6 +7617,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       langs.appendChild(b);
     });
     var buttons = d.querySelector(".pf-buttons");
+    var lists = d.querySelector(".pf-lists");
+    var chosenList = isNew ? activePlaylist() : activePlaylist(p2.id);
+    if (lists) playlists().forEach(function (pl) {
+      var b = el('<div class="btn f pf-list-btn' + (pl.id === chosenList.id ? " sel" : "") + '">' + esc(playlistName(pl)) + "</div>");
+      b.onEnter = function () {
+        chosenList = pl;
+        lists.querySelectorAll(".btn").forEach(function (x) {
+          x.classList.toggle("sel", x === b);
+        });
+      };
+      lists.appendChild(b);
+    });
     function button(label, cls, fn) {
       var b = el('<div class="btn f ' + cls + '">' + esc(label) + "</div>");
       b.onEnter = fn;
@@ -7082,6 +7649,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     button(t("Zapisz"), "primary", function () {
       prof.name = input.value.trim();
       saveProfile(prof);
+      if (chosenList) setPlaylist(prof.id, chosenList.id);
       close(prof.id);
     });
     if (!isNew && profiles().length > 1) {
@@ -7110,7 +7678,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     langs.querySelectorAll(".btn").forEach(function (b) {
       b.onKey = function (k) {
         if (k === "down") {
-          nav.focus(buttons.querySelector(".btn"));
+          nav.focus(lists && lists.querySelector(".sel") || buttons.querySelector(".btn"));
           return true;
         }
         if (k === "up") {
@@ -7119,6 +7687,133 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
         return false;
       };
+    });
+    nav.focus(input);
+  }
+
+  // src/screens/playlists.js
+  function restart() {
+    Player.exit();
+    Radio.stop();
+    location.reload();
+  }
+  function modal(html) {
+    var d = el('<div class="modal"><div class="modal-box pl-box">' + html + "</div></div>");
+    document.getElementById("app").appendChild(d);
+    return d;
+  }
+  function openPlaylists(onSwitchProfile, onClose) {
+    var me = activeProfile();
+    var d = modal('<div class="pl-head"><div class="pl-av"' + (me.avatar ? "" : ' style="background-color:' + esc(me.color || "#e5484d") + '"') + ">" + avatarHtml(me.avatar, esc(profileName(me).charAt(0).toUpperCase())) + "</div><div><h2>" + esc(profileName(me)) + '</h2><div class="muted">' + esc(t("Wybierz playlistę dla tego profilu")) + '</div></div></div><div class="pl-list scroll"></div><div class="row-btns pl-btns"></div>');
+    var list = d.querySelector(".pl-list");
+    var btns = d.querySelector(".pl-btns");
+    function close() {
+      nav.pop();
+      d.parentNode.removeChild(d);
+    }
+    function render2(focusId) {
+      list.innerHTML = "";
+      var target = null;
+      playlists().forEach(function (p2) {
+        var on = p2.id === repo.playlistId;
+        var row = el('<div class="pl-row"><div class="pl-item f' + (on ? " on" : "") + '" data-id="' + esc(p2.id) + '"><span class="dot"></span><div class="pl-txt"><div class="pl-name">' + esc(playlistName(p2)) + '</div><div class="pl-info">' + esc(playlistInfo(p2)) + '</div></div></div><div class="pl-edit f">' + esc(t("Edytuj")) + "</div></div>");
+        row.querySelector(".pl-item").onEnter = function () {
+          if (on) {
+            close();
+            if (onClose) onClose();
+            return;
+          }
+          setPlaylist(me.id, p2.id);
+          restart();
+        };
+        row.querySelector(".pl-edit").onEnter = function () {
+          editPlaylist(p2, function () {
+            render2(p2.id);
+          });
+        };
+        list.appendChild(row);
+        if (p2.id === (focusId || repo.playlistId)) target = row.querySelector(".pl-item");
+      });
+      nav.focus(target || list.querySelector(".f") || btns.querySelector(".f"));
+    }
+    function button(label, cls, fn) {
+      var b = el('<div class="btn f ' + cls + '">' + esc(label) + "</div>");
+      b.onEnter = fn;
+      btns.appendChild(b);
+    }
+    button("+ " + t("Dodaj playlistę"), "pl-add", function () {
+      openLogin({
+        add: true
+      });
+    });
+    if (onSwitchProfile) button(t("Zmień profil"), "", function () {
+      close();
+      onSwitchProfile();
+    });
+    button(t("Zamknij"), "", function () {
+      close();
+      if (onClose) onClose();
+    });
+    nav.push(d, {
+      onBack: function onBack() {
+        close();
+        if (onClose) onClose();
+      }
+    });
+    render2();
+  }
+  function openLogin(opts) {
+    var o = el('<div class="detail plain login-over"></div>');
+    document.getElementById("app").appendChild(o);
+    nav.push(o, {
+      onBack: function onBack() {
+        nav.pop();
+        o.parentNode.removeChild(o);
+      }
+    });
+    renderLogin(o, restart, opts);
+  }
+  function editPlaylist(p2, done) {
+    var d = modal("<h2>" + esc(t("Edytuj playlistę")) + '</h2><div class="muted">' + esc(playlistInfo(p2)) + '</div><input class="f" placeholder="' + esc(t("Nazwa playlisty, np. Dom albo Sport (opcjonalnie)")) + '"><div class="row-btns"></div>');
+    var input = d.querySelector("input");
+    var btns = d.querySelector(".row-btns");
+    input.value = p2.name || "";
+    input.onSubmit = function () {
+      nav.focus(input);
+    };
+    function close() {
+      nav.pop();
+      d.parentNode.removeChild(d);
+      done();
+    }
+    function button(label, cls, fn) {
+      var b = el('<div class="btn f ' + cls + '">' + esc(label) + "</div>");
+      b.onEnter = fn;
+      btns.appendChild(b);
+    }
+    button(t("Zapisz"), "primary", function () {
+      p2.name = input.value.trim();
+      savePlaylist(p2);
+      close();
+    });
+    button(t("Zmień dane logowania"), "", function () {
+      openLogin({
+        edit: p2
+      });
+    });
+    button(t("Usuń"), "pl-del", function () {
+      confirmDialog(t("Usunąć playlistę {name}?", {
+        name: playlistName(p2)
+      }), t("Znikną też ulubione i historia zapisane dla tej playlisty we wszystkich profilach."), t("Usuń")).then(function (ok) {
+        if (!ok) return;
+        var current2 = p2.id === repo.playlistId;
+        deletePlaylist(p2.id);
+        if (current2) restart();else close();
+      });
+    });
+    button(t("Anuluj"), "", close);
+    nav.push(d, {
+      onBack: close
     });
     nav.focus(input);
   }
@@ -7156,12 +7851,20 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       window.tizen.application.getCurrentApplication().exit();
     } catch (e) {}
   }
+  function profileCard() {
+    var me = activeProfile(),
+      name = profileName(me);
+    return '<div class="pcard f" data-group="menu"><div class="pl-av"' + (me.avatar ? "" : ' style="background-color:' + esc(me.color || "#e5484d") + '"') + ">" + avatarHtml(me.avatar, esc(name.charAt(0).toUpperCase())) + '</div><div class="pc-txt"><div class="pc-name">' + esc(name) + '</div><div class="pc-list">' + esc(playlistName(activePlaylist())) + "</div></div></div>";
+  }
   function buildShell() {
     app.innerHTML = "";
-    shell = el('<div class="shell"><div class="side"><div class="brand">' + icon("live") + '<span>MojaTV</span></div><div class="menu"></div><div class="radio-bar"></div><div class="clock"></div></div><div class="main"></div></div>');
+    shell = el('<div class="shell"><div class="side"><div class="brand">' + icon("live") + "<span>MojaTV</span></div>" + profileCard() + '<div class="menu"></div><div class="radio-bar"></div><div class="clock"></div></div><div class="main"></div></div>');
     app.appendChild(shell);
     main = shell.querySelector(".main");
     var menu = shell.querySelector(".menu");
+    shell.querySelector(".pcard").onEnter = function () {
+      openPlaylists(switchProfile);
+    };
     MENU.forEach(function (m) {
       var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + esc(t(m[1])) + "</span></div>");
       n.onEnter = function () {
@@ -7216,8 +7919,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         break;
       case "settings":
         renderSettings(main, {
-          signOut,
-          switchProfile
+          switchProfile,
+          playlists: function playlists() {
+            openPlaylists(switchProfile, function () {
+              goTo("settings", true);
+            });
+          }
         });
         break;
     }
@@ -7242,11 +7949,6 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (ok) exitApp();
     });
   }
-  function signOut() {
-    Radio.stop();
-    repo.signOut();
-    showLogin();
-  }
   function showProfiles() {
     app.innerHTML = "";
     shell = null;
@@ -7263,7 +7965,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     renderProfiles(box, function (p2) {
       markChosen(true);
       var cur = activeProfile();
-      if (!cur || p2.id !== cur.id || (p2.lang || "pl") !== LANG) {
+      if (!cur || p2.id !== cur.id || (p2.lang || "pl") !== LANG || activePlaylistId(p2.id) !== repo.playlistId) {
         setActive(p2.id);
         location.reload();
         return;

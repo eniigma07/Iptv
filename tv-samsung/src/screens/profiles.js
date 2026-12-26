@@ -3,7 +3,7 @@ import { esc } from "../util.js";
 import { el, icon, confirmDialog } from "../dom.js";
 import { nav } from "../nav.js";
 import { t, profileName } from "../i18n.js";
-import { profiles, activeProfile, saveProfile, newProfile, deleteProfile, APP_LANGS } from "../profiles.js";
+import { profiles, activeProfile, saveProfile, newProfile, deleteProfile, APP_LANGS, playlists, activePlaylist, setPlaylist, playlistName } from "../profiles.js";
 import { AVATARS, avatarHtml } from "../avatars.js";
 
 function langLabel(code) {
@@ -35,7 +35,8 @@ export function renderProfiles(container, onChoose) {
         '<div class="pf-tile f" data-group="profiles" data-id="' + esc(p.id) + '">' +
           '<div class="pf-avatar"' + (p.avatar ? "" : ' style="background-color:' + esc(p.color || "#e5484d") + '"') + ">" + avatarHtml(p.avatar, esc(name.charAt(0).toUpperCase())) +
           (managing ? '<div class="pf-edit">✎</div>' : "") + "</div>" +
-          '<div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p.lang)) + "</div></div>"
+          '<div class="pf-name">' + esc(name) + '</div><div class="pf-lang">' + esc(langLabel(p.lang)) + "</div>" +
+          (playlists().length > 1 ? '<div class="pf-lang pf-plist">' + esc(playlistName(activePlaylist(p.id))) + "</div>" : "") + "</div>"
       );
       n.onEnter = function () {
         if (managing) editProfile(p, function (savedId) { render(savedId || p.id); });
@@ -75,6 +76,7 @@ function editProfile(p, done) {
       '<input class="f pf-input" data-group="pf-name">' +
       '<div class="pf-label pf-label-av"></div><div class="pf-avatars"></div>' +
       '<div class="pf-label pf-label-lang"></div><div class="row-btns pf-langs"></div>' +
+      (playlists().length > 1 ? '<div class="pf-label">' + esc(t("Playlista")) + '</div><div class="row-btns pf-lists"></div>' : "") +
       '<div class="row-btns pf-buttons"></div></div></div>'
   );
   d.querySelector("h2").textContent = isNew ? t("Nowy profil") : t("Edytuj profil");
@@ -122,6 +124,16 @@ function editProfile(p, done) {
     langs.appendChild(b);
   });
   var buttons = d.querySelector(".pf-buttons");
+  var lists = d.querySelector(".pf-lists");
+  var chosenList = isNew ? activePlaylist() : activePlaylist(p.id);
+  if (lists) playlists().forEach(function (pl) {
+    var b = el('<div class="btn f pf-list-btn' + (pl.id === chosenList.id ? " sel" : "") + '">' + esc(playlistName(pl)) + "</div>");
+    b.onEnter = function () {
+      chosenList = pl;
+      lists.querySelectorAll(".btn").forEach(function (x) { x.classList.toggle("sel", x === b); });
+    };
+    lists.appendChild(b);
+  });
   function button(label, cls, fn) {
     var b = el('<div class="btn f ' + cls + '">' + esc(label) + "</div>");
     b.onEnter = fn;
@@ -139,6 +151,7 @@ function editProfile(p, done) {
   button(t("Zapisz"), "primary", function () {
     prof.name = input.value.trim();
     saveProfile(prof);
+    if (chosenList) setPlaylist(prof.id, chosenList.id);
     close(prof.id);
   });
   if (!isNew && profiles().length > 1) {
@@ -162,7 +175,7 @@ function editProfile(p, done) {
   };
   langs.querySelectorAll(".btn").forEach(function (b) {
     b.onKey = function (k) {
-      if (k === "down") { nav.focus(buttons.querySelector(".btn")); return true; }
+      if (k === "down") { nav.focus((lists && lists.querySelector(".sel")) || buttons.querySelector(".btn")); return true; }
       if (k === "up") { nav.focus(selectedAvatar()); return true; }
       return false;
     };

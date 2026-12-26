@@ -5,13 +5,13 @@ import { nav } from "../nav.js";
 import { repo } from "../repo.js";
 import { Player, Radio } from "../player.js";
 import { RadioBrowser, credentialsFromUrl } from "../api.js";
-import { liveItem, radioItem, catalogGate } from "../items.js";
+import { liveItem, liveItems, freshLive, qualityTags, radioItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
 import { openLanguages, filterLabel } from "./langs.js";
 import { startPairing, drawQr, profileToSource } from "../pairing.js";
 import { openMovie, openSeries } from "./vod.js";
 import { t, LANG, NEXT, profileName } from "../i18n.js";
-import { activeProfile as activeProfileObj, APP_LANGS } from "../profiles.js";
+import { activeProfile as activeProfileObj, APP_LANGS, activePlaylist, playlists, playlistName } from "../profiles.js";
 
 // ---------------- Start ----------------
 
@@ -51,10 +51,10 @@ export function renderHome(main, goTo) {
   var cont = Object.keys(repo.progress).map(function (k) { return repo.progressOf(k); })
     .filter(function (p) { return !p.finished && p.pos > 30000; })
     .sort(function (a, b) { return b.at - a.at; }).slice(0, 20);
-  var favLive = repo.favorites.filter(function (f) { return f.kind === "live"; });
+  var favLive = repo.favorites.filter(function (f) { return f.kind === "live"; }).map(freshLive);
   var favVod = repo.favorites.filter(function (f) { return f.kind === "movie" || f.kind === "series"; });
   var favRadio = repo.favorites.filter(function (f) { return f.kind === "radio"; });
-  var recent = repo.recent;
+  var recent = repo.recent.map(function (r) { return r.kind === "live" ? freshLive(r) : r; });
 
   var sections = [
     rowSection(t("Kontynuuj oglądanie"), cont, function (p) {
@@ -254,11 +254,11 @@ export function renderSearch(main) {
     results.innerHTML = "";
     if (input.value.trim().length < 2) { results.innerHTML = '<div class="empty">' + esc(t("Wpisz co najmniej 2 znaki (OK otwiera klawiaturę).")) + "</div>"; return; }
     if (!r.live.length && !r.movies.length && !r.series.length) { results.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>"; return; }
-    var liveItems = r.live.map(liveItem);
+    var channels = liveItems(r.live);
     [
-      rowSection(t("Kanały") + " (" + r.live.length + ")", liveItems, function (it, i) {
-        var n = wideCard(it.title, null, it.image, true);
-        n.onEnter = function () { Player.play(liveItems, i, -1); };
+      rowSection(t("Kanały") + " (" + channels.length + ")", channels, function (it, i) {
+        var n = wideCard(it.title, (it.quals || []).join(" · "), it.image, true);
+        n.onEnter = function () { Player.play(channels, i, -1); };
         return n;
       }),
       rowSection(t("Filmy") + " (" + r.movies.length + ")", r.movies, function (m) {
@@ -315,6 +315,7 @@ export function renderSettings(main, actions) {
 
   var me = activeProfileObj();
   opt(t("Profil"), profileName(me) + " · " + appLangName(me.lang) + " " + NEXT, function () { actions.switchProfile(); });
+  opt(t("Playlisty"), playlistName(activePlaylist()) + " (" + playlists().length + ") " + NEXT, function () { actions.playlists(); });
   opt(t("Odśwież playlistę"), "", function () { repo.load(true); toast(t("Odświeżam playlistę…")); });
   if (src.type === "xtream") {
     opt(t("Format kanałów na żywo"), s.liveFormat === "ts" ? "MPEG-TS" : "HLS", function (n) {
@@ -324,6 +325,19 @@ export function renderSettings(main, actions) {
       repo.load(true);
     });
   }
+  var Q = [["best", t("Najwyższa dostępna")], ["fhd", t("Do Full HD (bez 4K i RAW)")], ["hd", t("Do HD")], ["sd", t("Oszczędna (SD)")]];
+  function qName() { return (Q.filter(function (x) { return x[0] === s.liveQuality; })[0] || Q[0])[1]; }
+  opt(t("Jakość kanałów na żywo"), qName(), function (n) {
+    var i = Q.map(function (x) { return x[0]; }).indexOf(s.liveQuality);
+    s.liveQuality = Q[(i + 1) % Q.length][0];
+    repo.saveSettings();
+    n.querySelector(".val").textContent = qName();
+  });
+  opt(t("Łącz wersje kanału (4K, FHD, HD…)"), s.groupQuality ? t("Tak") : t("Nie"), function (n) {
+    s.groupQuality = !s.groupQuality;
+    repo.saveSettings();
+    n.querySelector(".val").textContent = s.groupQuality ? t("Tak") : t("Nie");
+  });
   opt(t("Ukryj treści dla dorosłych"), s.hideAdult ? t("Tak") : t("Nie"), function (n) {
     s.hideAdult = !s.hideAdult;
     repo.saveSettings();
@@ -338,11 +352,6 @@ export function renderSettings(main, actions) {
   });
   opt(t("Kategorie w zakładce Show"), NEXT, function () { openShowSettings(); });
   opt(t("Wyczyść historię oglądania"), "", function () { repo.clearHistory(); toast(t("Historia wyczyszczona")); });
-  opt(t("Zmień źródło (wyloguj)"), "", function () {
-    confirmDialog(t("Zmienić źródło?"), t("Wylogujesz się z obecnej playlisty. Ulubione i historia zostaną zachowane."), t("Zmień")).then(function (ok) {
-      if (ok) actions.signOut();
-    });
-  });
 }
 
 function appLangName(code) {
@@ -406,16 +415,24 @@ export function openShowSettings(onDone) {
 
 // ---------------- Logowanie ----------------
 
-export function renderLogin(container, onDone) {
+/** opts: { add: true } — kolejna playlista; { edit: playlista } — zmiana danych. */
+export function renderLogin(container, onDone, opts) {
+  opts = opts || {};
+  var more = !!(opts.add || opts.edit);
   var d = window.MOJATV_DEFAULTS || {};
-  var saved = repo.source || {};
+  if (more) d = {};
+  var saved = opts.edit ? opts.edit.source : opts.add ? {} : repo.source || {};
+  function signIn(cfg, name) {
+    return repo.signIn(cfg, { add: opts.add, id: opts.edit && opts.edit.id, name: name || (opts.edit ? opts.edit.name : "") });
+  }
+  function typedName() { var f = root.querySelector('input[name="plname"]'); return f ? f.value.trim() : ""; }
   var hasDefaults = !!(d.server || d.m3uUrl);
   var tab = saved.type === "m3u" || (!saved.type && d.m3uUrl && !d.server) ? "m3u"
     : saved.type === "xtream" || hasDefaults ? "xtream" : "phone";
   container.innerHTML = "";
   var root = el(
     '<div class="login"><div class="login-box">' +
-      '<div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(t("Dodaj swoją playlistę IPTV")) + "</p></div>" +
+      '<div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(opts.edit ? t("Zmień dane playlisty") : opts.add ? t("Dodaj kolejną playlistę") : t("Dodaj swoją playlistę IPTV")) + "</p></div>" +
       '<div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + "</div>" +
         '<div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + "</div></div>" +
       '<div class="fields phone"><div class="pair">' +
@@ -431,9 +448,10 @@ export function renderLogin(container, onDone) {
       '<div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '">' +
         '<input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div>' +
       '<div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div>' +
+      (more ? '<div class="fields plname"><input class="f" name="plname" placeholder="' + esc(t("Nazwa playlisty, np. Dom albo Sport (opcjonalnie)")) + '"></div>' : "") +
       '<p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + "</p>" +
       '<div class="login-error"></div>' +
-      '<div class="row-btns submit-row"><div class="btn primary f submit">' + esc(t("Zaloguj")) + "</div></div>" +
+      '<div class="row-btns submit-row"><div class="btn primary f submit">' + esc(more ? t("Zapisz playlistę") : t("Zaloguj")) + "</div></div>" +
     "</div></div>"
   );
   container.appendChild(root);
@@ -442,6 +460,7 @@ export function renderLogin(container, onDone) {
   field("username").value = saved.username || d.username || "";
   field("password").value = saved.password || d.password || "";
   field("m3uUrl").value = saved.m3uUrl || d.m3uUrl || "";
+  if (opts.edit) field("plname").value = opts.edit.name || "";
   var err = root.querySelector(".login-error");
   var submit = root.querySelector(".submit");
   var busy = false;
@@ -467,10 +486,11 @@ export function renderLogin(container, onDone) {
         err.textContent = "";
         pairSpinner.style.display = "";
         pairStatus.textContent = t("Odebrano profil {name} z telefonu. Wczytywanie kanałów…", { name: profile.name ? "„" + profile.name + "”" : "" }).replace("  ", " ");
-        repo.signIn(profileToSource(profile)).then(function () {
+        signIn(profileToSource(profile), profile.name).then(function () {
           busy = false;
           me.report(true, "Gotowe! Telewizor jest zalogowany.");
-          onDone();
+          if (more) setTimeout(onDone, 1500); // telefon musi zdążyć dostać potwierdzenie przed ponownym uruchomieniem
+          else onDone();
         }, function (e) {
           busy = false;
           var msg = e.message || t("Nie udało się zalogować.");
@@ -499,6 +519,7 @@ export function renderLogin(container, onDone) {
     root.querySelector(".fields.phone").style.display = t === "phone" ? "" : "none";
     root.querySelector(".fields.xtream").style.display = t === "xtream" ? "" : "none";
     root.querySelector(".fields.m3u").style.display = t === "m3u" ? "" : "none";
+    if (more) root.querySelector(".fields.plname").style.display = t === "phone" ? "none" : "";
     root.querySelector(".submit-row").style.display = t === "phone" ? "none" : "";
     root.querySelector(".manual-hint").style.display = t === "phone" ? "none" : "";
     root.querySelector(".login-box").classList.toggle("wide", t === "phone");
@@ -522,12 +543,12 @@ export function renderLogin(container, onDone) {
     busy = true;
     err.textContent = "";
     submit.innerHTML = '<div class="spinner small"></div> ' + esc(t("Wczytywanie…"));
-    repo.signIn(cfg).then(function () {
+    signIn(cfg, typedName()).then(function () {
       busy = false;
       onDone();
     }, function (e) {
       busy = false;
-      submit.textContent = t("Zaloguj");
+      submit.textContent = more ? t("Zapisz playlistę") : t("Zaloguj");
       err.textContent = e.message || t("Nie udało się zalogować.");
     });
   }

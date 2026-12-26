@@ -8,8 +8,10 @@ import { renderLive } from "./screens/live.js";
 import { renderMovies, renderSeries, renderShow } from "./screens/vod.js";
 import { renderHome, renderRadio, renderSearch, renderSettings, renderLogin, openShowSettings } from "./screens/other.js";
 import { renderProfiles } from "./screens/profiles.js";
-import { t, LANG, applyDocumentLang } from "./i18n.js";
-import { activeProfile, setActive, chosenThisSession, markChosen } from "./profiles.js";
+import { t, LANG, applyDocumentLang, profileName } from "./i18n.js";
+import { openPlaylists } from "./screens/playlists.js";
+import { avatarHtml } from "./avatars.js";
+import { activeProfile, setActive, chosenThisSession, markChosen, activePlaylist, activePlaylistId, playlistName } from "./profiles.js";
 
 var MENU = [
   ["home", "Start", "home"],
@@ -50,13 +52,21 @@ function exitApp() {
 
 // ---------------- Główny układ ----------------
 
+/** Profil i jego playlista — OK otwiera wybór playlisty. */
+function profileCard() {
+  var me = activeProfile(), name = profileName(me);
+  return '<div class="pcard f" data-group="menu"><div class="pl-av"' + (me.avatar ? "" : ' style="background-color:' + esc(me.color || "#e5484d") + '"') + ">" +
+    avatarHtml(me.avatar, esc(name.charAt(0).toUpperCase())) + '</div><div class="pc-txt"><div class="pc-name">' + esc(name) + '</div><div class="pc-list">' + esc(playlistName(activePlaylist())) + "</div></div></div>";
+}
+
 function buildShell() {
   app.innerHTML = "";
-  shell = el('<div class="shell"><div class="side"><div class="brand">' + icon("live") + "<span>MojaTV</span></div>" +
+  shell = el('<div class="shell"><div class="side"><div class="brand">' + icon("live") + "<span>MojaTV</span></div>" + profileCard() +
     '<div class="menu"></div><div class="radio-bar"></div><div class="clock"></div></div><div class="main"></div></div>');
   app.appendChild(shell);
   main = shell.querySelector(".main");
   var menu = shell.querySelector(".menu");
+  shell.querySelector(".pcard").onEnter = function () { openPlaylists(switchProfile); };
   MENU.forEach(function (m) {
     var n = el('<div class="mi f" data-group="menu" data-id="' + m[0] + '">' + icon(m[2]) + "<span>" + esc(t(m[1])) + "</span></div>");
     n.onEnter = function () { goTo(m[0], true); };
@@ -88,7 +98,7 @@ function render(id) {
     case "show": renderShow(main, function () { openShowSettings(function () { goTo("show", true); }); }); break;
     case "radio": renderRadio(main); break;
     case "search": renderSearch(main); break;
-    case "settings": renderSettings(main, { signOut: signOut, switchProfile: switchProfile }); break;
+    case "settings": renderSettings(main, { switchProfile: switchProfile, playlists: function () { openPlaylists(switchProfile, function () { goTo("settings", true); }); } }); break;
   }
 }
 
@@ -114,12 +124,6 @@ function onRootBack() {
   confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) { if (ok) exitApp(); });
 }
 
-function signOut() {
-  Radio.stop();
-  repo.signOut();
-  showLogin();
-}
-
 // ---------------- Profile ----------------
 
 function showProfiles() {
@@ -132,8 +136,8 @@ function showProfiles() {
   renderProfiles(box, function (p) {
     markChosen(true);
     var cur = activeProfile();
-    if (!cur || p.id !== cur.id || (p.lang || "pl") !== LANG) {
-      // inny profil albo inny język — aplikacja uruchamia się od nowa z danymi tego profilu
+    if (!cur || p.id !== cur.id || (p.lang || "pl") !== LANG || activePlaylistId(p.id) !== repo.playlistId) {
+      // inny profil, język albo playlista — aplikacja uruchamia się od nowa z danymi tego profilu
       setActive(p.id);
       location.reload();
       return;

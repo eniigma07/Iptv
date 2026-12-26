@@ -62,15 +62,22 @@ if (process.env.MOCK_LANGS) {
     movies.push({ name: n, stream_id: 6000 + i, stream_icon: "", rating: "7", category_id: c, container_extension: "webm", added: String(1600000000 + i) }));
 }
 
+// MOCK_QUALITY=1: ten sam kanał w kilku jakościach, w osobnych kategoriach
+if (process.env.MOCK_QUALITY) {
+  liveCats.unshift({ category_id: "30", category_name: "PL | 4K" }, { category_id: "31", category_name: "PL | HD" });
+  [["PL - TVP 1 4K", "30"], ["PL - TVP 1 RAW", "30"], ["PL - TVP 1 FHD", "31"], ["PL - TVP 1 HD", "31"], ["PL - TVP 1 SD", "31"], ["PL - Kino ᴴᴰ", "31"], ["PL - Kino ᶠᴴᴰ", "31"], ["PL - Bez wersji", "31"]].forEach(([n, c], i) =>
+    live.unshift({ num: 300 + i, name: n, stream_id: 4000 + i, stream_icon: "", epg_channel_id: "q" + i, category_id: c }));
+}
+
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 
 function api(q, res) {
   const json = (o) => { res.writeHead(200, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }); res.end(JSON.stringify(o)); };
-  if (q.get("username") !== USER || q.get("password") !== PASS) return json({ user_info: { auth: 0 } });
+  if (![USER, "drugi"].includes(q.get("username")) || q.get("password") !== PASS) return json({ user_info: { auth: 0 } });
   const a = q.get("action");
   if (!a) return json({ user_info: { auth: 1, status: "Active", exp_date: "1830000000", max_connections: "2", active_cons: "0", is_trial: "0" }, server_info: {} });
   if (a === "get_live_categories") return json(liveCats);
-  if (a === "get_live_streams") return json(live);
+  if (a === "get_live_streams") return json(q.get("username") === "drugi" ? [{ num: 1, name: "Kanał z drugiej playlisty", stream_id: 1000, stream_icon: "", category_id: "1" }] : live);
   if (a === "get_vod_categories") return json(vodCats);
   if (a === "get_vod_streams") return json(movies);
   if (a === "get_series_categories") return json(serCats);

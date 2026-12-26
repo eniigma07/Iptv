@@ -150,7 +150,7 @@ let step = 0;
 
   // --- Start z historią ---
   await key("Escape");
-  await key("ArrowUp", 8, 80);
+  await key("ArrowUp", 7, 80);
   await key("Enter", 1, 800);
   await shot("start-z-historia", 900);
 

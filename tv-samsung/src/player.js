@@ -3,8 +3,10 @@ import { esc, formatTime, formatClock } from "./util.js";
 import { nav } from "./nav.js";
 import { el, lazyList, img, toast, icon } from "./dom.js";
 import { repo } from "./repo.js";
+import { qualityTags } from "./items.js";
 import { t } from "./i18n.js";
 import { watchRds } from "./rds.js";
+import { variantNames } from "./quality.js";
 
 // ---------------- Silniki ----------------
 
@@ -81,6 +83,14 @@ function avplayEngine() {
         return c ? Number(c.index) : null;
       } catch (e) { return null; }
     },
+    /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
+    videoHeight: function () {
+      try {
+        var v = av.getCurrentStreamInfo().filter(function (x) { return x.type === "VIDEO"; })[0];
+        var e = v ? JSON.parse(v.extra_info) : {};
+        return Number(e.Height || e.height) || 0;
+      } catch (e) { return 0; }
+    },
     selectTrack: function (type, i) { try { av.setSelectTrack(type, i); return true; } catch (e) { return false; } },
     setAspect: function (a) {
       try { av.setDisplayMethod(a === "full" ? "PLAYER_DISPLAY_MODE_FULL_SCREEN" : "PLAYER_DISPLAY_MODE_LETTER_BOX"); } catch (e) { /* */ }
@@ -129,6 +139,7 @@ function htmlEngine() {
     seek: function (ms) { v.currentTime = Math.max(0, ms / 1000); },
     tracks: function () { return []; },
     currentTrack: function () { return null; },
+    videoHeight: function () { return v.videoHeight || 0; },
     selectTrack: function () { return false; },
     setAspect: function (a) { v.style.objectFit = a === "full" ? "fill" : "contain"; },
     suspend: function () { v.pause(); },
@@ -165,6 +176,10 @@ var seekTimer = null;
 var seekCount = 0;
 var subsOn = false;
 var subTimer = null;
+var tried = []; // wersje kanału, które już zawiodły
+var height = 0; // prawdziwa wysokość obrazu
+var stalls = 0;
+var started = 0;
 
 function build() {
   if (root) return;
@@ -172,7 +187,7 @@ function build() {
     '<div id="player" class="hidden">' +
       '<div class="p-subs"></div>' +
       '<div class="p-top"><div class="p-logo"></div><div class="p-info">' +
-        '<div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div>' +
+        '<div class="p-title"><span class="p-name"></span><span class="p-q"></span></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div>' +
       '</div><div class="p-clock"></div></div>' +
       '<div class="p-spinner"></div>' +
       '<div class="p-num"></div>' +
@@ -333,6 +348,9 @@ function openAt(i, startMs) {
   index = Math.max(0, Math.min(queue.length - 1, i));
   item = queue[index];
   liveRetries = 0;
+  tried = [];
+  height = 0;
+  if (isLive()) useVariant(repo.variantFor(item));
   clearTimeout(retryTimer);
   repo.addRecent(item);
   var start = 0;
@@ -350,11 +368,35 @@ function openAt(i, startMs) {
   loadPrograms();
 }
 
+/** Podstawia wybraną wersję jakości; reszta (tytuł, miejsce w kolejce) zostaje. */
+function useVariant(ch) {
+  height = 0;
+  stalls = 0;
+  if (!ch) return;
+  item = Object.assign({}, item, { key: "live:" + ch.id, url: ch.url, epgId: ch.epgId || item.epgId, q: ch.q });
+}
+
+/** Zmiana jakości w trakcie oglądania. */
+function switchVariant(ch) {
+  liveRetries = 0;
+  clearTimeout(retryTimer);
+  useVariant(ch);
+  repo.addRecent(stripItem(item));
+  renderInfo();
+  showOsd();
+  startEngine(0);
+}
+
 function startEngine(startMs) {
   var current = item;
+  started = Date.now();
   getEngine().open(current.url, startMs, true, {
     onReady: function () { if (item === current) { liveRetries = 0; getEngine().setAspect(aspect); if (mode !== "ctrl") renderButtons(); updateOsd(); } },
-    onBuffering: function (b) { if (item === current) root.classList.toggle("buffering", b); },
+    onBuffering: function (b) {
+      if (item !== current) return;
+      root.classList.toggle("buffering", b);
+      if (b && isLive() && Date.now() - started > 15000 && ++stalls === 4 && repo.variants(item).length > 1) toast(t("Kanał się zacina? Naciśnij OK i wybierz niższą jakość."));
+    },
     onSubtitle: function (text, ms) { if (item === current && subsOn) showSubtitle(text, ms); },
     onEnd: function () {
       if (item !== current) return;
@@ -372,10 +414,21 @@ function startEngine(startMs) {
 }
 
 function onFail(code) {
-  if (isLive() && liveRetries < 3) {
+  var others = isLive() && repo.settings.groupQuality ? repo.variants(item) : [];
+  if (isLive() && liveRetries < (others.length > 1 ? 1 : 3)) {
     liveRetries++;
     root.classList.add("buffering");
     retryTimer = setTimeout(function () { startEngine(0); }, 1500 * liveRetries);
+    return;
+  }
+  // ta wersja nie działa — spróbuj następnej w kolejności (najpierw gorsze, potem lepsze)
+  var id = item.key.slice(5);
+  tried.push(id);
+  var pos = others.map(function (c) { return c.id; }).indexOf(id);
+  var next = others.slice(pos + 1).concat(others.slice(0, Math.max(0, pos))).filter(function (c) { return tried.indexOf(c.id) < 0; })[0];
+  if (next && tried.length < 5) {
+    toast(t("Ta wersja nie działa. Włączam: {q}", { q: next.q || t("Standard") }));
+    switchVariant(next);
     return;
   }
   showError(describe(code));
@@ -532,6 +585,7 @@ function renderButtons() {
     }
     add("restart", "restart", t("Od początku"), function () { seekTarget = 0; commitSeek(); updateOsd(); });
   }
+  if (live && repo.variants(item).length > 1) add("quality", "quality", t("Jakość"), openQuality);
   var tr = getEngine().tracks();
   if (tr.filter(function (x) { return x.type === "AUDIO"; }).length > 1) add("audio", "audio", t("Dźwięk"), function () { openTracks("AUDIO"); });
   if (tr.some(function (x) { return x.type === "TEXT"; })) add("subs", "subs", t("Napisy"), function () { openTracks("TEXT"); });
@@ -595,6 +649,43 @@ function openTracks(type) {
   showOsd(true);
 }
 
+/** Menu jakości: wszystkie wersje kanału z playlisty; „Automatycznie” = według Ustawień. */
+function openQuality() {
+  var list = repo.variants(item);
+  var names = variantNames(list, t("Standard"));
+  var manual = repo.quality[list[0].gk];
+  var curId = item.key.slice(5);
+  leaveMode();
+  mode = "menu";
+  var box = q(".p-menu");
+  box.className = "p-menu";
+  box.innerHTML = "<h3>" + esc(t("Jakość")) + '</h3><div class="p-opts scroll"></div>';
+  var opts = box.querySelector(".p-opts");
+  var chosen = null;
+  function row(label, note, on, fn) {
+    var n = el('<div class="p-opt f' + (on ? " sel" : "") + '"><span class="dot"></span><span>' + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</div>");
+    n.onEnter = function () { fn(); };
+    if (on) chosen = n;
+    opts.appendChild(n);
+  }
+  function choose(ch, remember) {
+    repo.rememberVariant(list[0].gk, remember ? ch.id : null);
+    leaveMode();
+    tried = [];
+    if (ch.id !== curId) switchVariant(ch); else showOsd();
+  }
+  row(t("Automatycznie"), "", !manual, function () {
+    repo.rememberVariant(list[0].gk, null);
+    choose(repo.variantFor(queue[index]) || list[0], false);
+  });
+  list.forEach(function (c, i) {
+    row(names[i], c.id === curId ? t("teraz") : "", manual === c.id, function () { choose(c, true); });
+  });
+  nav.push(box, { onBack: function () { leaveMode(); openControls("quality"); } });
+  nav.focus(chosen || box.querySelector(".f"));
+  showOsd(true);
+}
+
 function showSubtitle(text, ms) {
   var s = String(text || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
   var box = q(".p-subs");
@@ -620,8 +711,9 @@ function openList() {
   var list = q(".p-list-items");
   var ll = lazyList(list, queue, function (it, i) {
     var name = isLive() ? it.title : it.subtitle || it.title;
+    var tags = isLive() ? qualityTags(it) : "";
     var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") +
-      '<span class="name">' + esc(name) + "</span></div>");
+      '<span class="name">' + esc(name) + "</span>" + tags + "</div>");
     if (i === index) n.classList.add("current");
     n.onEnter = function () { closeList(); openAt(i, -1); };
     return n;
@@ -652,7 +744,7 @@ function hideOsd() {
 }
 
 function renderInfo() {
-  q(".p-title").textContent = (isLive() ? index + 1 + ". " : "") + item.title;
+  q(".p-name").textContent = (isLive() ? index + 1 + ". " : "") + item.title;
   q(".p-sub").textContent = !isLive() && item.subtitle ? item.subtitle : "";
   q(".p-logo").innerHTML = isLive() ? img(item.image, item.title, "logo-m") : "";
   q(".p-now").textContent = "";
@@ -702,6 +794,10 @@ function updateOsd() {
   q(".p-cur").textContent = left;
   q(".p-dur").textContent = right;
   root.classList.toggle("nobar", !bar);
+  if (!height) height = getEngine().videoHeight();
+  var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
+  q(".p-q").textContent = tag;
+  q(".p-q").classList.toggle("on", !!tag);
 }
 
 function saveProgress() {

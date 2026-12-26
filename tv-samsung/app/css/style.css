@@ -32,11 +32,20 @@ body.playing #app > .shell, body.playing #app > .detail, body.playing #app > .mo
   width: 300px; height: 1080px; background: #12161d; border-right: 1px solid #1f242d;
   display: flex; flex-direction: column; padding: 40px 0 30px; position: relative;
 }
-.brand { display: flex; align-items: center; padding: 0 36px 36px; font-size: 34px; font-weight: 700; }
+.brand { display: flex; align-items: center; padding: 0 36px 18px; font-size: 34px; font-weight: 700; }
 .brand .ic { color: #e5484d; width: 46px; height: 46px; margin-right: 14px; }
+.pcard { display: flex; align-items: center; height: 84px; margin: 0 20px 14px; padding: 0 14px; border-radius: 16px; background: #1a1f27; border: 3px solid transparent; }
+.pl-av { width: 54px; height: 54px; flex-shrink: 0; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #fff; }
+.pl-av svg { display: block; width: 100%; height: 100%; }
+.pc-txt { margin-left: 14px; min-width: 0; flex: 1; }
+.pc-name, .pc-list { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-name { font-size: 24px; }
+.pc-list { font-size: 18px; color: #9ba3af; margin-top: 2px; }
+.pcard.focused { background: #e5484d; }
+.pcard.focused .pc-list { color: #ffd7d8; }
 .menu { flex: 1; }
 .mi {
-  display: flex; align-items: center; height: 76px; margin: 6px 20px; padding: 0 22px;
+  display: flex; align-items: center; height: 68px; margin: 5px 20px; padding: 0 22px;
   border-radius: 14px; color: #b5bcc7; font-size: 28px; border: 3px solid transparent;
 }
 .mi .ic { width: 36px; height: 36px; margin-right: 20px; }
@@ -362,6 +371,38 @@ input.f:focus { border-color: #fff; background: #272d37; }
 .p-list-row.current .name { color: #e5484d; }
 .p-list-row.focused { background: #1f242d; border-color: #e5484d; }
 
+.p-q { display: none; margin-left: 20px; padding: 4px 14px; border-radius: 8px; background: rgba(255,255,255,.18); font-size: 24px; font-weight: 600; vertical-align: middle; }
+.p-q.on { display: inline-block; }
+.p-opts { max-height: 480px; }
+.p-opt small { margin-left: auto; font-size: 20px; color: #9ba3af; }
+.p-opt.focused small { color: #fff; }
+
+/* ---------- Znaczniki jakości ---------- */
+.qtags { flex-shrink: 0; margin-left: 12px; }
+.qtags i { display: inline-block; margin-left: 6px; padding: 3px 9px; border-radius: 6px; background: #2a303a; color: #c5cbd4; font-style: normal; font-size: 17px; font-weight: 700; }
+.qtags i.top { background: #4a3a17; color: #f5c65a; }
+
+/* ---------- Playlisty ---------- */
+.modal-box.pl-box { width: 1120px; }
+.pl-head { display: flex; align-items: center; margin-bottom: 26px; }
+.pl-head .pl-av { width: 88px; height: 88px; border-radius: 20px; margin-right: 26px; font-size: 44px; }
+.pl-head h2 { margin-bottom: 4px; }
+.pl-list { max-height: 520px; }
+.pl-row { display: flex; margin: 8px 0; }
+.pl-item { flex: 1; min-width: 0; display: flex; align-items: center; height: 96px; padding: 0 26px; border-radius: 14px; background: #1f242d; border: 3px solid transparent; }
+.pl-item .dot { width: 22px; height: 22px; flex-shrink: 0; margin-right: 24px; border-radius: 11px; border: 3px solid #6b7380; }
+.pl-item.on .dot { background: #30a46c; border-color: #30a46c; }
+.pl-txt { min-width: 0; }
+.pl-name { font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-info { font-size: 20px; color: #9ba3af; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-edit { width: 170px; margin-left: 12px; height: 96px; line-height: 90px; text-align: center; border-radius: 14px; background: #1f242d; border: 3px solid transparent; font-size: 24px; }
+.pl-item.focused, .pl-edit.focused { background: #e5484d; }
+.pl-item.focused .pl-info { color: #ffd7d8; }
+.pl-item.focused .dot { border-color: #fff; }
+.pl-btns { margin-top: 22px; }
+.login-over { z-index: 60; }
+.pf-plist { color: #e5484d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- Profile ---------- */
 .profiles-wrap { width: 1920px; height: 1080px; }
 .profiles { position: relative; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -399,6 +440,11 @@ input.f:focus { border-color: #fff; background: #272d37; }
 .rtl .brand .ic, .rtl .pf-brand .ic { margin-right: 0; margin-left: 14px; }
 .rtl .pf-brand { left: auto; right: 70px; }
 .rtl .pf-edit { right: auto; left: -10px; }
+.rtl .pc-txt { margin-left: 0; margin-right: 14px; }
+.rtl .qtags { margin-left: 0; margin-right: 12px; }
+.rtl .pl-head .pl-av { margin-right: 0; margin-left: 26px; }
+.rtl .pl-item .dot { margin-right: 0; margin-left: 24px; }
+.rtl .pl-edit { margin-left: 0; margin-right: 12px; }
 .rtl .mi .ic { margin-right: 0; margin-left: 20px; }
 .rtl .radio-bar .logo-s { margin-right: 0; margin-left: 14px; }
 .rtl .cats { border-right: 0; border-left: 1px solid #1f242d; }

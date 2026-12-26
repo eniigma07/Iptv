@@ -4,7 +4,7 @@ import { el, img, lazyList, toast, icon } from "../dom.js";
 import { nav } from "../nav.js";
 import { repo } from "../repo.js";
 import { Player } from "../player.js";
-import { liveItem, catalogGate } from "../items.js";
+import { liveItems, freshLive, qualityTags, catalogGate } from "../items.js";
 import { langBar } from "./langs.js";
 import { searchField, filterByName } from "./filter.js";
 import { t } from "../i18n.js";
@@ -49,18 +49,27 @@ export function renderLive(main) {
   var panel = root.querySelector(".epg-panel");
 
   var counts = {};
-  c.live.forEach(function (ch) { counts[ch.categoryId] = (counts[ch.categoryId] || 0) + 1; });
+  var grouped = repo.settings.groupQuality, once = {}, total = 0, all = {};
+  c.live.forEach(function (ch) {
+    var k = ch.categoryId + "\n" + ch.gk;
+    if (!grouped || !all[ch.gk]) { all[ch.gk] = 1; total++; }
+    if (grouped && once[k]) return;
+    once[k] = 1;
+    counts[ch.categoryId] = (counts[ch.categoryId] || 0) + 1;
+  });
+  var listCache = {};
   var options = [
     { id: FAV, name: "★ " + t("Ulubione") },
     { id: RECENT, name: t("Ostatnio oglądane") },
-    { id: ALL, name: t("Wszystkie kanały"), count: c.live.length },
+    { id: ALL, name: t("Wszystkie kanały"), count: total },
   ].concat(c.liveCategories.map(function (x) { return { id: x.id, name: x.name, count: counts[x.id] || 0 }; }));
 
   function itemsFor(id) {
-    if (id === FAV) return repo.favorites.filter(function (f) { return f.kind === "live"; });
-    if (id === RECENT) return repo.recent.filter(function (f) { return f.kind === "live"; });
+    if (id === FAV) return repo.favorites.filter(function (f) { return f.kind === "live"; }).map(freshLive);
+    if (id === RECENT) return repo.recent.filter(function (f) { return f.kind === "live"; }).map(freshLive);
+    if (listCache[id]) return listCache[id];
     var src = id === ALL ? c.live : c.live.filter(function (ch) { return ch.categoryId === id; });
-    return src.map(liveItem);
+    return (listCache[id] = liveItems(src));
   }
 
   var showPanel = debounce(function (item) { renderPanel(panel, item); }, 350);
@@ -77,7 +86,7 @@ export function renderLive(main) {
 
   function show(focusList) {
     var id = selected;
-    var items = filterByName(itemsFor(id), find.query(), function (x) { return x.title; });
+    var items = filterByName(itemsFor(id), find.query(), function (x) { return x.title + " " + (x.quals || []).join(" "); });
     find.count(items.length);
     if (!items.length && find.query().trim()) {
       listBox.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>";
@@ -93,7 +102,7 @@ export function renderLive(main) {
     lazyList(listBox, items, function (item, i) {
       var n = el(
         '<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item.image, item.title, "logo-s") +
-        '<span class="name">' + esc(item.title) + "</span>" +
+        '<span class="name">' + esc(item.title) + "</span>" + qualityTags(item) +
         (repo.isFavorite(item.key) ? icon("star", "fav") : "") + "</div>"
       );
       n.onFocus = function () { showPanel(item); };
