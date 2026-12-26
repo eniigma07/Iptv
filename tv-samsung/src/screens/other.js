@@ -107,17 +107,61 @@ export function renderHome(main, goTo) {
 
 var COUNTRIES = [["PL", "Polska"], ["OM", "Oman"], ["EG", "Egipt"], ["AE", "ZEA"], ["GB", "Wlk. Brytania"], ["US", "USA"], ["DE", "Niemcy"]]; // nazwy przez t()
 var radioSelected = null;
+var radioScreen = null;
+Radio.onChange(function (s) { if (radioScreen) radioScreen(s); });
 
 export function renderRadio(main) {
   main.innerHTML = "";
   var root = el(
     '<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="' + esc(t("Szukaj stacji…")) + '"><div class="cat-list"></div></div>' +
-    '<div class="chan-list wide scroll"></div></div>'
+    '<div class="lcol"><div class="chan-list scroll"></div></div><div class="epg-panel radio-now"></div></div>'
   );
   main.appendChild(root);
   var input = root.querySelector("input");
   var catList = root.querySelector(".cat-list");
   var listBox = root.querySelector(".chan-list");
+  var panel = root.querySelector(".radio-now");
+  var station = [undefined, undefined, undefined]; // [klucz, stan, RDS] narysowane w panelu
+
+  // Panel „teraz gra”: stacja, RDS (wykonawca – tytuł) i przyciski
+  function drawNow(state) {
+    if (!document.body.contains(root)) return;
+    var key = state ? state.item.key : null;
+    listBox.querySelectorAll(".row").forEach(function (r) { r.classList.toggle("on-air", r.getAttribute("data-key") === key); });
+    if (key !== station[0]) {
+      var hadFocus = panel.contains(nav.current());
+      panel.innerHTML = !state
+        ? '<div class="rn-empty">' + icon("radio") + "<p>" + esc(t("Wybierz stację i naciśnij OK. Tutaj zobaczysz tytuł utworu.")) + "</p></div>"
+        : img(state.item.image, state.item.title, "rn-logo") + '<div class="rn-name">' + esc(state.item.title) + '</div><div class="rn-state"></div>' +
+          '<div class="rn-rds"><div class="rn-label">' + esc(t("Teraz grają")) + '</div><div class="rn-text"></div></div>' +
+          '<div class="row-btns"><div class="btn f rn-toggle" data-group="rnow"></div><div class="btn f rn-stop" data-group="rnow">' + icon("stop") + "<span>" + esc(t("Stop")) + "</span></div>" +
+          '<div class="btn f rn-fav" data-group="rnow"></div></div>';
+      if (state) {
+        var it = state.item;
+        var fav = panel.querySelector(".rn-fav");
+        var label = function () { fav.innerHTML = icon("star") + "<span>" + esc(repo.isFavorite(it.key) ? t("W ulubionych") : t("Dodaj do ulubionych")) + "</span>"; };
+        label();
+        fav.onEnter = function () { repo.toggleFavorite(it); label(); };
+        panel.querySelector(".rn-toggle").onEnter = function () { Radio.toggle(); };
+        panel.querySelector(".rn-stop").onEnter = function () { Radio.stop(); };
+      }
+      if (hadFocus) nav.focusFirst(state ? panel : listBox);
+      station = [key, undefined, undefined];
+    }
+    if (!state) return;
+    if (state.state !== station[1]) {
+      var paused = state.state === "paused" || state.state === "error";
+      panel.querySelector(".rn-state").textContent = { buffering: t("Łączenie…"), playing: t("Na żywo"), paused: t("Pauza"), error: t("Błąd odtwarzania") }[state.state] || "";
+      panel.querySelector(".rn-toggle").innerHTML = icon(paused ? "play" : "pause") + "<span>" + esc(paused ? t("Odtwórz") : t("Pauza")) + "</span>";
+      station[1] = state.state;
+    }
+    if (state.text !== station[2]) {
+      panel.querySelector(".rn-text").textContent = state.text;
+      panel.querySelector(".rn-rds").classList.toggle("on", !!state.text);
+      station[2] = state.text;
+    }
+  }
+  radioScreen = drawNow;
 
   var playlistRadio = (repo.catalog && repo.catalog.radioChannels || []).map(function (ch) {
     var it = liveItem(ch);
@@ -135,7 +179,7 @@ export function renderRadio(main) {
   function showList(items, emptyText) {
     if (!items.length) { listBox.innerHTML = '<div class="empty">' + esc(emptyText) + "</div>"; return; }
     lazyList(listBox, items, function (it) {
-      var n = el('<div class="row f" data-group="list">' + img(it.image, it.title, "logo-s") +
+      var n = el('<div class="row f' + (Radio.current() && Radio.current().item.key === it.key ? " on-air" : "") + '" data-group="list" data-key="' + esc(it.key) + '">' + img(it.image, it.title, "logo-s") +
         '<span class="name">' + esc(it.title) + (it.subtitle ? '<small>' + esc(it.subtitle) + "</small>" : "") + "</span>" +
         (repo.isFavorite(it.key) ? icon("star", "fav") : "") + "</div>");
       n.onEnter = function () { Radio.play(it); };
@@ -152,12 +196,15 @@ export function renderRadio(main) {
     });
   }
 
-  function load(promise) {
+  function load(promise, focus) {
     var my = ++token;
     listBox.innerHTML = '<div class="center-msg"><div class="spinner"></div></div>';
     promise.then(function (list) {
       if (my !== token) return;
       showList(list.map(radioItem), t("Brak stacji."));
+      // OK na kategorii: przejdź na listę, gdy już się wczyta (o ile nikt nie poszedł gdzie indziej)
+      var cur = nav.current(), first = listBox.querySelector(".f");
+      if (focus && first && cur && catList.contains(cur)) nav.focus(first);
     }, function () {
       if (my === token) listBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać listy stacji.")) + "</div>";
     });
@@ -172,18 +219,20 @@ export function renderRadio(main) {
       var cc = id.slice(2);
       repo.settings.radioCountry = cc;
       repo.saveSettings();
-      load(RadioBrowser.top(cc));
+      load(RadioBrowser.top(cc), focus);
     }
-    if (focus) setTimeout(function () { var f = listBox.querySelector(".f"); if (f) nav.focus(f); }, 0);
+    if (focus && id.indexOf("c:") !== 0) setTimeout(function () { var f = listBox.querySelector(".f"); if (f) nav.focus(f); }, 0);
   }
 
   input.oninput = debounce(function () {
     var q = input.value.trim();
     if (q.length >= 2) load(RadioBrowser.search(q));
   }, 600);
+  input.onSubmit = function () { nav.focus(input); };
 
   categoryColumn(catList, options, radioSelected, fill);
   fill(radioSelected, false);
+  drawNow(Radio.current());
 }
 
 // ---------------- Szukaj ----------------

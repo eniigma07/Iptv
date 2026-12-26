@@ -22,7 +22,7 @@ export function episodeItem(ep, s) {
   };
 }
 export function radioItem(st) {
-  return { key: "radio:" + st.id, kind: "radio", title: st.name, url: st.url, image: st.logo, subtitle: st.tags };
+  return { key: "radio:" + st.id, kind: "radio", title: st.name, url: st.url, image: st.logo, subtitle: st.tags, country: st.country };
 }
 
 /**

@@ -401,6 +401,7 @@ function radioGet(path, i) {
         name: str(o, "name") || "Radio",
         url: url,
         logo: str(o, "favicon"),
+        country: str(o, "countrycode"),
         tags: tags ? tags.split(",").slice(0, 3).join(" · ") : null,
       };
     }).filter(Boolean);

@@ -21,10 +21,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         _step;
       try {
         var _loop = function _loop() {
-          var key = _step.value;
-          if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-            get: () => from[key],
-            enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
+          var key2 = _step.value;
+          if (!__hasOwnProp.call(to, key2) && key2 !== except) __defProp(to, key2, {
+            get: () => from[key2],
+            enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable
           });
         };
         for (_iterator.s(); !(_step = _iterator.n()).done;) {
@@ -1493,21 +1493,21 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             var _map = {};
             var _size = 0;
             var _this2 = {};
-            _this2.add = function (key) {
-              if (_this2.contains(key)) {
-                throw "dup key:" + key;
+            _this2.add = function (key2) {
+              if (_this2.contains(key2)) {
+                throw "dup key:" + key2;
               }
-              _map[key] = _size;
+              _map[key2] = _size;
               _size += 1;
             };
             _this2.size = function () {
               return _size;
             };
-            _this2.indexOf = function (key) {
-              return _map[key];
+            _this2.indexOf = function (key2) {
+              return _map[key2];
             };
-            _this2.contains = function (key) {
-              return typeof _map[key] != "undefined";
+            _this2.contains = function (key2) {
+              return typeof _map[key2] != "undefined";
             };
             return _this2;
           };
@@ -1609,17 +1609,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
 
   // src/profiles.js
   var PREFIX = "mojatv.";
-  function get(key, fallback) {
+  function get(key2, fallback) {
     try {
-      var v = localStorage.getItem(PREFIX + key);
+      var v = localStorage.getItem(PREFIX + key2);
       return v == null ? fallback : JSON.parse(v);
     } catch (e) {
       return fallback;
     }
   }
-  function set(key, value) {
+  function set(key2, value) {
     try {
-      if (value === void 0 || value === null) localStorage.removeItem(PREFIX + key);else localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      if (value === void 0 || value === null) localStorage.removeItem(PREFIX + key2);else localStorage.setItem(PREFIX + key2, JSON.stringify(value));
     } catch (e) {}
   }
   var APP_LANGS = [{
@@ -1661,8 +1661,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return list[0];
   }
-  function pkey(key) {
-    return PER_PROFILE.indexOf(key) >= 0 ? key + "@" + activeProfile().id : key;
+  function pkey(key2) {
+    return PER_PROFILE.indexOf(key2) >= 0 ? key2 + "@" + activeProfile().id : key2;
   }
   function saveProfile(p2) {
     var list = profiles();
@@ -1959,7 +1959,30 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Duszek": "Ghost",
     "Dinozaur": "Dinosaur",
     "Żabka": "Frog",
-    "Sówka": "Owl"
+    "Sówka": "Owl",
+    // odtwarzacz, wyszukiwarki w sekcjach, RDS
+    "Poprzedni kanał": "Previous channel",
+    "Poprzedni": "Previous",
+    "Cofnij 10 s": "Back 10 s",
+    "Dalej 10 s": "Forward 10 s",
+    "Odcinki": "Episodes",
+    "Dźwięk": "Audio",
+    "Napisy": "Subtitles",
+    "Cały ekran": "Full screen",
+    "Dopasowany": "Fit",
+    "Napisy {n}": "Subtitles {n}",
+    "Ścieżka {n}": "Track {n}",
+    "Wyłączone": "Off",
+    "Telewizor nie pozwolił zmienić tej ścieżki.": "The TV did not allow changing this track.",
+    "Szukaj we wszystkich kanałach…": "Search all channels…",
+    "Szukaj w: {name}": "Search in: {name}",
+    "Wybierz stację i naciśnij OK. Tutaj zobaczysz tytuł utworu.": "Choose a station and press OK. The song title will appear here.",
+    "Teraz grają": "Now playing",
+    "Stop": "Stop",
+    "Na żywo": "Live",
+    "Szukaj we wszystkich filmach…": "Search all movies…",
+    "Szukaj we wszystkich serialach…": "Search all series…",
+    "Szukaj w programach show…": "Search shows…"
   };
 
   // src/i18n/ar.js
@@ -2203,7 +2226,30 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Duszek": "شبح لطيف",
     "Dinozaur": "ديناصور",
     "Żabka": "ضفدع",
-    "Sówka": "بومة"
+    "Sówka": "بومة",
+    // odtwarzacz, wyszukiwarki w sekcjach, RDS
+    "Poprzedni kanał": "القناة السابقة",
+    "Poprzedni": "السابق",
+    "Cofnij 10 s": "رجوع 10 ث",
+    "Dalej 10 s": "تقديم 10 ث",
+    "Odcinki": "الحلقات",
+    "Dźwięk": "الصوت",
+    "Napisy": "الترجمة",
+    "Cały ekran": "ملء الشاشة",
+    "Dopasowany": "ملائم",
+    "Napisy {n}": "ترجمة {n}",
+    "Ścieżka {n}": "مسار {n}",
+    "Wyłączone": "إيقاف",
+    "Telewizor nie pozwolił zmienić tej ścieżki.": "لم يسمح التلفزيون بتغيير هذا المسار.",
+    "Szukaj we wszystkich kanałach…": "ابحث في كل القنوات…",
+    "Szukaj w: {name}": "ابحث في: {name}",
+    "Wybierz stację i naciśnij OK. Tutaj zobaczysz tytuł utworu.": "اختر محطة واضغط OK. سيظهر اسم الأغنية هنا.",
+    "Teraz grają": "يُعزف الآن",
+    "Stop": "إيقاف",
+    "Na żywo": "مباشر",
+    "Szukaj we wszystkich filmach…": "ابحث في كل الأفلام…",
+    "Szukaj we wszystkich serialach…": "ابحث في كل المسلسلات…",
+    "Szukaj w programach show…": "ابحث في البرامج…"
   };
 
   // src/i18n.js
@@ -2275,17 +2321,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   var PREFIX2 = "mojatv.";
   var store = {
-    get: function get(key, fallback) {
+    get: function get(key2, fallback) {
       try {
-        var v = localStorage.getItem(PREFIX2 + key);
+        var v = localStorage.getItem(PREFIX2 + key2);
         return v == null ? fallback : JSON.parse(v);
       } catch (e) {
         return fallback;
       }
     },
-    set: function set(key, value) {
+    set: function set(key2, value) {
       try {
-        if (value === void 0 || value === null) localStorage.removeItem(PREFIX2 + key);else localStorage.setItem(PREFIX2 + key, JSON.stringify(value));
+        if (value === void 0 || value === null) localStorage.removeItem(PREFIX2 + key2);else localStorage.setItem(PREFIX2 + key2, JSON.stringify(value));
       } catch (e) {}
     }
   };
@@ -2353,9 +2399,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }, ms);
     };
   }
-  function str(o, key) {
+  function str(o, key2) {
     if (!o) return null;
-    var v = o[key];
+    var v = o[key2];
     if (v === void 0 || v === null) return null;
     v = String(v).trim();
     return v === "" || v === "null" ? null : v;
@@ -2614,7 +2660,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
     star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
-    play: "M8 5v14l11-7z"
+    play: "M8 5v14l11-7z",
+    pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+    stop: "M6 6h12v12H6z",
+    back10: "M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z",
+    fwd10: "M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z",
+    prev: "M6 6h2v12H6zm3.5 6l8.5 6V6z",
+    next: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z",
+    list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+    audio: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+    subs: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z",
+    aspect: "M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z",
+    restart: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
   };
   function icon(name, cls) {
     return '<svg class="ic ' + (cls || "") + '" viewBox="0 0 24 24"><path d="' + ICON_PATHS[name] + '"/></svg>';
@@ -3146,6 +3203,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           name: str(o, "name") || "Radio",
           url,
           logo: str(o, "favicon"),
+          country: str(o, "countrycode"),
           tags: tags ? tags.split(",").slice(0, 3).join(" · ") : null
         };
       }).filter(Boolean);
@@ -3505,9 +3563,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }) : null;
     },
     movieDetail: function movieDetail(movie) {
-      var key = "m" + movie.id;
+      var key2 = "m" + movie.id;
       var self = this;
-      if (self.detailCache[key]) return Promise.resolve(self.detailCache[key]);
+      if (self.detailCache[key2]) return Promise.resolve(self.detailCache[key2]);
       var api = self.api();
       var empty = {
         rating: movie.rating
@@ -3516,14 +3574,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return empty;
       }) : Promise.resolve(empty);
       return p2.then(function (d) {
-        self.detailCache[key] = d;
+        self.detailCache[key2] = d;
         return d;
       });
     },
     seriesDetail: function seriesDetail(series) {
-      var key = "s" + series.id;
+      var key2 = "s" + series.id;
       var self = this;
-      if (self.detailCache[key]) return Promise.resolve(self.detailCache[key]);
+      if (self.detailCache[key2]) return Promise.resolve(self.detailCache[key2]);
       var api = self.api();
       var p2;
       if (api) {
@@ -3544,7 +3602,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         });
       }
       return p2.then(function (d) {
-        self.detailCache[key] = d;
+        self.detailCache[key2] = d;
         return d;
       });
     },
@@ -3573,9 +3631,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
     },
     // ---------------- Ulubione / historia / postęp ----------------
-    isFavorite: function isFavorite(key) {
+    isFavorite: function isFavorite(key2) {
       return this.favorites.some(function (f) {
-        return f.key === key;
+        return f.key === key2;
       });
     },
     toggleFavorite: function toggleFavorite(item2) {
@@ -3614,8 +3672,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
       store.set(pkey("progress"), this.progress);
     },
-    progressOf: function progressOf(key) {
-      var p2 = this.progress[key];
+    progressOf: function progressOf(key2) {
+      var p2 = this.progress[key2];
       if (!p2) return null;
       return {
         pos: p2.pos,
@@ -3693,8 +3751,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     /** Ręczny język kategorii (code = null → automatycznie). */
     setCategoryLang: function setCategoryLang(section, catId, code, silent) {
       var ov = this.settings.langOverrides || (this.settings.langOverrides = {});
-      var key = sectionPrefix(section) + ":" + catId;
-      if (code) ov[key] = code;else delete ov[key];
+      var key2 = sectionPrefix(section) + ":" + catId;
+      if (code) ov[key2] = code;else delete ov[key2];
       this.applyLanguages(silent);
     },
     /** Kategorie i pozycje sekcji przed filtrem. */
@@ -3881,6 +3939,235 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return tryServer(0);
   }
 
+  // src/rds.js
+  var SCAN_LIMIT = 4e5;
+  function decodeBytes(bytes, legacy) {
+    try {
+      return new TextDecoder("utf-8", {
+        fatal: true
+      }).decode(bytes);
+    } catch (e) {
+      try {
+        return new TextDecoder(legacy || "windows-1250").decode(bytes);
+      } catch (e2) {
+        return "";
+      }
+    }
+  }
+  function parseIcy(block) {
+    var m = /StreamTitle='([\s\S]*?)';/.exec(block) || /StreamTitle='([^\0]*?)'?\0*$/.exec(block);
+    return m ? cleanTitle(m[1]) : null;
+  }
+  function cleanTitle(s) {
+    var x = String(s || "").replace(/\0/g, "");
+    var inner = /\btext="([^"]+)"/.exec(x);
+    if (inner) x = x.split(/\s*-?\s*text="/)[0] + " - " + inner[1];
+    x = x.replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+    x = x.replace(/^[-–\s]+|[-–\s]+$/g, "");
+    if (x.length < 2 || /^https?:\/\//i.test(x) || /^(unknown|n\/a|advert:?)$/i.test(x)) return "";
+    return x.replace(/ - /, " – ");
+  }
+  function icyReader(metaint, onBlock) {
+    var left = metaint,
+      need = 0,
+      buf = null,
+      got = 0,
+      tail = new Uint8Array(0);
+    var MARK = [83, 116, 114, 101, 97, 109, 84, 105, 116, 108, 101, 61, 39];
+    function scan(chunk) {
+      var all = new Uint8Array(tail.length + chunk.length);
+      all.set(tail);
+      all.set(chunk, tail.length);
+      var from = 0;
+      for (var i = 0; i + MARK.length < all.length; i++) {
+        var ok = true;
+        for (var k = 0; k < MARK.length; k++) if (all[i + k] !== MARK[k]) {
+          ok = false;
+          break;
+        }
+        if (!ok) continue;
+        var end = -1;
+        for (var j = i + MARK.length; j + 1 < all.length && j < i + 4080; j++) if (all[j] === 39 && all[j + 1] === 59) {
+          end = j + 2;
+          break;
+        }
+        if (end < 0) {
+          tail = all.slice(i, i + 4080);
+          return;
+        }
+        onBlock(all.slice(i, end));
+        i = end;
+        from = end;
+      }
+      tail = all.slice(Math.max(from, all.length - MARK.length));
+    }
+    return function (chunk) {
+      if (!metaint) return scan(chunk);
+      var p2 = 0;
+      while (p2 < chunk.length) {
+        if (need) {
+          var n = Math.min(need - got, chunk.length - p2);
+          buf.set(chunk.subarray(p2, p2 + n), got);
+          got += n;
+          p2 += n;
+          if (got === need) {
+            onBlock(buf);
+            need = 0;
+            left = metaint;
+          }
+        } else if (left > 0) {
+          var s = Math.min(left, chunk.length - p2);
+          left -= s;
+          p2 += s;
+        } else {
+          need = chunk[p2++] * 16;
+          got = 0;
+          if (need) buf = new Uint8Array(need);else left = metaint;
+        }
+      }
+    };
+  }
+  function hlsTitle(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) {
+      return l.indexOf("#EXTINF") === 0;
+    });
+    for (var i = lines.length - 1; i >= 0; i--) {
+      var a = /artist="([^"]+)"/i.exec(lines[i]),
+        b = /title="([^"]+)"/i.exec(lines[i]);
+      if (b) return cleanTitle((a ? a[1] + " - " : "") + b[1]);
+      var rest = lines[i].slice(lines[i].indexOf(",") + 1).trim();
+      if (rest.indexOf(" - ") > 0) return cleanTitle(rest);
+    }
+    return "";
+  }
+  function origin(url) {
+    var m = /^(https?:\/\/[^/?#]+)([^?#]*)/i.exec(url);
+    return m ? {
+      base: m[1],
+      path: m[2] || "/"
+    } : null;
+  }
+  function statusTitle(json, path) {
+    if (json && json.icestats) {
+      var src = [].concat(json.icestats.source || []);
+      var hit = src.filter(function (s) {
+        return s.listenurl && s.listenurl.replace(/^https?:\/\/[^/]+/, "") === path;
+      })[0] || (src.length === 1 ? src[0] : null);
+      if (!hit) return "";
+      return cleanTitle((hit.artist ? hit.artist + " - " : "") + (hit.title || hit.yp_currently_playing || ""));
+    }
+    if (json && json.streams) {
+      var st = json.streams.filter(function (s) {
+        return s.streampath === path;
+      })[0] || (json.streams.length === 1 ? json.streams[0] : null);
+      return st ? cleanTitle(st.songtitle) : "";
+    }
+    return json && json.songtitle ? cleanTitle(json.songtitle) : "";
+  }
+  function watchRds(url, legacy, onText) {
+    var stopped = false,
+      timer = null,
+      ctrl = null,
+      last = null;
+    function emit(x) {
+      if (stopped || x == null || x === last) return;
+      last = x;
+      onText(x);
+    }
+    function later(fn, ms) {
+      if (!stopped) timer = setTimeout(fn, ms);
+    }
+    function hls(u) {
+      if (stopped) return;
+      httpText(u, 1e4).then(function (text) {
+        if (text.indexOf("#EXT-X-STREAM-INF") >= 0) {
+          var line = text.split(/\r?\n/).filter(function (l) {
+            return l && l.charAt(0) !== "#";
+          })[0];
+          return line ? hls(new URL(line, u).href) : null;
+        }
+        emit(hlsTitle(text) || null);
+        later(function () {
+          hls(u);
+        }, 12e3);
+      }).catch(function () {
+        later(function () {
+          hls(u);
+        }, 3e4);
+      });
+    }
+    function status() {
+      var o = origin(url);
+      if (!o || stopped) return;
+      var urls = [o.base + "/status-json.xsl", o.base + "/statistics?json=1", o.base + "/stats?sid=1&json=1"];
+      (function next(i) {
+        if (stopped) return;
+        if (i >= urls.length) return;
+        httpText(urls[i], 8e3).then(function (txt) {
+          var title = statusTitle(JSON.parse(txt), o.path);
+          if (!title) return next(i + 1);
+          emit(title);
+          later(function () {
+            next(i);
+          }, 2e4);
+        }).catch(function () {
+          next(i + 1);
+        });
+      })(0);
+    }
+    function icy() {
+      if (stopped) return;
+      if (!window.fetch || !window.AbortController || !window.ReadableStream || !window.TextDecoder) return status();
+      ctrl = new AbortController();
+      var found = false,
+        read = 0;
+      fetch(url, {
+        headers: {
+          "Icy-MetaData": "1"
+        },
+        signal: ctrl.signal,
+        cache: "no-store"
+      }).then(function (res) {
+        if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+        var feed = icyReader(parseInt(res.headers.get("icy-metaint"), 10) || 0, function (block) {
+          var x = parseIcy(decodeBytes(block, legacy));
+          if (x === null) return;
+          if (x) found = true;
+          emit(x);
+        });
+        var reader = res.body.getReader();
+        return function pump() {
+          return reader.read().then(function (r) {
+            if (stopped) return;
+            if (r.done) {
+              later(icy, 15e3);
+              return;
+            }
+            read += r.value.length;
+            feed(r.value);
+            if (!found && read > SCAN_LIMIT) {
+              ctrl.abort();
+              status();
+              return;
+            }
+            return pump();
+          });
+        }();
+      }).catch(function () {
+        if (stopped) return;
+        if (found) later(icy, 15e3);else status();
+      });
+    }
+    if (/\.m3u8(\?|$)/i.test(url)) hls(url);else icy();
+    return function () {
+      stopped = true;
+      clearTimeout(timer);
+      if (ctrl) try {
+        ctrl.abort();
+      } catch (e) {}
+    };
+  }
+
   // src/player.js
   function avplayEngine() {
     var av = window.webapis.avplay;
@@ -3913,14 +4200,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             onerror: function onerror(e) {
               cb.onError(String(e));
             },
-            onsubtitlechange: function onsubtitlechange() {},
+            onsubtitlechange: function onsubtitlechange(dur, text) {
+              if (cb.onSubtitle) cb.onSubtitle(text, Number(dur) || 0);
+            },
             ondrmevent: function ondrmevent() {}
           });
           if (video) {
             av.setDisplayRect(0, 0, 1920, 1080);
-            try {
-              av.setDisplayMethod("PLAYER_DISPLAY_MODE_LETTER_BOX");
-            } catch (e) {}
+            engine.setAspect(aspect);
           } else {
             try {
               av.setDisplayRect(0, 0, 1, 1);
@@ -3994,6 +4281,49 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       seek: function seek(ms) {
         try {
           av.seekTo(Math.max(0, ms), function () {}, function () {});
+        } catch (e) {}
+      },
+      /** Ścieżki dźwięku i napisów: [{type, index, lang}] */
+      tracks: function tracks() {
+        try {
+          return av.getTotalTrackInfo().filter(function (x) {
+            return x.type === "AUDIO" || x.type === "TEXT";
+          }).map(function (x) {
+            var e = {};
+            try {
+              e = JSON.parse(x.extra_info) || {};
+            } catch (err) {}
+            return {
+              type: x.type,
+              index: Number(x.index),
+              lang: String(e.language || e.track_lang || "").trim()
+            };
+          });
+        } catch (e) {
+          return [];
+        }
+      },
+      currentTrack: function currentTrack(type) {
+        try {
+          var c = av.getCurrentStreamInfo().filter(function (x) {
+            return x.type === type;
+          })[0];
+          return c ? Number(c.index) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+      selectTrack: function selectTrack(type, i) {
+        try {
+          av.setSelectTrack(type, i);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      setAspect: function setAspect(a) {
+        try {
+          av.setDisplayMethod(a === "full" ? "PLAYER_DISPLAY_MODE_FULL_SCREEN" : "PLAYER_DISPLAY_MODE_LETTER_BOX");
         } catch (e) {}
       },
       suspend: function suspend() {
@@ -4070,6 +4400,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       seek: function seek(ms) {
         v.currentTime = Math.max(0, ms / 1e3);
       },
+      tracks: function tracks() {
+        return [];
+      },
+      currentTrack: function currentTrack() {
+        return null;
+      },
+      selectTrack: function selectTrack() {
+        return false;
+      },
+      setAspect: function setAspect(a) {
+        v.style.objectFit = a === "full" ? "fill" : "contain";
+      },
       suspend: function suspend() {
         v.pause();
       },
@@ -4077,6 +4419,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
   }
   var engine = null;
+  var aspect = "fit";
   function getEngine() {
     if (!engine) engine = window.webapis && window.webapis.avplay ? avplayEngine() : htmlEngine();
     return engine;
@@ -4092,15 +4435,36 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var tickTimer = null;
   var liveRetries = 0;
   var retryTimer = null;
-  var buffering = false;
   var numberBuffer = "";
   var numberTimer = null;
   var programs = [];
   var onExitCb = null;
+  var seekTarget = null;
+  var seekTimer = null;
+  var seekCount = 0;
+  var subsOn = false;
+  var subTimer = null;
   function build() {
     if (root) return;
-    root = el('<div id="player" class="hidden"><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-paused">II</div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-bar"><div class="p-fill"></div></div><div class="p-times"><span class="p-cur"></span><span class="p-hint"></span><span class="p-dur"></span></div></div><div class="p-list hidden"><div class="p-list-title">' + t("Kanały") + '</div><div class="p-list-items scroll"></div></div></div>');
+    root = el('<div id="player" class="hidden"><div class="p-subs"></div><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-times"><span class="p-cur"></span><span class="p-dur"></span></div><div class="p-bar"><div class="p-track"><div class="p-fill"></div></div><div class="p-knob"></div></div><div class="p-btns"></div></div><div class="p-list hidden"><div class="p-list-title"></div><div class="p-list-items scroll"></div></div><div class="p-menu hidden"></div></div>');
     document.getElementById("app").appendChild(root);
+    var bar = q(".p-bar");
+    bar.onKey = function (k) {
+      if (k === "left") {
+        seekBy(-seekStep());
+        return true;
+      }
+      if (k === "right") {
+        seekBy(seekStep());
+        return true;
+      }
+      if (k === "down") {
+        nav.focus(q(".p-btn.p-first") || q(".p-btn"));
+        return true;
+      }
+      return false;
+    };
+    bar.onEnter = togglePause;
   }
   function q(sel) {
     return root.querySelector(sel);
@@ -4135,15 +4499,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     },
     exit: function exit() {
       if (!active) return;
+      commitSeek();
       saveProgress();
       getEngine().stop();
       clearInterval(progressTimer);
       clearInterval(tickTimer);
       clearTimeout(retryTimer);
       clearTimeout(osdTimer);
+      clearSubtitle();
       active = false;
-      if (mode !== "play") nav.pop();
-      mode = "play";
+      leaveMode();
       root.className = "hidden";
       document.body.classList.remove("playing");
       nav.pop();
@@ -4153,53 +4518,20 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     /** Zwraca true, jeśli klawisz został obsłużony przez odtwarzacz. */
     handleKey: function handleKey(name) {
       if (!active) return false;
-      if (mode === "list" || mode === "error") {
-        if (mode === "list" && (name === "chup" || name === "chdown")) {
-          closeList();
-          return Player.handleKey(name);
-        }
+      if (mode === "error") {
         nav.handleKey(name);
         return true;
       }
       var live = isLive();
-      if (name.charAt(0) === "d" && name.length === 2 && live) {
-        typeNumber(name.charAt(1));
-        return true;
-      }
       switch (name) {
-        case "back":
         case "stop":
           Player.exit();
           return true;
-        case "up":
         case "chup":
-          if (live || name === "chup") {
-            zap(-1);
-            return true;
-          }
-          showOsd();
+          zap(-1);
           return true;
-        case "down":
         case "chdown":
-          if (live || name === "chdown") {
-            zap(1);
-            return true;
-          }
-          showOsd();
-          return true;
-        case "left":
-          if (live) {
-            openList();
-            return true;
-          }
-          seekBy(-1e4);
-          return true;
-        case "right":
-          if (live) {
-            openList();
-            return true;
-          }
-          seekBy(1e4);
+          zap(1);
           return true;
         case "rw":
           seekBy(-6e4);
@@ -4207,15 +4539,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         case "ff":
           seekBy(6e4);
           return true;
-        case "chlist":
-          openList();
+        case "red":
+          toggleFav();
           return true;
-        case "enter":
         case "playpause":
-          if (live && name === "enter") {
-            showOsd();
-            return true;
-          }
           togglePause();
           return true;
         case "play":
@@ -4224,11 +4551,50 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         case "pause":
           if (!getEngine().isPaused()) togglePause();
           return true;
-        case "red":
-          toggleFav();
+      }
+      if (mode === "list" || mode === "menu") {
+        nav.handleKey(name);
+        return true;
+      }
+      if (name.charAt(0) === "d" && name.length === 2) {
+        if (live) typeNumber(name.charAt(1));
+        return true;
+      }
+      if (name === "chlist") {
+        openList();
+        return true;
+      }
+      if (mode === "ctrl") {
+        if (name === "back") {
+          if (getEngine().isPaused()) Player.exit();else hideOsd();
+          return true;
+        }
+        showOsd();
+        var moved = nav.handleKey(name);
+        if (!moved && name === "down" && !getEngine().isPaused()) hideOsd();
+        return true;
+      }
+      switch (name) {
+        case "back":
+          Player.exit();
+          return true;
+        case "up":
+          if (live) zap(-1);else openControls();
+          return true;
+        case "down":
+          if (live) zap(1);else openControls();
+          return true;
+        case "left":
+          if (live) openList();else seekBy(-seekStep());
+          return true;
+        case "right":
+          if (live) openList();else seekBy(seekStep());
+          return true;
+        case "enter":
+          if (!live) togglePause();else openControls();
           return true;
         default:
-          showOsd();
+          openControls();
           return true;
       }
     },
@@ -4242,13 +4608,25 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
     }
   };
+  function leaveMode() {
+    if (mode === "play") return;
+    if (mode === "list") q(".p-list").className = "p-list hidden";
+    if (mode === "menu") q(".p-menu").className = "p-menu hidden";
+    if (mode === "error") q(".p-error").className = "p-error hidden";
+    mode = "play";
+    nav.pop();
+  }
   function openAt(i, startMs) {
     saveProgress();
+    leaveMode();
+    clearTimeout(seekTimer);
+    seekTarget = null;
+    subsOn = false;
+    clearSubtitle();
     index = Math.max(0, Math.min(queue.length - 1, i));
     item = queue[index];
     liveRetries = 0;
     clearTimeout(retryTimer);
-    hideError();
     repo.addRecent(item);
     var start = 0;
     if (item.kind !== "live") {
@@ -4257,6 +4635,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         start = p2 && !p2.finished ? p2.pos : 0;
       }
     }
+    root.classList.remove("paused");
     renderInfo();
     showOsd();
     startEngine(start);
@@ -4268,14 +4647,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       onReady: function onReady() {
         if (item === current2) {
           liveRetries = 0;
+          getEngine().setAspect(aspect);
+          if (mode !== "ctrl") renderButtons();
           updateOsd();
         }
       },
       onBuffering: function onBuffering(b) {
-        if (item === current2) {
-          buffering = b;
-          root.classList.toggle("buffering", b);
-        }
+        if (item === current2) root.classList.toggle("buffering", b);
+      },
+      onSubtitle: function onSubtitle(text, ms) {
+        if (item === current2 && subsOn) showSubtitle(text, ms);
       },
       onEnd: function onEnd() {
         if (item !== current2) return;
@@ -4311,6 +4692,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
   }
   function showError(text) {
+    leaveMode();
     var box = q(".p-error");
     box.innerHTML = '<div class="p-error-text">' + esc(text) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
     box.className = "p-error";
@@ -4318,50 +4700,75 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     box.querySelectorAll(".btn").forEach(function (b) {
       b.onEnter = function () {
         var a = b.getAttribute("data-a");
-        hideError();
         if (a === "retry") openAt(index, -1);else if (a === "next") openAt((index + 1) % queue.length, 0);else Player.exit();
       };
     });
-    if (mode === "list") closeList();
     mode = "error";
     nav.push(box, {
       onBack: function onBack() {
-        hideError();
         Player.exit();
       }
     });
     nav.focusFirst(box);
     showOsd(true);
   }
-  function hideError() {
-    if (mode === "error") {
-      mode = "play";
-      nav.pop();
-    }
-    if (root) q(".p-error").className = "p-error hidden";
-  }
   function zap(dir) {
     if (queue.length < 2) return;
     var n = (index + dir + queue.length) % queue.length;
     openAt(n, isLive() ? -1 : 0);
   }
+  function seekStep() {
+    return seekCount > 20 ? 6e4 : seekCount > 8 ? 3e4 : 1e4;
+  }
   function seekBy(ms) {
     if (isLive()) return;
     var e = getEngine();
     var d = e.duration();
-    var t2 = Math.max(0, Math.min(d > 0 ? d - 3e3 : Infinity, e.time() + ms));
-    e.seek(t2);
+    if (!(d > 0)) return;
+    var from = seekTarget !== null ? seekTarget : e.time();
+    seekTarget = Math.max(0, Math.min(Math.max(0, d - 3e3), from + ms));
+    seekCount++;
+    clearTimeout(seekTimer);
+    seekTimer = setTimeout(commitSeek, 500);
     showOsd();
-    updateOsd(t2);
+  }
+  function commitSeek() {
+    clearTimeout(seekTimer);
+    seekCount = 0;
+    if (seekTarget === null) return;
+    var target = seekTarget;
+    clearSubtitle();
+    getEngine().seek(target);
+    seekTimer = setTimeout(function () {
+      seekTarget = null;
+    }, 700);
   }
   function togglePause() {
     var e = getEngine();
     if (e.isPaused()) e.resume();else e.pause();
     root.classList.toggle("paused", e.isPaused());
-    showOsd(e.isPaused());
+    var b = q('.p-btn[data-a="pause"]');
+    if (b) setButton(b, e.isPaused() ? "play" : "pause", e.isPaused() ? t("Odtwórz") : t("Pauza"));
+    if (e.isPaused() && mode === "play") openControls();else showOsd();
+  }
+  function favItem() {
+    if (item.kind === "episode" && item.parentId) {
+      var s = repo.findSeries(item.parentId);
+      return {
+        key: "series:" + item.parentId,
+        kind: "series",
+        title: item.title,
+        url: "",
+        image: s ? s.poster : item.image
+      };
+    }
+    return stripItem(item);
   }
   function toggleFav() {
-    var added = repo.toggleFavorite(stripItem(item));
+    var f = favItem();
+    var added = repo.toggleFavorite(f);
+    var b = q('.p-btn[data-a="fav"]');
+    if (b) b.classList.toggle("on", added);
     toast(added ? t("Dodano do ulubionych") : t("Usunięto z ulubionych"));
   }
   function stripItem(it) {
@@ -4385,22 +4792,191 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var n = parseInt(numberBuffer, 10);
       numberBuffer = "";
       box.className = "p-num";
+      if (!active) return;
       if (n >= 1 && n <= queue.length) openAt(n - 1, -1);else toast(t("Brak kanału o numerze {n}", {
         n
       }));
     }, 1800);
+  }
+  function setButton(b, ic, label) {
+    b.innerHTML = '<div class="p-ic">' + icon(ic) + "</div><span>" + esc(label) + "</span>";
+  }
+  function renderButtons() {
+    var box = q(".p-btns");
+    box.innerHTML = "";
+    function add2(id, ic, label, fn, cls) {
+      var b = el('<div class="p-btn f' + (cls ? " " + cls : "") + '" data-a="' + id + '"></div>');
+      setButton(b, ic, label);
+      b.onEnter = fn;
+      box.appendChild(b);
+    }
+    var live = isLive(),
+      many = queue.length > 1,
+      paused = getEngine().isPaused();
+    if (live) {
+      if (many) {
+        add2("list", "list", t("Kanały"), openList, "p-first");
+        add2("prev", "prev", t("Poprzedni kanał"), function () {
+          zap(-1);
+        });
+        add2("next", "next", t("Następny kanał"), function () {
+          zap(1);
+        });
+      }
+    } else {
+      if (many) add2("prev", "prev", t("Poprzedni"), function () {
+        if (index > 0) zap(-1);else openAt(0, 0);
+      });
+      add2("rw", "back10", t("Cofnij 10 s"), function () {
+        seekBy(-1e4);
+      });
+      add2("pause", paused ? "play" : "pause", paused ? t("Odtwórz") : t("Pauza"), togglePause, "p-first");
+      add2("ff", "fwd10", t("Dalej 10 s"), function () {
+        seekBy(1e4);
+      });
+      if (many) {
+        add2("next", "next", t("Następny"), function () {
+          if (index < queue.length - 1) zap(1);
+        });
+        add2("list", "list", t("Odcinki"), openList);
+      }
+      add2("restart", "restart", t("Od początku"), function () {
+        seekTarget = 0;
+        commitSeek();
+        updateOsd();
+      });
+    }
+    var tr = getEngine().tracks();
+    if (tr.filter(function (x) {
+      return x.type === "AUDIO";
+    }).length > 1) add2("audio", "audio", t("Dźwięk"), function () {
+      openTracks("AUDIO");
+    });
+    if (tr.some(function (x) {
+      return x.type === "TEXT";
+    })) add2("subs", "subs", t("Napisy"), function () {
+      openTracks("TEXT");
+    });
+    add2("aspect", "aspect", aspect === "full" ? t("Cały ekran") : t("Dopasowany"), function () {
+      aspect = aspect === "full" ? "fit" : "full";
+      getEngine().setAspect(aspect);
+      setButton(q('.p-btn[data-a="aspect"]'), "aspect", aspect === "full" ? t("Cały ekran") : t("Dopasowany"));
+    });
+    add2("fav", "star", t("Ulubione"), toggleFav, repo.isFavorite(favItem().key) ? "on" : "");
+  }
+  function openControls(focusId) {
+    if (mode !== "play") return;
+    renderButtons();
+    mode = "ctrl";
+    q(".p-bar").classList.toggle("f", !isLive());
+    nav.push(q(".p-bottom"), {});
+    showOsd();
+    nav.focus(focusId && q('.p-btn[data-a="' + focusId + '"]') || q(".p-btn.p-first") || q(".p-btn"));
+  }
+  var LANG_NAMES = {
+    pl: "Polski",
+    pol: "Polski",
+    en: "English",
+    eng: "English",
+    ar: "العربية",
+    ara: "العربية",
+    de: "Deutsch",
+    ger: "Deutsch",
+    deu: "Deutsch",
+    fr: "Français",
+    fre: "Français",
+    fra: "Français",
+    es: "Español",
+    spa: "Español",
+    it: "Italiano",
+    ita: "Italiano",
+    ru: "Русский",
+    rus: "Русский",
+    uk: "Українська",
+    ukr: "Українська",
+    tr: "Türkçe",
+    tur: "Türkçe",
+    hi: "हिन्दी",
+    hin: "हिन्दी"
+  };
+  function openTracks(type) {
+    var e = getEngine();
+    var list = e.tracks().filter(function (x) {
+      return x.type === type;
+    });
+    var cur = type === "TEXT" && !subsOn ? null : e.currentTrack(type);
+    var opts = list.map(function (x, i) {
+      var lang = LANG_NAMES[x.lang.toLowerCase()] || (/^(und|)$/i.test(x.lang) ? "" : x.lang);
+      return {
+        index: x.index,
+        name: (type === "TEXT" ? t("Napisy {n}", {
+          n: i + 1
+        }) : t("Ścieżka {n}", {
+          n: i + 1
+        })) + (lang ? " · " + lang : "")
+      };
+    });
+    if (type === "TEXT") opts.unshift({
+      index: null,
+      name: t("Wyłączone")
+    });
+    leaveMode();
+    mode = "menu";
+    var box = q(".p-menu");
+    box.className = "p-menu";
+    box.innerHTML = "<h3>" + esc(type === "TEXT" ? t("Napisy") : t("Dźwięk")) + "</h3>";
+    var chosen = null;
+    opts.forEach(function (o) {
+      var n = el('<div class="p-opt f"><span class="dot"></span><span>' + esc(o.name) + "</span></div>");
+      if (o.index === cur) {
+        n.classList.add("sel");
+        chosen = n;
+      }
+      n.onEnter = function () {
+        if (type === "TEXT") {
+          subsOn = o.index !== null;
+          if (!subsOn) clearSubtitle();
+        }
+        if (o.index !== null && !e.selectTrack(type, o.index)) toast(t("Telewizor nie pozwolił zmienić tej ścieżki."));
+        close();
+      };
+      box.appendChild(n);
+    });
+    function close() {
+      leaveMode();
+      openControls(type === "TEXT" ? "subs" : "audio");
+    }
+    nav.push(box, {
+      onBack: close
+    });
+    nav.focus(chosen || box.querySelector(".f"));
+    showOsd(true);
+  }
+  function showSubtitle(text, ms) {
+    var s = String(text || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
+    var box = q(".p-subs");
+    clearTimeout(subTimer);
+    box.innerHTML = s ? "<span>" + esc(s).replace(/\n/g, "<br>") + "</span>" : "";
+    if (s) subTimer = setTimeout(clearSubtitle, ms > 0 ? ms : 6e3);
+  }
+  function clearSubtitle() {
+    clearTimeout(subTimer);
+    if (root) q(".p-subs").innerHTML = "";
   }
   function openList() {
     if (queue.length < 2) {
       showOsd();
       return;
     }
+    leaveMode();
     mode = "list";
     var box = q(".p-list");
     box.className = "p-list";
+    q(".p-list-title").textContent = isLive() ? t("Kanały") : t("Odcinki");
     var list = q(".p-list-items");
     var ll = lazyList(list, queue, function (it, i) {
-      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(it.title) + "</span></div>");
+      var name = isLive() ? it.title : it.subtitle || it.title;
+      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(name) + "</span></div>");
       if (i === index) n.classList.add("current");
       n.onEnter = function () {
         closeList();
@@ -4413,22 +4989,20 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
     var cur = ll.nodeAt(index);
     if (cur) nav.focus(cur);
-    hideOsd();
+    root.classList.remove("osd");
   }
   function closeList() {
-    if (mode !== "list") return;
-    mode = "play";
-    q(".p-list").className = "p-list hidden";
-    nav.pop();
+    if (mode === "list") leaveMode();
   }
   function showOsd(sticky) {
     root.classList.add("osd");
     clearTimeout(osdTimer);
-    if (!sticky) osdTimer = setTimeout(hideOsd, 5e3);
+    if (!sticky) osdTimer = setTimeout(hideOsd, mode === "ctrl" ? 7e3 : 5e3);
     updateOsd();
   }
   function hideOsd() {
-    if (getEngine().isPaused() || mode === "error") return;
+    if (!active || getEngine().isPaused() || mode === "error" || mode === "menu") return;
+    if (mode === "ctrl") leaveMode();
     root.classList.remove("osd");
   }
   function renderInfo() {
@@ -4437,9 +5011,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     q(".p-logo").innerHTML = isLive() ? img(item.image, item.title, "logo-m") : "";
     q(".p-now").textContent = "";
     q(".p-next").textContent = "";
-    q(".p-hint").textContent = isLive() ? t("▲▼ zmiana kanału · ◀▶ lista kanałów · cyfry: numer · czerwony: ulubione") : t("◀▶ przewijanie 10 s · ⏪⏩ 1 min · OK pauza · czerwony: ulubione");
     root.classList.toggle("live", isLive());
-    root.classList.remove("paused");
+    renderButtons();
   }
   function loadPrograms() {
     programs = [];
@@ -4451,10 +5024,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       updateOsd();
     });
   }
-  function updateOsd(forcedTime) {
+  function updateOsd() {
     if (!active || !item) return;
     q(".p-clock").textContent = formatTime(Date.now());
-    var fill = q(".p-fill");
+    var frac = 0,
+      left = "",
+      right = "",
+      bar = true;
     if (isLive()) {
       var now = Date.now();
       var cur = programs.filter(function (p2) {
@@ -4463,35 +5039,46 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var next = programs.filter(function (p2) {
         return p2.start > now;
       })[0];
-      q(".p-now").textContent = cur ? formatTime(cur.start) + " – " + formatTime(cur.end) + "  " + cur.title : "";
+      q(".p-now").textContent = cur ? cur.title : "";
       q(".p-next").textContent = next ? t("Następnie") + " " + formatTime(next.start) + "  " + next.title : "";
-      var frac = cur ? (now - cur.start) / (cur.end - cur.start) : 0;
-      fill.style.width = Math.max(0, Math.min(100, frac * 100)) + "%";
-      q(".p-cur").textContent = cur ? formatTime(cur.start) : "";
-      q(".p-dur").textContent = cur ? formatTime(cur.end) : "";
+      bar = !!cur;
+      if (cur) {
+        frac = (now - cur.start) / (cur.end - cur.start);
+        left = formatTime(cur.start);
+        right = formatTime(cur.end);
+      }
     } else {
       var e = getEngine();
-      var tm = forcedTime !== void 0 ? forcedTime : e.time();
+      var tm = seekTarget !== null ? seekTarget : e.time();
       var d = e.duration();
-      fill.style.width = d > 0 ? Math.min(100, tm / d * 100) + "%" : "0%";
-      q(".p-cur").textContent = formatClock(tm);
-      q(".p-dur").textContent = d > 0 ? formatClock(d) : "";
+      frac = d > 0 ? tm / d : 0;
+      left = formatClock(tm);
+      right = d > 0 ? formatClock(d) : "";
     }
+    var pct = Math.max(0, Math.min(100, frac * 100)) + "%";
+    q(".p-fill").style.width = pct;
+    q(".p-knob").style.left = pct;
+    q(".p-cur").textContent = left;
+    q(".p-dur").textContent = right;
+    root.classList.toggle("nobar", !bar);
   }
   function saveProgress() {
     if (!active || !item || item.kind === "live") return;
     var e = getEngine();
     var d = e.duration();
-    if (d > 0) repo.saveProgress(stripItem(item), e.time(), d);
+    if (d > 0) repo.saveProgress(stripItem(item), seekTarget !== null ? seekTarget : e.time(), d);
   }
   var radioItem = null;
   var radioState = null;
   var radioListeners = [];
+  var radioText = "";
+  var stopRds = null;
   var Radio = {
     current: function current() {
       return radioItem ? {
         item: radioItem,
-        state: radioState
+        state: radioState,
+        text: radioText
       } : null;
     },
     onChange: function onChange(fn) {
@@ -4502,6 +5089,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       radioItem = it;
       setRadio("buffering");
       repo.addRecent(it);
+      startRds();
       getEngine().open(it.url, 0, false, {
         onReady: function onReady() {
           if (radioItem === it) setRadio("playing");
@@ -4521,19 +5109,38 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (!radioItem) return;
       if (radioState === "paused") {
         getEngine().resume();
+        startRds();
         setRadio("playing");
       } else if (radioState === "error") Radio.play(radioItem);else {
         getEngine().pause();
+        endRds();
         setRadio("paused");
       }
     },
     stop: function stop() {
       if (!radioItem) return;
       radioItem = null;
+      endRds();
       getEngine().stop();
       setRadio(null);
     }
   };
+  function endRds() {
+    if (stopRds) stopRds();
+    stopRds = null;
+    radioText = "";
+  }
+  function startRds() {
+    endRds();
+    var it = radioItem;
+    if (it.key.indexOf("radio:pl-") === 0 && repo.api()) return;
+    var arabic = /^(OM|EG|AE|SA|QA|KW|BH|JO|LB|IQ|MA|DZ|TN)$/.test(it.country || "");
+    stopRds = watchRds(it.url, arabic ? "windows-1256" : "windows-1250", function (text) {
+      if (radioItem !== it) return;
+      radioText = text === it.title ? "" : text;
+      setRadio(radioState);
+    });
+  }
   function setRadio(s) {
     radioState = s;
     radioListeners.forEach(function (fn) {
@@ -4589,7 +5196,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       title: st.name,
       url: st.url,
       image: st.logo,
-      subtitle: st.tags
+      subtitle: st.tags,
+      country: st.country
     };
   }
   function catalogGate(main2, onRetryFocus) {
@@ -4786,6 +5394,70 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     nav.focus(tabs.querySelector('.tab[data-s="' + section + '"]'));
   }
 
+  // src/screens/filter.js
+  var cache = typeof WeakMap === "function" ? /* @__PURE__ */new WeakMap() : null;
+  function key(obj, name) {
+    if (!cache) return normalize(name);
+    var k = cache.get(obj);
+    if (k === void 0) {
+      k = normalize(name);
+      cache.set(obj, k);
+    }
+    return k;
+  }
+  function filterByName(list, query, nameOf2) {
+    var words = normalize(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return list;
+    return list.filter(function (o) {
+      var n = key(o, nameOf2 ? nameOf2(o) : o.name);
+      return words.every(function (w) {
+        return n.indexOf(w) >= 0;
+      });
+    });
+  }
+  function searchField(onChange, firstResult) {
+    var node = el('<div class="list-search"><input class="f" data-group="find"><span class="ls-count"></span></div>');
+    var input = node.querySelector("input");
+    var last = "";
+    function run() {
+      if (input.value === last) return;
+      last = input.value;
+      onChange();
+    }
+    input.oninput = debounce(run, 350);
+    input.onSubmit = function () {
+      run();
+      var f = input.value.trim() && firstResult();
+      nav.focus(f || input);
+    };
+    input.onKey = function (k) {
+      var f = k === "down" && firstResult();
+      if (f) nav.focus(f);
+      return !!f;
+    };
+    return {
+      node,
+      input,
+      query: function query() {
+        return input.value;
+      },
+      count: function count(n) {
+        node.querySelector(".ls-count").textContent = input.value.trim() ? String(n) : "";
+      },
+      label: function label(text) {
+        input.value = "";
+        last = "";
+        input.setAttribute("placeholder", text);
+      },
+      /** Wstecz głęboko na liście → najpierw do wyszukiwarki, dopiero potem do menu. */
+      backFrom: function backFrom(i, limit) {
+        if (i < limit) return false;
+        nav.focus(input);
+        return true;
+      }
+    };
+  }
+
   // src/screens/live.js
   var FAV = "__fav";
   var ALL = "__all";
@@ -4822,7 +5494,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (!catalogGate(main2)) return;
     var c = repo.catalog;
     main2.innerHTML = "";
-    var root2 = el('<div class="cols"><div class="cats scroll"></div><div class="chan-list scroll"></div><div class="epg-panel"></div></div>');
+    var root2 = el('<div class="cols"><div class="cats scroll"></div><div class="lcol"><div class="chan-list scroll"></div></div><div class="epg-panel"></div></div>');
     main2.appendChild(root2);
     var catsBox = root2.querySelector(".cats");
     var listBox = root2.querySelector(".chan-list");
@@ -4863,9 +5535,33 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var showPanel = debounce(function (item2) {
       renderPanel(panel, item2);
     }, 350);
+    var find = searchField(function () {
+      show(false);
+    }, function () {
+      return listBox.querySelector(".f");
+    });
+    root2.querySelector(".lcol").insertBefore(find.node, listBox);
     function fill(id, focusList) {
       selected = id;
-      var items = itemsFor(id);
+      var o = options.filter(function (x) {
+        return x.id === id;
+      })[0];
+      find.label(id === ALL ? t("Szukaj we wszystkich kanałach…") : t("Szukaj w: {name}", {
+        name: o ? o.name : ""
+      }));
+      show(focusList);
+    }
+    function show(focusList) {
+      var id = selected;
+      var items = filterByName(itemsFor(id), find.query(), function (x) {
+        return x.title;
+      });
+      find.count(items.length);
+      if (!items.length && find.query().trim()) {
+        listBox.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>";
+        panel.innerHTML = "";
+        return;
+      }
       if (!items.length) {
         listBox.innerHTML = '<div class="empty">' + (id === FAV ? esc(t("Brak ulubionych kanałów.")) + "<br>" + esc(t("Na liście kanałów naciśnij czerwony przycisk, żeby dodać.")) : esc(t("Brak kanałów."))) + "</div>";
         panel.innerHTML = "";
@@ -4881,6 +5577,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           Player.play(items, i, -1);
         };
         n.onKey = function (k) {
+          if (k === "back") return find.backFrom(i, 8);
           if (k !== "red") return false;
           var added = repo.toggleFavorite(item2);
           var star = n.querySelector(".fav");
@@ -4935,22 +5632,33 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     series: ALL2,
     show: ALL2
   };
-  function posterGrid(box, entries, emptyText, onChanged) {
+  function posterGrid(L, all, emptyText, onChanged) {
+    var box = L.grid;
+    var emptyTextOrig = emptyText;
+    var entries = filterByName(all, L.find.query(), function (e) {
+      return e.obj.name;
+    });
+    if (L.find.query().trim()) emptyText = esc(t("Nic nie znaleziono."));
+    L.find.count(entries.length);
+    L.again = function () {
+      posterGrid(L, all, emptyTextOrig, onChanged);
+    };
     box.scrollTop = 0;
     if (!entries.length) {
       box.innerHTML = '<div class="empty">' + emptyText + "</div>";
       return;
     }
-    lazyList(box, entries, function (e) {
+    lazyList(box, entries, function (e, i) {
       var o = e.obj;
-      var key = (e.type === "movie" ? "movie:" : "series:") + o.id;
-      var p2 = repo.progressOf(key);
+      var key2 = (e.type === "movie" ? "movie:" : "series:") + o.id;
+      var p2 = repo.progressOf(key2);
       var badge = formatRating(o.rating) || (e.type === "series" && o.year ? o.year : null);
-      var n = el('<div class="card f" data-group="grid">' + img(o.poster, o.name, "poster") + (badge ? '<span class="badge">' + esc(badge) + "</span>" : "") + (repo.isFavorite(key) ? icon("star", "fav") : "") + (p2 && !p2.finished ? '<div class="pbar"><div style="width:' + Math.round(p2.fraction * 100) + '%"></div></div>' : "") + '<div class="card-title">' + esc(o.name) + "</div></div>");
+      var n = el('<div class="card f" data-group="grid">' + img(o.poster, o.name, "poster") + (badge ? '<span class="badge">' + esc(badge) + "</span>" : "") + (repo.isFavorite(key2) ? icon("star", "fav") : "") + (p2 && !p2.finished ? '<div class="pbar"><div style="width:' + Math.round(p2.fraction * 100) + '%"></div></div>' : "") + '<div class="card-title">' + esc(o.name) + "</div></div>");
       n.onEnter = function () {
         if (e.type === "movie") openMovie(o, onChanged);else openSeries(o, onChanged);
       };
       n.onKey = function (k) {
+        if (k === "back") return L.find.backFrom(i, 12);
         if (k !== "red") return false;
         var added = repo.toggleFavorite(e.type === "movie" ? movieItem(o) : seriesItem(o));
         var star = n.querySelector(".fav");
@@ -4964,12 +5672,28 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function vodLayout(main2) {
     main2.innerHTML = "";
-    var root2 = el('<div class="cols"><div class="cats scroll"></div><div class="grid scroll"></div></div>');
+    var root2 = el('<div class="cols"><div class="cats scroll"></div><div class="lcol wide"><div class="grid scroll"></div></div></div>');
     main2.appendChild(root2);
-    return {
+    var L = {
       cats: root2.querySelector(".cats"),
-      grid: root2.querySelector(".grid")
+      grid: root2.querySelector(".grid"),
+      again: null
     };
+    L.find = searchField(function () {
+      if (L.again) L.again();
+    }, function () {
+      return L.grid.querySelector(".f");
+    });
+    root2.querySelector(".lcol").insertBefore(L.find.node, L.grid);
+    return L;
+  }
+  function labelFind(L, options, id, allText) {
+    var o = options.filter(function (x) {
+      return x.id === id;
+    })[0];
+    L.find.label(id === ALL2 || !o ? allText : t("Szukaj w: {name}", {
+      name: o.name
+    }));
   }
   function counts(list) {
     var m = {};
@@ -4999,6 +5723,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }));
     function fill(id, focus) {
       selectedBy.movies = id;
+      labelFind(L, options, id, t("Szukaj we wszystkich filmach…"));
       var list;
       if (id === ALL2) list = c.movies;else if (id === FAV2) {
         var keys = {};
@@ -5011,7 +5736,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       } else list = c.movies.filter(function (m) {
         return m.categoryId === id;
       });
-      posterGrid(L.grid, list.map(function (m) {
+      posterGrid(L, list.map(function (m) {
         return {
           type: "movie",
           obj: m
@@ -5049,6 +5774,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }));
     function fill(id, focus) {
       selectedBy.series = id;
+      labelFind(L, options, id, t("Szukaj we wszystkich serialach…"));
       var list;
       if (id === ALL2) list = c.series;else if (id === FAV2) {
         var keys = {};
@@ -5061,7 +5787,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       } else list = c.series.filter(function (s) {
         return s.categoryId === id;
       });
-      posterGrid(L.grid, list.map(function (s) {
+      posterGrid(L, list.map(function (s) {
         return {
           type: "series",
           obj: s
@@ -5108,6 +5834,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return;
       }
       selectedBy.show = id;
+      labelFind(L, options, id, t("Szukaj w programach show…"));
       var keys = id === ALL2 ? cats.map(function (x) {
         return x.key;
       }) : [id];
@@ -5131,7 +5858,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           obj: m
         };
       }));
-      posterGrid(L.grid, entries, t("Brak pozycji w tej kategorii."));
+      posterGrid(L, entries, t("Brak pozycji w tej kategorii."));
       if (focus) nav.focus(L.grid.querySelector(".f"));
     }
     if (selectedBy.show !== ALL2 && !cats.some(function (x) {
@@ -5180,7 +5907,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var item2 = movieItem(movie);
     ov.content.innerHTML = header(movie, [formatRating(movie.rating)]);
     var btns = ov.content.querySelector(".d-buttons");
-    function renderButtons() {
+    function renderButtons2() {
       btns.innerHTML = "";
       var p2 = repo.progressOf(item2.key);
       var resume = p2 && !p2.finished && p2.pos > 3e4;
@@ -5201,11 +5928,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       btns.appendChild(favButton(item2));
     }
     function afterPlay() {
-      renderButtons();
+      renderButtons2();
       nav.focusFirst(btns);
       if (onChanged) onChanged();
     }
-    renderButtons();
+    renderButtons2();
     nav.focusFirst(btns);
     repo.movieDetail(movie).then(function (d) {
       if (!ov.root.parentNode) return;
@@ -5633,13 +6360,68 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   var COUNTRIES = [["PL", "Polska"], ["OM", "Oman"], ["EG", "Egipt"], ["AE", "ZEA"], ["GB", "Wlk. Brytania"], ["US", "USA"], ["DE", "Niemcy"]];
   var radioSelected = null;
+  var radioScreen = null;
+  Radio.onChange(function (s) {
+    if (radioScreen) radioScreen(s);
+  });
   function renderRadio(main2) {
     main2.innerHTML = "";
-    var root2 = el('<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="' + esc(t("Szukaj stacji…")) + '"><div class="cat-list"></div></div><div class="chan-list wide scroll"></div></div>');
+    var root2 = el('<div class="cols"><div class="cats scroll"><input class="f search-input" data-group="cats" placeholder="' + esc(t("Szukaj stacji…")) + '"><div class="cat-list"></div></div><div class="lcol"><div class="chan-list scroll"></div></div><div class="epg-panel radio-now"></div></div>');
     main2.appendChild(root2);
     var input = root2.querySelector("input");
     var catList = root2.querySelector(".cat-list");
     var listBox = root2.querySelector(".chan-list");
+    var panel = root2.querySelector(".radio-now");
+    var station = [void 0, void 0, void 0];
+    function drawNow(state) {
+      if (!document.body.contains(root2)) return;
+      var key2 = state ? state.item.key : null;
+      listBox.querySelectorAll(".row").forEach(function (r) {
+        r.classList.toggle("on-air", r.getAttribute("data-key") === key2);
+      });
+      if (key2 !== station[0]) {
+        var hadFocus = panel.contains(nav.current());
+        panel.innerHTML = !state ? '<div class="rn-empty">' + icon("radio") + "<p>" + esc(t("Wybierz stację i naciśnij OK. Tutaj zobaczysz tytuł utworu.")) + "</p></div>" : img(state.item.image, state.item.title, "rn-logo") + '<div class="rn-name">' + esc(state.item.title) + '</div><div class="rn-state"></div><div class="rn-rds"><div class="rn-label">' + esc(t("Teraz grają")) + '</div><div class="rn-text"></div></div><div class="row-btns"><div class="btn f rn-toggle" data-group="rnow"></div><div class="btn f rn-stop" data-group="rnow">' + icon("stop") + "<span>" + esc(t("Stop")) + '</span></div><div class="btn f rn-fav" data-group="rnow"></div></div>';
+        if (state) {
+          var it = state.item;
+          var fav = panel.querySelector(".rn-fav");
+          var label = function label() {
+            fav.innerHTML = icon("star") + "<span>" + esc(repo.isFavorite(it.key) ? t("W ulubionych") : t("Dodaj do ulubionych")) + "</span>";
+          };
+          label();
+          fav.onEnter = function () {
+            repo.toggleFavorite(it);
+            label();
+          };
+          panel.querySelector(".rn-toggle").onEnter = function () {
+            Radio.toggle();
+          };
+          panel.querySelector(".rn-stop").onEnter = function () {
+            Radio.stop();
+          };
+        }
+        if (hadFocus) nav.focusFirst(state ? panel : listBox);
+        station = [key2, void 0, void 0];
+      }
+      if (!state) return;
+      if (state.state !== station[1]) {
+        var paused = state.state === "paused" || state.state === "error";
+        panel.querySelector(".rn-state").textContent = {
+          buffering: t("Łączenie…"),
+          playing: t("Na żywo"),
+          paused: t("Pauza"),
+          error: t("Błąd odtwarzania")
+        }[state.state] || "";
+        panel.querySelector(".rn-toggle").innerHTML = icon(paused ? "play" : "pause") + "<span>" + esc(paused ? t("Odtwórz") : t("Pauza")) + "</span>";
+        station[1] = state.state;
+      }
+      if (state.text !== station[2]) {
+        panel.querySelector(".rn-text").textContent = state.text;
+        panel.querySelector(".rn-rds").classList.toggle("on", !!state.text);
+        station[2] = state.text;
+      }
+    }
+    radioScreen = drawNow;
     var playlistRadio = (repo.catalog && repo.catalog.radioChannels || []).map(function (ch) {
       var it = liveItem(ch);
       it.kind = "radio";
@@ -5669,7 +6451,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return;
       }
       lazyList(listBox, items, function (it) {
-        var n = el('<div class="row f" data-group="list">' + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(it.title) + (it.subtitle ? "<small>" + esc(it.subtitle) + "</small>" : "") + "</span>" + (repo.isFavorite(it.key) ? icon("star", "fav") : "") + "</div>");
+        var n = el('<div class="row f' + (Radio.current() && Radio.current().item.key === it.key ? " on-air" : "") + '" data-group="list" data-key="' + esc(it.key) + '">' + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(it.title) + (it.subtitle ? "<small>" + esc(it.subtitle) + "</small>" : "") + "</span>" + (repo.isFavorite(it.key) ? icon("star", "fav") : "") + "</div>");
         n.onEnter = function () {
           Radio.play(it);
         };
@@ -5685,12 +6467,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return n;
       });
     }
-    function load(promise) {
+    function load(promise, focus) {
       var my = ++token;
       listBox.innerHTML = '<div class="center-msg"><div class="spinner"></div></div>';
       promise.then(function (list) {
         if (my !== token) return;
         showList(list.map(radioItem2), t("Brak stacji."));
+        var cur = nav.current(),
+          first = listBox.querySelector(".f");
+        if (focus && first && cur && catList.contains(cur)) nav.focus(first);
       }, function () {
         if (my === token) listBox.innerHTML = '<div class="empty">' + esc(t("Nie udało się pobrać listy stacji.")) + "</div>";
       });
@@ -5704,9 +6489,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         var cc = id.slice(2);
         repo.settings.radioCountry = cc;
         repo.saveSettings();
-        load(RadioBrowser.top(cc));
+        load(RadioBrowser.top(cc), focus);
       }
-      if (focus) setTimeout(function () {
+      if (focus && id.indexOf("c:") !== 0) setTimeout(function () {
         var f = listBox.querySelector(".f");
         if (f) nav.focus(f);
       }, 0);
@@ -5715,8 +6500,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var q2 = input.value.trim();
       if (q2.length >= 2) load(RadioBrowser.search(q2));
     }, 600);
+    input.onSubmit = function () {
+      nav.focus(input);
+    };
     categoryColumn(catList, options, radioSelected, fill);
     fill(radioSelected, false);
+    drawNow(Radio.current());
   }
   var lastQuery = "";
   function renderSearch(main2) {
@@ -6547,7 +7336,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       error: t("Błąd odtwarzania")
     }[state.state] || "";
     bar.className = "radio-bar on";
-    bar.innerHTML = img(state.item.image, state.item.title, "logo-s") + '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + '</div><div class="rb-hint">' + esc(t("⏯ pauza · ⏹ stop")) + "</div></div>";
+    bar.innerHTML = img(state.item.image, state.item.title, "logo-s") + '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + "</div>" + (state.text ? '<div class="rb-rds">' + esc(state.text) + "</div>" : "") + "</div>";
   }
   Radio.onChange(renderRadioBar);
   document.addEventListener("keydown", function (e) {

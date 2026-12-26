@@ -7,19 +7,26 @@ import { Player } from "../player.js";
 import { movieItem, seriesItem, episodeItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
 import { langBar } from "./langs.js";
+import { searchField, filterByName } from "./filter.js";
 import { t } from "../i18n.js";
 
 var ALL = "__all", FAV = "__fav";
 var selectedBy = { movies: ALL, series: ALL, show: ALL };
 
 /** Siatka plakatów. entries: [{type:'movie'|'series', obj}] */
-function posterGrid(box, entries, emptyText, onChanged) {
+function posterGrid(L, all, emptyText, onChanged) {
+  var box = L.grid;
+  var emptyTextOrig = emptyText;
+  var entries = filterByName(all, L.find.query(), function (e) { return e.obj.name; });
+  if (L.find.query().trim()) emptyText = esc(t("Nic nie znaleziono."));
+  L.find.count(entries.length);
+  L.again = function () { posterGrid(L, all, emptyTextOrig, onChanged); };
   box.scrollTop = 0;
   if (!entries.length) {
     box.innerHTML = '<div class="empty">' + emptyText + "</div>";
     return;
   }
-  lazyList(box, entries, function (e) {
+  lazyList(box, entries, function (e, i) {
     var o = e.obj;
     var key = (e.type === "movie" ? "movie:" : "series:") + o.id;
     var p = repo.progressOf(key);
@@ -36,6 +43,7 @@ function posterGrid(box, entries, emptyText, onChanged) {
       else openSeries(o, onChanged);
     };
     n.onKey = function (k) {
+      if (k === "back") return L.find.backFrom(i, 12);
       if (k !== "red") return false;
       var added = repo.toggleFavorite(e.type === "movie" ? movieItem(o) : seriesItem(o));
       var star = n.querySelector(".fav");
@@ -50,9 +58,18 @@ function posterGrid(box, entries, emptyText, onChanged) {
 
 function vodLayout(main) {
   main.innerHTML = "";
-  var root = el('<div class="cols"><div class="cats scroll"></div><div class="grid scroll"></div></div>');
+  var root = el('<div class="cols"><div class="cats scroll"></div><div class="lcol wide"><div class="grid scroll"></div></div></div>');
   main.appendChild(root);
-  return { cats: root.querySelector(".cats"), grid: root.querySelector(".grid") };
+  var L = { cats: root.querySelector(".cats"), grid: root.querySelector(".grid"), again: null };
+  L.find = searchField(function () { if (L.again) L.again(); }, function () { return L.grid.querySelector(".f"); });
+  root.querySelector(".lcol").insertBefore(L.find.node, L.grid);
+  return L;
+}
+
+/** Podpowiedź w polu wyszukiwania: cała sekcja albo wybrana kategoria. */
+function labelFind(L, options, id, allText) {
+  var o = options.filter(function (x) { return x.id === id; })[0];
+  L.find.label(id === ALL || !o ? allText : t("Szukaj w: {name}", { name: o.name }));
 }
 
 function counts(list) {
@@ -70,6 +87,7 @@ export function renderMovies(main) {
     .concat(c.movieCategories.map(function (x) { return { id: x.id, name: x.name, count: cnt[x.id] || 0 }; }));
   function fill(id, focus) {
     selectedBy.movies = id;
+    labelFind(L, options, id, t("Szukaj we wszystkich filmach…"));
     var list;
     if (id === ALL) list = c.movies;
     else if (id === FAV) {
@@ -77,7 +95,7 @@ export function renderMovies(main) {
       repo.favorites.forEach(function (f) { if (f.kind === "movie") keys[f.key.slice(6)] = 1; });
       list = c.movies.filter(function (m) { return keys[m.id]; });
     } else list = c.movies.filter(function (m) { return m.categoryId === id; });
-    posterGrid(L.grid, list.map(function (m) { return { type: "movie", obj: m }; }), id === FAV ? t("Brak ulubionych filmów.") : t("Brak filmów."));
+    posterGrid(L, list.map(function (m) { return { type: "movie", obj: m }; }), id === FAV ? t("Brak ulubionych filmów.") : t("Brak filmów."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (!options.some(function (o) { return o.id === selectedBy.movies; })) selectedBy.movies = ALL; // kategoria ukryta filtrem języków
@@ -95,6 +113,7 @@ export function renderSeries(main) {
     .concat(c.seriesCategories.map(function (x) { return { id: x.id, name: x.name, count: cnt[x.id] || 0 }; }));
   function fill(id, focus) {
     selectedBy.series = id;
+    labelFind(L, options, id, t("Szukaj we wszystkich serialach…"));
     var list;
     if (id === ALL) list = c.series;
     else if (id === FAV) {
@@ -102,7 +121,7 @@ export function renderSeries(main) {
       repo.favorites.forEach(function (f) { if (f.kind === "series") keys[f.key.slice(7)] = 1; });
       list = c.series.filter(function (s) { return keys[s.id]; });
     } else list = c.series.filter(function (s) { return s.categoryId === id; });
-    posterGrid(L.grid, list.map(function (s) { return { type: "series", obj: s }; }), id === FAV ? t("Brak ulubionych seriali.") : t("Brak seriali."));
+    posterGrid(L, list.map(function (s) { return { type: "series", obj: s }; }), id === FAV ? t("Brak ulubionych seriali.") : t("Brak seriali."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (!options.some(function (o) { return o.id === selectedBy.series; })) selectedBy.series = ALL; // kategoria ukryta filtrem języków
@@ -136,6 +155,7 @@ export function renderShow(main, openShowSettings) {
       return;
     }
     selectedBy.show = id;
+    labelFind(L, options, id, t("Szukaj w programach show…"));
     var keys = id === ALL ? cats.map(function (x) { return x.key; }) : [id];
     var mc = {}, sc = {};
     keys.forEach(function (k) {
@@ -144,7 +164,7 @@ export function renderShow(main, openShowSettings) {
     });
     var entries = c.series.filter(function (s) { return sc[s.categoryId]; }).map(function (s) { return { type: "series", obj: s }; })
       .concat(c.movies.filter(function (m) { return mc[m.categoryId]; }).map(function (m) { return { type: "movie", obj: m }; }));
-    posterGrid(L.grid, entries, t("Brak pozycji w tej kategorii."));
+    posterGrid(L, entries, t("Brak pozycji w tej kategorii."));
     if (focus) nav.focus(L.grid.querySelector(".f"));
   }
   if (selectedBy.show !== ALL && !cats.some(function (x) { return x.key === selectedBy.show; })) selectedBy.show = ALL;

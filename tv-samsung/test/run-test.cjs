@@ -87,7 +87,7 @@ let step = 0;
   await shot("tv-dlugie-przewijanie", 400);
 
   // --- Filmy ---
-  await key("Escape"); // do menu
+  await key("Escape", 2); // z głębi listy: do wyszukiwarki, potem do menu
   await key("ArrowDown");
   await key("Enter", 1, 800);
   await shot("filmy", 900);

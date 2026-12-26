@@ -203,7 +203,7 @@ function renderRadioBar(state) {
   bar.className = "radio-bar on";
   bar.innerHTML = img(state.item.image, state.item.title, "logo-s") +
     '<div><div class="rb-label">' + esc(label) + '</div><div class="rb-name">' + esc(state.item.title) + "</div>" +
-    '<div class="rb-hint">' + esc(t("⏯ pauza · ⏹ stop")) + "</div></div>";
+    (state.text ? '<div class="rb-rds">' + esc(state.text) + "</div>" : "") + "</div>";
 }
 Radio.onChange(renderRadioBar);
 

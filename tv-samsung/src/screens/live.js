@@ -6,6 +6,7 @@ import { repo } from "../repo.js";
 import { Player } from "../player.js";
 import { liveItem, catalogGate } from "../items.js";
 import { langBar } from "./langs.js";
+import { searchField, filterByName } from "./filter.js";
 import { t } from "../i18n.js";
 
 var FAV = "__fav", ALL = "__all", RECENT = "__recent";
@@ -39,7 +40,7 @@ export function renderLive(main) {
   main.innerHTML = "";
   var root = el(
     '<div class="cols"><div class="cats scroll"></div>' +
-    '<div class="chan-list scroll"></div>' +
+    '<div class="lcol"><div class="chan-list scroll"></div></div>' +
     '<div class="epg-panel"></div></div>'
   );
   main.appendChild(root);
@@ -64,9 +65,25 @@ export function renderLive(main) {
 
   var showPanel = debounce(function (item) { renderPanel(panel, item); }, 350);
 
+  var find = searchField(function () { show(false); }, function () { return listBox.querySelector(".f"); });
+  root.querySelector(".lcol").insertBefore(find.node, listBox);
+
   function fill(id, focusList) {
     selected = id;
-    var items = itemsFor(id);
+    var o = options.filter(function (x) { return x.id === id; })[0];
+    find.label(id === ALL ? t("Szukaj we wszystkich kanałach…") : t("Szukaj w: {name}", { name: o ? o.name : "" }));
+    show(focusList);
+  }
+
+  function show(focusList) {
+    var id = selected;
+    var items = filterByName(itemsFor(id), find.query(), function (x) { return x.title; });
+    find.count(items.length);
+    if (!items.length && find.query().trim()) {
+      listBox.innerHTML = '<div class="empty">' + esc(t("Nic nie znaleziono.")) + "</div>";
+      panel.innerHTML = "";
+      return;
+    }
     if (!items.length) {
       listBox.innerHTML = '<div class="empty">' + (id === FAV ? esc(t("Brak ulubionych kanałów.")) + "<br>" + esc(t("Na liście kanałów naciśnij czerwony przycisk, żeby dodać.")) : esc(t("Brak kanałów."))) + "</div>";
       panel.innerHTML = "";
@@ -82,6 +99,7 @@ export function renderLive(main) {
       n.onFocus = function () { showPanel(item); };
       n.onEnter = function () { Player.play(items, i, -1); };
       n.onKey = function (k) {
+        if (k === "back") return find.backFrom(i, 8);
         if (k !== "red") return false;
         var added = repo.toggleFavorite(item);
         var star = n.querySelector(".fav");
