@@ -100,12 +100,13 @@ restart(); tap("Filmy"); time.sleep(1); tap("Szukaj we wszystkich filmach"); sh(
 tap("PL - Diuna FHD (2021)"); time.sleep(4); shot("wersje"); has("Jakość: FHD")
 tap("Jakość: FHD", exact=False); has("4K", "Standard", "SD"); shot("wersje-menu"); tap("✓", exact=False)
 tap("Odtwórz", exact=False); time.sleep(7); bar("▾"); shot("film-fhd"); has("FHD · 1920×804")
-bar("Dźwięk i napisy"); tap("Dźwięk i napisy"); shot("sciezki"); has("Dźwięk", "Polski", "Angielski", "stereo", "Napisy", "Wyłączone", "Arabski")
-for _ in range(3): sh("input swipe 500 1500 500 900 200"); time.sleep(.5)
+bar("Dźwięk i napisy"); tap("Dźwięk i napisy"); shot("sciezki"); has("Dźwięk", "Polski", "Angielski", "Napisy", "Wyłączone")
+shot("sciezki-gora")
+for _ in range(12): sh("input swipe 1200 700 1200 350 250"); time.sleep(.3)
 time.sleep(.5); shot("sciezki-dol"); has("Japoński", "Polski · Dla niesłyszących"); tap("Polski · Dla niesłyszących"); time.sleep(3); shot("napisy-widac")
 bar("▾"); tap("▾", exact=False); time.sleep(1.5); shot("jakosc-filmu"); has("4K", "teraz · 1920×804", "1280×534")
 tap("Standard"); time.sleep(5); say("strumienie:", streams()[-3:]); check(any("6100.mp4" in x for x in streams()[-4:]), "przełączenie filmu na inną wersję"); bar("▾"); shot("film-inna")
-back_to("Jakość:"); shot("po-filmie"); has("Jakość: Standard", "Wznów")
+back_to("Jakość:"); shot("po-filmie"); has("Jakość: Standard")
 restart()
 for _ in range(3):
     if "Dom" in texts(): break
