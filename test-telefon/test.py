@@ -48,11 +48,11 @@ open("/tmp/mojatv.xml", "w").write(xml)
 D = "/data/data/com.mojatv.app/shared_prefs"
 uid = sh("stat -c %u /data/data/com.mojatv.app").strip()
 sh(f"mkdir -p {D}"); adb("push", "/tmp/mojatv.xml", D + "/mojatv.xml"); sh(f"chown -R {uid}:{uid} {D}; restorecon -R {D}")
-sh("settings put global window_animation_scale 0; settings put global animator_duration_scale 0; settings put global transition_animation_scale 0; pm grant com.mojatv.app android.permission.POST_NOTIFICATIONS")
+sh("settings put secure immersive_mode_confirmations confirmed; settings put global window_animation_scale 0; settings put global animator_duration_scale 0; settings put global transition_animation_scale 0; pm grant com.mojatv.app android.permission.POST_NOTIFICATIONS")
 sh("am start -n com.mojatv.app/.ui.MainActivity"); time.sleep(12)
 shot("start"); has("Dom", "PL - TVP 1", "Radio Ulubione"); check("Kanał z drugiej" not in texts(), "ulubione drugiej playlisty nie mieszają się z pierwszą")
 
-tap("TV"); time.sleep(2); shot("kanaly"); has("PL - TVP 1", "4K", "RAW", "Szukaj we wszystkich")
+tap("TV", last=True); time.sleep(2); shot("kanaly"); has("PL - TVP 1", "4K", "RAW", "Szukaj we wszystkich")
 tap("PL | HD"); has("Szukaj w: PL | HD", "PL - Bez wersji"); check("RAW" not in texts(), "w kategorii HD tylko jej wersje")
 tap("Szukaj w:", exact=False); sh("input text kino"); time.sleep(2); shot("szukaj-kanal"); has("PL - Kino"); check(not any("Bez wersji" in t for t in texts()), "wyszukiwanie zawęża listę")
 sh("input keyevent 4"); tap("Wyczyść")
@@ -70,7 +70,7 @@ if not any("Szukaj" in t for t in texts()): sh("input keyevent 4"); time.sleep(1
 tap("Filmy"); time.sleep(1); tap("Szukaj we wszystkich filmach"); sh("input text incep"); time.sleep(2); shot("szukaj-film"); has("Incepcja"); check(not any("Film 2 " in t for t in texts()), "filmy zawężone")
 sh("input keyevent 4")
 tap("Dom"); shot("playlisty"); has("Używana teraz", "Sport", "Dodaj playlistę")
-tap("Sport"); time.sleep(8); tap("TV"); time.sleep(2); shot("druga"); has("Sport", "Kanał z drugiej playlisty")
+tap("Sport"); time.sleep(8); tap("TV", last=True); time.sleep(2); shot("druga"); has("Sport", "Kanał z drugiej playlisty")
 tap("Start"); time.sleep(1); shot("start-druga"); check("PL - TVP 1" not in texts(), "ulubione osobno dla playlist"); has("Radio Ulubione")
 tap("Ustawienia"); time.sleep(1); shot("ustawienia"); sh("input swipe 500 1800 500 700 400"); time.sleep(1); shot("ustawienia-2"); has("Najwyższa dostępna", "Łącz wersje")
 # edycja nazwy

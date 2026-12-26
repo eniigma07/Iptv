@@ -247,7 +247,7 @@ class Storage(context: Context) {
         if (prefs.getBoolean("scoped", false)) return
         val profiles = loadProfiles()
         fun mine(cfg: SourceConfig, url: String): Boolean = when (cfg.type) {
-            SourceType.XTREAM -> url.contains("/${cfg.username}/") && url.contains(cfg.server.substringAfter("://").trimEnd('/'), ignoreCase = true)
+            SourceType.XTREAM -> url.contains("/${cfg.username}/${cfg.password}/") && url.contains(cfg.server.substringAfter("://").trimEnd('/'), ignoreCase = true)
             SourceType.M3U -> false
         }
         val e = prefs.edit()
