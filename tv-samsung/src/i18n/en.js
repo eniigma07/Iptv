@@ -292,4 +292,8 @@ export default {
   "teraz": "now",
   "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "Channel stuttering? Press OK and choose a lower quality.",
   "Ta wersja nie działa. Włączam: {q}": "This version isn't working. Switching to: {q}",
+  "Napraw obraz": "Fix picture",
+  "Obraz stanął — naprawiam…": "Picture froze — fixing…",
+  "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "The movie isn't loading. Try again in a moment.",
+  "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream.",
 };
