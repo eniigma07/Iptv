@@ -13,7 +13,7 @@ import java.net.URLEncoder
  * Te same zasady co w aplikacji na Samsunga (actors.js).
  */
 class Actors(context: Context) {
-    private val prefs = context.getSharedPreferences("actors", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("actors2", Context.MODE_PRIVATE)
     private val lock = Mutex()
 
     /** Nazwisko → adres zdjęcia (bez wpisu, gdy zdjęcia nie ma). Znalezione pamiętamy 90 dni, brak — 14 dni. */
@@ -65,7 +65,7 @@ class Actors(context: Context) {
 
     private suspend fun ask(lang: String, titles: Map<String, String>): Map<String, String> {
         val url = "https://$lang.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1" +
-            "&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=250&pilimit=50&titles=" +
+            "&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=330&pilimit=50&titles=" +
             URLEncoder.encode(titles.keys.joinToString("|"), "UTF-8")
         val q = JSONObject(Http.getString(url)).optJSONObject("query") ?: return emptyMap()
         fun list(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }

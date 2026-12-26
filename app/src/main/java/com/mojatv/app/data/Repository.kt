@@ -458,6 +458,29 @@ class Repository(context: Context) {
     fun findMovie(id: String): Movie? = catalog?.movies?.firstOrNull { it.id == id }
     fun findSeries(id: String): Series? = catalog?.series?.firstOrNull { it.id == id }
 
+    // ---------------- Jakość filmów ----------------
+
+    private var versionsCache: Triple<Catalog, String, List<Quality.MovieVersion>>? = null
+
+    /** Wersje tego samego filmu (4K, FHD…), od najlepszej. */
+    fun movieVersions(id: String): List<Quality.MovieVersion> {
+        val c = catalog ?: return emptyList()
+        versionsCache?.let { if (it.first === c && it.second == id) return it.third }
+        val movie = c.movies.firstOrNull { it.id == id } ?: return emptyList()
+        val list = Quality.movieVersions(movie, c.movies, c.movieCategories.associate { it.id to it.name })
+        versionsCache = Triple(c, id, list)
+        return list
+    }
+
+    /** Wersja do odtworzenia: wybrana wcześniej, a jak nie — ta, którą otwarto. */
+    fun movieVersionFor(id: String): Quality.MovieVersion? {
+        val list = movieVersions(id)
+        val picked = list.firstOrNull()?.let { storage.pickedQuality(it.group) }
+        return list.firstOrNull { it.movie.id == picked } ?: list.firstOrNull { it.movie.id == id }
+    }
+
+    fun rememberMovie(v: Quality.MovieVersion) = storage.setPickedQuality(v.group, v.movie.id)
+
     // ---------------- Jakość kanałów ----------------
 
     fun liveItems(c: Catalog, channels: List<LiveChannel>): List<PlayItem> =

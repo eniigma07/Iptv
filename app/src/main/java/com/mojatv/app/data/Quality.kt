@@ -150,10 +150,12 @@ object Quality {
     }
 
     /** Nazwy wersji do wyboru, z numerami przy powtórkach: „FHD”, „FHD (2)”. */
-    fun names(list: List<Variant>): List<String> {
+    fun names(list: List<Variant>): List<String> = numbered(list.map { it.label })
+
+    private fun numbered(labels: List<String>): List<String> {
         val seen = HashMap<String, Int>()
-        return list.map { v ->
-            val n = v.label.ifEmpty { "Standard" }
+        return labels.map { l ->
+            val n = l.ifEmpty { "Standard" }
             val c = (seen[n] ?: 0) + 1
             seen[n] = c
             if (c > 1) "$n ($c)" else n
@@ -179,6 +181,86 @@ object Quality {
                 ids = list.map { it.variant.channel.id },
             )
         }
+    }
+
+    // ---------------- Filmy ----------------
+    // Dostawcy dodają ten sam film kilka razy („Film 4K (2020)”, „Film (2020)” w kategorii „Filmy 4K”…).
+
+    data class MovieVersion(val movie: Movie, val label: String, val rank: Double, val group: String)
+    class ParsedMovie(val key: String, val label: String, val rank: Double)
+
+    /** Wielkość liter ma znaczenie: „Raw (2016)” czy „Low” to tytuły, nie oznaczenia. */
+    private fun reCase(words: String) = Regex("$EDGE(?:$words)$END")
+    private val movieRes = listOf(
+        Res("8K", 8.0, reCase("8[Kk]|4320p")),
+        Res("4K", 7.0, reCase("4[Kk]|UHD|2160p|ULTRA ?HD|Ultra ?HD")),
+        Res("FHD", 4.0, reCase("FHD|FULL ?HD|Full ?HD|1080[pi]")),
+        Res("HD", 3.0, reCase("HD|720p")),
+        Res("SD", 1.0, reCase("SD|576p|480p|360p")),
+    )
+    private val movieExtra = listOf(
+        Res("HDR", 0.3, reCase("HDR10\\+?|HDR|DOLBY VISION|Dolby Vision")),
+        Res("HEVC", -0.05, reCase("HEVC|[HhXx]\\.?265")),
+        Res("60fps", 0.2, reCase("(?:50|60) ?(?:FPS|fps)")),
+    )
+    private val year = Regex("\\b(19|20)\\d\\d\\b")
+    private val country = Regex("^\\s*[\\[(|]?\\s*[a-z]{2,3}\\s*[\\])|:\\-–]+")
+    private fun plain(s: String) = superscript.replace(s) { " " + Normalizer.normalize(it.value, Normalizer.Form.NFKC) + " " }
+
+    /** Nazwa filmu → klucz do łączenia wersji i oznaczenie; oznaczenie bywa tylko w nazwie kategorii. */
+    fun parseMovie(original: String, category: String? = null): ParsedMovie {
+        var s = plain(original)
+        fun cut(rx: Regex): Boolean {
+            val out = rx.replace(s) { it.groupValues[1] }
+            // zostać musi tytuł, a nie sam rok albo oznaczenie kraju
+            if (out == s || normalizeText(out).replace(country, "").replace(year, "").replace(separators, "").isEmpty()) return false
+            s = out
+            return true
+        }
+        var found = movieRes.filter { cut(it.re) }.firstOrNull()
+        val extra = movieExtra.filter { cut(it.re) }
+        if (found == null && category != null) found = plain(category).let { c -> movieRes.firstOrNull { it.re.containsMatchIn(c) } }
+        return ParsedMovie(
+            groupKey(s),
+            (listOfNotNull(found?.label) + extra.map { it.label }).joinToString(" "),
+            (found?.rank ?: 2.0) + extra.sumOf { it.rank },
+        )
+    }
+
+    private val tag = Regex("(?:^|[^\\p{L}\\p{N}])(PL|AR|EN|UK|US|DE|FR|ES|IT|TR|RU|UA|NL|PT|BR|IN|GR|RO)(?=$|[^\\p{L}\\p{N}])")
+    private fun langOf(m: Movie, categories: Map<String, String>) =
+        (tag.find(m.name) ?: tag.find(categories[m.categoryId].orEmpty()))?.groupValues?.get(1)
+
+    /** Wszystkie wersje filmu, od najlepszej. */
+    fun movieVersions(movie: Movie, movies: List<Movie>, categories: Map<String, String>): List<MovieVersion> {
+        val me = parseMovie(movie.name, categories[movie.categoryId])
+        // najdłuższe słowo tytułu odsiewa resztę bez rozbierania dziesiątek tysięcy nazw
+        val words = me.key.split(" ")
+        val word = plain(movie.name).split(separators).filter { normalizeText(it) in words }.maxByOrNull { it.length }.orEmpty()
+        val lang = langOf(movie, categories)
+        val same = movies.mapNotNull { m ->
+            if (m.id == movie.id) return@mapNotNull MovieVersion(m, me.label, me.rank, "film ${me.key}")
+            if (!m.name.contains(word, ignoreCase = true)) return@mapNotNull null
+            val l = langOf(m, categories)
+            if (l != null && lang != null && l != lang) return@mapNotNull null
+            val p = parseMovie(m.name, categories[m.categoryId])
+            if (p.key == me.key) MovieVersion(m, p.label, p.rank, "film ${me.key}") else null
+        }
+        // film bez oznaczenia języka, a pozostałe są w kilku językach — nie mieszamy ich
+        val mixed = same.mapNotNull { langOf(it.movie, categories) }.distinct().size > 1
+        return (if (mixed) same.filter { langOf(it.movie, categories) == lang } else same).sortedByDescending { it.rank }
+    }
+
+    fun movieNames(list: List<MovieVersion>) = numbered(list.map { it.label })
+
+    /** Prawdziwa rozdzielczość → klasa: 3840×1600 → „4K”, 1920×804 → „FHD”. */
+    fun sizeClass(w: Int, h: Int) = when {
+        w <= 0 || h <= 0 -> ""
+        w >= 7000 || h >= 4000 -> "8K"
+        w >= 3200 || h >= 2000 -> "4K"
+        w >= 1800 || h >= 1000 -> "FHD"
+        w >= 1200 || h >= 700 -> "HD"
+        else -> "SD"
     }
 
     /** Zostawia pozycje, których nazwa zawiera wszystkie wpisane słowa. */

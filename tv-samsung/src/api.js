@@ -35,6 +35,13 @@ export function credentialsFromUrl(url) {
   return { type: "xtream", server: m[1], username: params.username, password: params.password };
 }
 
+/** Rozdzielczość z opisu filmu — tylko niektórzy dostawcy ją podają. */
+function videoSize(info) {
+  var v = info.video || {};
+  var w = parseInt(v.width || v.coded_width, 10), h = parseInt(v.height || v.coded_height, 10);
+  return w > 0 && h > 0 ? { w: w, h: h } : null;
+}
+
 export function Xtream(cfg) {
   var base = normalizeServer(cfg.server);
   var user = String(cfg.username || "").trim();
@@ -166,6 +173,7 @@ export function Xtream(cfg) {
           duration: str(info, "duration"),
           backdrop: firstImage(info.backdrop_path) || str(info, "movie_image"),
           rating: r && r !== "0" ? r : movie.rating,
+          size: videoSize(info),
         };
       });
     },

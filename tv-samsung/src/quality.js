@@ -101,3 +101,70 @@ export function variantNames(list, noName) {
     return seen[n] > 1 ? n + " (" + seen[n] + ")" : n;
   });
 }
+
+// ================= Filmy =================
+// Dostawcy dodają ten sam film kilka razy („Film 4K (2020)”, „Film (2020)” w kategorii „Filmy 4K”…).
+
+/** Jak re(), ale wielkość liter ma znaczenie: „Raw (2016)” czy „Low” to tytuły, nie oznaczenia. */
+function reCase(words) { return new RegExp(EDGE + "(?:" + words + ")" + END, "g"); }
+var MRES = [
+  { q: "8K", rank: 8, re: reCase("8[Kk]|4320p") },
+  { q: "4K", rank: 7, re: reCase("4[Kk]|UHD|2160p|ULTRA ?HD|Ultra ?HD") },
+  { q: "FHD", rank: 4, re: reCase("FHD|FULL ?HD|Full ?HD|1080[pi]") },
+  { q: "HD", rank: 3, re: reCase("HD|720p") },
+  { q: "SD", rank: 1, re: reCase("SD|576p|480p|360p") },
+];
+var MEXTRA = [
+  { q: "HDR", add: 0.3, re: reCase("HDR10\\+?|HDR|DOLBY VISION|Dolby Vision") },
+  { q: "HEVC", add: -0.05, re: reCase("HEVC|[HhXx]\\.?265") },
+  { q: "60fps", add: 0.2, re: reCase("(?:50|60) ?(?:FPS|fps)") },
+];
+
+/** Nazwa filmu → { key: do łączenia wersji, label, rank }. categoryName: oznaczenie bywa tylko w kategorii. */
+export function parseMovie(raw, categoryName) {
+  var s = plain(raw), found = null, extra = [];
+  function cut(rx) {
+    rx.lastIndex = 0;
+    var out = s.replace(rx, "$1");
+    // zostać musi tytuł, a nie sam rok albo oznaczenie kraju
+    if (out === s || !normalize(out).replace(/^\s*[[(|]?\s*[a-z]{2,3}\s*[\])|:–-]+/, "").replace(/\b(19|20)\d\d\b/g, "").replace(/[\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]+/g, "")) return false;
+    s = out;
+    return true;
+  }
+  MRES.forEach(function (r) { if (cut(r.re) && !found) found = r; });
+  MEXTRA.forEach(function (r) { if (cut(r.re)) extra.push(r); });
+  if (!found && categoryName) {
+    var c = plain(categoryName);
+    found = MRES.filter(function (r) { r.re.lastIndex = 0; return r.re.test(c); })[0] || null;
+  }
+  return {
+    key: groupKey(s),
+    label: [found ? found.q : ""].concat(extra.map(function (r) { return r.q; })).filter(Boolean).join(" "),
+    rank: extra.reduce(function (n, r) { return n + r.add; }, found ? found.rank : 2),
+  };
+}
+
+function plain(raw) {
+  return String(raw || "").replace(SUPER, function (x) { return " " + (x.normalize ? x.normalize("NFKC") : x) + " "; });
+}
+
+/** Wszystkie wersje filmu od najlepszej: [{ id, q, rank, movie }]. catName: id kategorii → nazwa. */
+export function movieVersions(movie, movies, catName) {
+  var me = parseMovie(movie.name, catName[movie.categoryId]);
+  // najdłuższe słowo tytułu odsiewa resztę bez kosztownego rozbierania dziesiątek tysięcy nazw
+  var keyWords = me.key.split(" ");
+  var word = plain(movie.name).toLowerCase().split(/[\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]+/).filter(function (w) { return keyWords.indexOf(normalize(w)) >= 0; })
+    .sort(function (a, b) { return b.length - a.length; })[0] || "";
+  var out = [], langs = {};
+  function known(l) { return l && l !== "?"; }
+  movies.forEach(function (m) {
+    if (m.id !== movie.id && (m.lang !== movie.lang && known(m.lang) && known(movie.lang) || m.name.toLowerCase().indexOf(word) < 0)) return;
+    var p = m.id === movie.id ? me : parseMovie(m.name, catName[m.categoryId]);
+    if (p.key !== me.key) return;
+    if (known(m.lang)) langs[m.lang] = 1;
+    out.push({ id: m.id, q: p.label, rank: p.rank, movie: m, gk: "film " + me.key });
+  });
+  // film bez oznaczenia języka, a pozostałe są w kilku językach — nie mieszamy ich
+  if (Object.keys(langs).length > 1) out = out.filter(function (v) { return v.movie.lang === movie.lang; });
+  return out.map(function (c, i) { return [c, i]; }).sort(function (a, b) { return b[0].rank - a[0].rank || a[1] - b[1]; }).map(function (x) { return x[0]; });
+}

@@ -90,6 +90,7 @@ import com.mojatv.app.MojaTvApp
 import com.mojatv.app.cast.CastPosition
 import com.mojatv.app.cast.Dlna
 import com.mojatv.app.cast.Renderer
+import androidx.compose.ui.draw.drawWithContent
 import com.mojatv.app.data.EpgProgram
 import com.mojatv.app.data.PlayItem
 import com.mojatv.app.ui.theme.MojaTvTheme
@@ -117,8 +118,11 @@ class PlayerActivity : ComponentActivity() {
 
     // ---- jakość kanału ----
     private var qualityDialog by mutableStateOf(false)
-    /** Prawdziwa wysokość obrazu (0 = jeszcze nieznana). */
+    /** Prawdziwa rozdzielczość obrazu (0 = jeszcze nieznana). */
+    private var videoWidth by mutableIntStateOf(0)
     private var videoHeight by mutableIntStateOf(0)
+    /** Poprzednia wersja filmu i miejsce, gdyby nowa nie działała. */
+    private var movieBack: Pair<PlayItem, Long>? = null
     private var failedVariants = emptySet<String>()
     private var stalls = 0
     private var startedAt = 0L
@@ -230,6 +234,7 @@ class PlayerActivity : ComponentActivity() {
         val item = repo.resolveLive(asked)
         if (item != asked) replaceItem(i, item)
         index = i
+        movieBack = null
         failedVariants = emptySet()
         resetVideoInfo()
         droppedFrames = 0
@@ -264,6 +269,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun resetVideoInfo() {
+        videoWidth = 0
         videoHeight = 0
         stalls = 0
         startedAt = System.currentTimeMillis()
@@ -300,13 +306,85 @@ class PlayerActivity : ComponentActivity() {
         return true
     }
 
-    /** Np. „FHD · 1080p ▾” — dotknięcie otwiera wybór jakości, gdy kanał ma kilka wersji. */
+    // ---------------- Jakość filmu ----------------
+
+    /** Ten sam film w innej jakości, od tego samego miejsca. */
+    private fun switchMovie(v: com.mojatv.app.data.Quality.MovieVersion) {
+        val old = current ?: return
+        val pos = if (castTarget != null) castPos?.positionMs ?: 0L else player.currentPosition
+        movieBack = old to pos
+        repo.rememberMovie(v)
+        playMovie(old.copy(key = "movie:" + v.movie.id, url = v.movie.url, title = v.movie.name, quality = v.label), pos)
+    }
+
+    private fun playMovie(item: PlayItem, pos: Long) {
+        current?.let { repo.storage.removeProgress(it.key) }
+        replaceItem(index, item)
+        error = null
+        triedHls = false
+        resetVideoInfo()
+        val tv = castTarget
+        if (tv != null) { castItem(tv, item, pos); return }
+        player.stop()
+        fixMode = if (isTv) repo.storage.videoFix(item.key) else 0
+        startMedia(item, pos)
+    }
+
+    /** Nowa wersja filmu nie działa → wracamy do poprzedniej. */
+    private fun previousMovie(): Boolean {
+        val (item, pos) = movieBack ?: return false
+        movieBack = null
+        if (System.currentTimeMillis() - startedAt > 40_000) return false // grała dobrze, to inny problem
+        repo.movieVersions(item.key.removePrefix("movie:")).firstOrNull { "movie:" + it.movie.id == item.key }?.let { repo.rememberMovie(it) }
+        Toast.makeText(this, "Ta wersja nie działa. Włączam: ${item.quality.ifEmpty { "Standard" }}", Toast.LENGTH_SHORT).show()
+        playMovie(item, pos)
+        return true
+    }
+
+    private fun isMovie(item: PlayItem) = item.kind == com.mojatv.app.data.ContentKind.MOVIE
+
+    @Composable
+    private fun MovieQualityDialog(item: PlayItem) {
+        val id = item.key.removePrefix("movie:")
+        val list = remember(id) { repo.movieVersions(id) }
+        val names = com.mojatv.app.data.Quality.movieNames(list)
+        val now = listOfNotNull("teraz", if (videoHeight > 0) "$videoWidth×$videoHeight" else null).joinToString(" · ")
+        // rozdzielczość pozostałych wersji, jeśli dostawca ją podaje
+        val sizes = remember(id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+        LaunchedEffect(id) {
+            list.take(8).forEach { v -> if (v.movie.id != id) repo.movieDetail(v.movie).resolution?.let { sizes[v.movie.id] = it } }
+        }
+        AlertDialog(
+            onDismissRequest = { qualityDialog = false },
+            title = { Text("Jakość") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    list.forEachIndexed { i, v ->
+                        val on = v.movie.id == id
+                        val name = if (list.size == 1 && v.label.isEmpty()) {
+                            com.mojatv.app.data.Quality.sizeClass(videoWidth, videoHeight).ifEmpty { "Standard" }
+                        } else names[i]
+                        TrackRow(name, on, if (on) now else sizes[v.movie.id].orEmpty()) {
+                            qualityDialog = false
+                            if (!on) switchMovie(v)
+                        }
+                    }
+                    if (list.size < 2) Text("Dostawca ma ten film tylko w tej wersji.", color = Color(0xFF9BA3AF), fontSize = 14.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { qualityDialog = false }) { Text("Zamknij") } },
+        )
+    }
+
+    /** Np. „FHD · 1920×1080 ▾” — dotknięcie otwiera wybór jakości, gdy kanał ma kilka wersji. */
     @Composable
     private fun QualityChip(item: PlayItem, big: Boolean = false) {
-        val many = item.kind == com.mojatv.app.data.ContentKind.LIVE && repo.variants(item).size > 1
+        val many = isMovie(item) || item.kind == com.mojatv.app.data.ContentKind.LIVE && repo.variants(item).size > 1
+        // film: klasa według prawdziwego obrazu, a nie nazwy od dostawcy
+        val real = com.mojatv.app.data.Quality.sizeClass(videoWidth, videoHeight)
         val text = listOfNotNull(
-            item.quality.ifEmpty { if (many) "Jakość" else null },
-            videoHeight.takeIf { it > 0 }?.let { "${it}p" },
+            (if (item.isLive) item.quality.ifEmpty { real } else real).ifEmpty { if (many) "Jakość" else null },
+            if (videoHeight > 0) "$videoWidth×$videoHeight" else null,
         ).joinToString(" · ")
         if (text.isEmpty()) return
         Text(
@@ -475,11 +553,14 @@ class PlayerActivity : ComponentActivity() {
                     }
                 }
                 item.isLive && tryNextVariant(item) -> Unit
+                previousMovie() -> Unit
                 else -> error = describe(e)
             }
         }
 
         override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+            // piksele nie zawsze są kwadratowe, ale tu pokazujemy to, co naprawdę jest w pliku
+            videoWidth = size.width
             videoHeight = size.height
         }
 
@@ -715,6 +796,9 @@ class PlayerActivity : ComponentActivity() {
         return false
     }
 
+    /** Okno z dźwiękiem i napisami razem (telefon). */
+    private val ALL_TRACKS = -100
+
     private enum class TvUi { HIDDEN, INFO, FULL }
 
     /** Opis kanału na chwilę (po zmianie kanału, przewinięciu) — sam znika. */
@@ -858,7 +942,7 @@ class PlayerActivity : ComponentActivity() {
             if (castDialog) CastDialog()
             if (tvMenu && item != null) TvMenu(item)
             tracksDialog?.let { TracksDialog(it) }
-            if (qualityDialog && item != null) QualityDialog(item)
+            if (qualityDialog && item != null) { if (isMovie(item)) MovieQualityDialog(item) else QualityDialog(item) }
             if (showStats && !inPip) StatsOverlay(Modifier.align(Alignment.BottomStart))
             if (recordDialog && item != null) {
                 com.mojatv.app.ui.ChannelGuide(item, onDismiss = { recordDialog = false }, onStartedNow = {
@@ -1020,7 +1104,7 @@ class PlayerActivity : ComponentActivity() {
                         if (item.kind == com.mojatv.app.data.ContentKind.LIVE) {
                             TvBarButton(Icons.Filled.FiberManualRecord, "Program TV") { recordDialog = true }
                         }
-                        if (item.isLive && repo.variants(item).size > 1) {
+                        if (isMovie(item) || item.isLive && repo.variants(item).size > 1) {
                             TvBarButton(Icons.Filled.HighQuality, "Jakość") { qualityDialog = true }
                         }
                         TvBarButton(Icons.Filled.Audiotrack, "Dźwięk") { tracksDialog = androidx.media3.common.C.TRACK_TYPE_AUDIO }
@@ -1107,66 +1191,104 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
-    /** Wybór języka dźwięku albo napisów (ścieżki zapisane w filmie / strumieniu). */
+    /** Wybór języka dźwięku i / albo napisów (ścieżki zapisane w filmie / strumieniu). */
     @Composable
     private fun TracksDialog(type: Int) {
-        val isText = type == androidx.media3.common.C.TRACK_TYPE_TEXT
-        val names = remember { androidx.media3.ui.DefaultTrackNameProvider(resources) }
-        val groups = player.currentTracks.groups.filter { it.type == type }
-        val opts = buildList {
-            groups.forEach { g ->
-                for (i in 0 until g.length) {
-                    if (!g.isTrackSupported(i)) continue
-                    add(Opt(names.getTrackName(g.getTrackFormat(i)), g, i, g.isTrackSelected(i)))
-                }
-            }
-        }
-        val anySelected = opts.any { it.selected }
-        val title = if (isText) "Napisy" else "Język / ścieżka dźwiękowa"
-
+        val audio = androidx.media3.common.C.TRACK_TYPE_AUDIO
+        val text = androidx.media3.common.C.TRACK_TYPE_TEXT
         AlertDialog(
             onDismissRequest = { tracksDialog = null },
-            title = { Text(title) },
+            title = { Text(if (type == text) "Napisy" else if (type == audio) "Język / ścieżka dźwiękowa" else "Dźwięk i napisy") },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (opts.isEmpty()) {
-                        Text(
-                            if (isText) "Ten film nie ma wbudowanych napisów."
-                            else "Ten materiał ma tylko jedną ścieżkę dźwiękową.",
-                        )
-                    }
-                    if (isText && opts.isNotEmpty()) {
-                        TrackRow("Wyłączone", !anySelected) {
-                            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                                .clearOverridesOfType(type)
-                                .setTrackTypeDisabled(type, true)
-                                .build()
-                            repo.storage.prefTextLang = null
-                            tracksDialog = null
+                val scroll = rememberScrollState()
+                Column(
+                    Modifier
+                        .drawWithContent {
+                            drawContent()
+                            // suwak, gdy lista jest dłuższa niż okno
+                            if (scroll.maxValue > 0) {
+                                val h = size.height * size.height / (size.height + scroll.maxValue)
+                                val y = (size.height - h) * scroll.value / scroll.maxValue
+                                drawRect(Color(0x33FFFFFF), androidx.compose.ui.geometry.Offset(size.width - 4.dp.toPx(), 0f), androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
+                                drawRect(Color(0xFFE5484D), androidx.compose.ui.geometry.Offset(size.width - 4.dp.toPx(), y), androidx.compose.ui.geometry.Size(4.dp.toPx(), h))
+                            }
                         }
-                    }
-                    opts.forEach { o ->
-                        TrackRow(o.label, o.selected) {
-                            val g = o.group ?: return@TrackRow
-                            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                                .setTrackTypeDisabled(type, false)
-                                .setOverrideForType(androidx.media3.common.TrackSelectionOverride(g.mediaTrackGroup, o.index))
-                                .build()
-                            val lang = g.getTrackFormat(o.index).language
-                            if (isText) repo.storage.prefTextLang = lang else repo.storage.prefAudioLang = lang
-                            tracksDialog = null
-                        }
-                    }
+                        .verticalScroll(scroll)
+                        .padding(end = 10.dp),
+                ) {
+                    if (type == ALL_TRACKS) Text("Dźwięk", fontWeight = FontWeight.Bold)
+                    if (type != text) TrackList(audio)
+                    if (type == ALL_TRACKS) Text("Napisy", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+                    if (type != audio) TrackList(text)
                 }
             },
             confirmButton = { TextButton(onClick = { tracksDialog = null }) { Text("Zamknij") } },
         )
     }
 
-    private class Opt(val label: String, val group: androidx.media3.common.Tracks.Group?, val index: Int, val selected: Boolean)
+    @Composable
+    private fun TrackList(type: Int) {
+        val isText = type == androidx.media3.common.C.TRACK_TYPE_TEXT
+        val opts = trackOptions(type)
+        if (opts.isEmpty()) {
+            Text(if (isText) "Ten film nie ma wbudowanych napisów." else "Ten materiał ma tylko jedną ścieżkę dźwiękową.")
+            return
+        }
+        if (isText) {
+            TrackRow("Wyłączone", opts.none { it.selected }) {
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(type)
+                    .setTrackTypeDisabled(type, true)
+                    .build()
+                repo.storage.prefTextLang = null
+                tracksDialog = null
+            }
+        }
+        opts.forEach { o ->
+            TrackRow(o.label, o.selected, o.note) {
+                val g = o.group ?: return@TrackRow
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(type, false)
+                    .setOverrideForType(androidx.media3.common.TrackSelectionOverride(g.mediaTrackGroup, o.index))
+                    .build()
+                val lang = g.getTrackFormat(o.index).language
+                if (isText) repo.storage.prefTextLang = lang else repo.storage.prefAudioLang = lang
+                tracksDialog = null
+            }
+        }
+    }
+
+    /** Nazwy ścieżek po polsku: „Polski · Lektor” z dopiskiem „5.1”; bez języka: „Napisy 3 — język nieoznaczony”. */
+    private fun trackOptions(type: Int): List<Opt> {
+        val isText = type == androidx.media3.common.C.TRACK_TYPE_TEXT
+        val pl = java.util.Locale("pl")
+        val seen = HashMap<String, Int>()
+        val out = ArrayList<Opt>()
+        player.currentTracks.groups.filter { it.type == type }.forEach { g ->
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                val f = g.getTrackFormat(i)
+                val code = f.language?.takeIf { it.isNotBlank() && it != "und" && it != "unk" && it != "mul" && it != "zxx" }
+                val lang = code?.let { java.util.Locale.forLanguageTag(it).getDisplayName(pl).ifBlank { it } }
+                    ?.replaceFirstChar { it.titlecase(pl) }
+                val forced = (f.selectionFlags and androidx.media3.common.C.SELECTION_FLAG_FORCED) != 0
+                val extra = listOfNotNull(f.label?.trim()?.ifEmpty { null }, if (forced && f.label?.contains("forced", true) != true) "wymuszone" else null)
+                    .filter { !it.equals(lang, true) }
+                val base = (listOf(lang ?: ((if (isText) "Napisy " else "Ścieżka ") + (out.size + 1))) + extra).joinToString(" · ")
+                val n = (seen[base] ?: 0) + 1
+                seen[base] = n
+                val channels = when (f.channelCount) { 1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> null }
+                val note = listOfNotNull(channels.takeIf { !isText }, "język nieoznaczony".takeIf { lang == null && extra.isEmpty() }).joinToString(" · ")
+                out += Opt(if (n > 1) "$base ($n)" else base, note, g, i, g.isTrackSelected(i))
+            }
+        }
+        return out
+    }
+
+    private class Opt(val label: String, val note: String, val group: androidx.media3.common.Tracks.Group?, val index: Int, val selected: Boolean)
 
     @Composable
-    private fun TrackRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    private fun TrackRow(label: String, selected: Boolean, note: String = "", onClick: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1177,7 +1299,10 @@ class PlayerActivity : ComponentActivity() {
         ) {
             androidx.compose.material3.RadioButton(selected = selected, onClick = null)
             Spacer(Modifier.width(10.dp))
-            Text(label)
+            Column {
+                Text(label)
+                if (note.isNotEmpty()) Text(note, color = Color(0xFF9BA3AF), fontSize = 13.sp)
+            }
         }
     }
 
@@ -1296,6 +1421,11 @@ class PlayerActivity : ComponentActivity() {
             if (item.kind == com.mojatv.app.data.ContentKind.LIVE) {
                 IconButton(onClick = { recordDialog = true }) {
                     Icon(Icons.Filled.FiberManualRecord, "Program i nagrywanie", tint = Color(0xFFE5484D))
+                }
+            }
+            if (player.currentTracks.groups.any { it.type == androidx.media3.common.C.TRACK_TYPE_TEXT || it.type == androidx.media3.common.C.TRACK_TYPE_AUDIO }) {
+                IconButton(onClick = { tracksDialog = ALL_TRACKS }) {
+                    Icon(Icons.Filled.Subtitles, "Dźwięk i napisy", tint = Color.White)
                 }
             }
             IconButton(onClick = { castDialog = true }) {

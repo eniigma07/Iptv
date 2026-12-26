@@ -28,7 +28,7 @@ function ask(lang, titles, get) {
   var list = Object.keys(titles);
   if (!list.length) return Promise.resolve({});
   var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1" +
-    "&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=250&pilimit=50&titles=" +
+    "&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=330&pilimit=50&titles=" +
     encodeURIComponent(list.join("|"));
   return get(url, 12000).then(function (r) {
     var q = (r && r.query) || {}, pages = {}, move = {}, out = {};
@@ -71,7 +71,7 @@ var cache = null;
 
 /** Jak findPhotos, ale z pamięcią: znalezione 90 dni, brak zdjęcia 14 dni. */
 export function actorPhotos(names) {
-  if (!cache) cache = store.get("actors", {});
+  if (!cache) cache = store.get("actors2", {});
   var now = Date.now(), out = {};
   var missing = names.filter(function (n) {
     var c = cache[n];
@@ -84,7 +84,8 @@ export function actorPhotos(names) {
     missing.forEach(function (n) { cache[n] = [r[n] || "", now]; if (r[n]) out[n] = r[n]; });
     var keys = Object.keys(cache);
     if (keys.length > 800) keys.sort(function (a, b) { return cache[a][1] - cache[b][1]; }).slice(0, keys.length - 700).forEach(function (k) { delete cache[k]; });
-    store.set("actors", cache);
+    store.set("actors2", cache);
+    store.set("actors", null); // zdjęcia w starym, mniejszym rozmiarze
     return out;
   }, function () { return out; });
 }

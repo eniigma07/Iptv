@@ -9,6 +9,8 @@ import { categoryColumn } from "./live.js";
 import { langBar } from "./langs.js";
 import { parseCast, actorPhotos } from "../actors.js";
 import { searchField, filterByName } from "./filter.js";
+import { variantNames } from "../quality.js";
+import { sizeText } from "../tracks.js";
 import { t } from "../i18n.js";
 
 var ALL = "__all", FAV = "__fav";
@@ -232,41 +234,72 @@ function favButton(item) {
 export function openMovie(movie, onChanged) {
   var ov = overlay();
   var item = movieItem(movie);
+  var versions = repo.movieVersions(movie.id);
+  var names = variantNames(versions, t("Standard"));
   ov.content.innerHTML = header(movie, [formatRating(movie.rating)]);
   var btns = ov.content.querySelector(".d-buttons");
 
   function renderButtons() {
     btns.innerHTML = "";
-    var p = repo.progressOf(item.key);
+    var p = repo.movieProgress(movie.id);
     var resume = p && !p.finished && p.pos > 30000;
+    var version = repo.movieVersionFor(movie.id);
+    function start(from) {
+      var it = version ? Object.assign(movieItem(version.movie), { q: version.q, fav: item }) : item;
+      Player.play([it], 0, from, afterPlay);
+    }
     var play = el('<div class="btn primary f">' + icon("play") + "<span>" + esc(resume ? t("Wznów od {time}", { time: formatClock(p.pos) }) : t("Odtwórz")) + "</span></div>");
-    play.onEnter = function () { Player.play([item], 0, -1, afterPlay); };
+    play.onEnter = function () { start(resume ? p.pos : 0); };
     btns.appendChild(play);
     if (resume) {
       var again = el('<div class="btn f">' + esc(t("Od początku")) + "</div>");
-      again.onEnter = function () { Player.play([item], 0, 0, afterPlay); };
+      again.onEnter = function () { start(0); };
       btns.appendChild(again);
     }
     btns.appendChild(favButton(item));
+    if (versions.length > 1) {
+      // każde OK włącza następną wersję
+      var at = versions.map(function (v) { return v.id; }).indexOf(version.id);
+      var qb = el('<div class="btn f d-quality">' + icon("quality") + "<span>" + esc(t("Jakość: {q}", { q: names[at] })) + "</span></div>");
+      qb.onEnter = function () {
+        repo.rememberVariant(versions[0].gk, versions[(at + 1) % versions.length].id);
+        renderButtons();
+        nav.focus(btns.querySelector(".d-quality"));
+        details();
+      };
+      btns.appendChild(qb);
+    }
   }
   function afterPlay() {
     renderButtons();
     nav.focusFirst(btns);
+    details();
     if (onChanged) onChanged();
   }
   renderButtons();
   nav.focusFirst(btns);
+  details();
 
-  repo.movieDetail(movie).then(function (d) {
+  function details() { repo.movieDetail(movie).then(function (d) {
     if (!ov.root.parentNode) return;
     setBg(ov.bg, d.backdrop || movie.poster);
-    ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre]
-      .filter(Boolean).map(esc).join("<span class='dot'>·</span>");
+    var v = repo.movieVersionFor(movie.id);
+    var meta = function (size) {
+      ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre, sizeText(size)]
+        .filter(Boolean).map(esc).join("<span class='dot'>·</span>");
+    };
+    if (!v || v.id === movie.id) meta(d.size);
+    else {
+      meta(null);
+      repo.movieDetail(v.movie).then(function (o) { if (ov.root.parentNode && repo.movieVersionFor(movie.id).id === v.id) meta(o.size); });
+    }
+    if (ov.filled) return;
+    ov.filled = true;
     ov.content.querySelector(".d-plot").textContent = d.plot || "";
     ov.content.querySelector(".d-extra").innerHTML =
       (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "");
     castRow(ov.content.querySelector(".d-extra"), d.cast);
-  });
+  }); }
 }
 
 export function openSeries(series, onChanged) {

@@ -410,7 +410,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             } : title || {};
             title.text = title.text || null;
             title.id = title.text ? title.id || "qrcode-title" : null;
-            var size = _this.getModuleCount() * cellSize + margin * 2;
+            var size2 = _this.getModuleCount() * cellSize + margin * 2;
             var c,
               mc,
               r,
@@ -419,8 +419,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               rect;
             rect = "l" + cellSize + ",0 0," + cellSize + " -" + cellSize + ",0 0,-" + cellSize + "z ";
             qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
-            qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : "";
-            qrSvg += ' viewBox="0 0 ' + size + " " + size + '" ';
+            qrSvg += !opts.scalable ? ' width="' + size2 + 'px" height="' + size2 + 'px"' : "";
+            qrSvg += ' viewBox="0 0 ' + size2 + " " + size2 + '" ';
             qrSvg += ' preserveAspectRatio="xMinYMin meet"';
             qrSvg += title.text || alt.text ? ' role="img" aria-labelledby="' + escapeXml([title.id, alt.id].join(" ").trim()) + '"' : "";
             qrSvg += ">";
@@ -444,10 +444,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           _this.createDataURL = function (cellSize, margin) {
             cellSize = cellSize || 2;
             margin = typeof margin == "undefined" ? cellSize * 4 : margin;
-            var size = _this.getModuleCount() * cellSize + margin * 2;
+            var size2 = _this.getModuleCount() * cellSize + margin * 2;
             var min = margin;
-            var max = size - margin;
-            return createDataURL(size, size, function (x, y) {
+            var max = size2 - margin;
+            return createDataURL(size2, size2, function (x, y) {
               if (min <= x && x < max && min <= y && y < max) {
                 var c = Math.floor((x - min) / cellSize);
                 var r = Math.floor((y - min) / cellSize);
@@ -460,17 +460,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           _this.createImgTag = function (cellSize, margin, alt) {
             cellSize = cellSize || 2;
             margin = typeof margin == "undefined" ? cellSize * 4 : margin;
-            var size = _this.getModuleCount() * cellSize + margin * 2;
+            var size2 = _this.getModuleCount() * cellSize + margin * 2;
             var img2 = "";
             img2 += "<img";
             img2 += ' src="';
             img2 += _this.createDataURL(cellSize, margin);
             img2 += '"';
             img2 += ' width="';
-            img2 += size;
+            img2 += size2;
             img2 += '"';
             img2 += ' height="';
-            img2 += size;
+            img2 += size2;
             img2 += '"';
             if (alt) {
               img2 += ' alt="';
@@ -507,9 +507,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           var _createHalfASCII = function _createHalfASCII(margin) {
             var cellSize = 1;
             margin = typeof margin == "undefined" ? cellSize * 2 : margin;
-            var size = _this.getModuleCount() * cellSize + margin * 2;
+            var size2 = _this.getModuleCount() * cellSize + margin * 2;
             var min = margin;
-            var max = size - margin;
+            var max = size2 - margin;
             var y, x, r1, r2, p2;
             var blocks = {
               "██": "█",
@@ -523,11 +523,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               " █": " ",
               "  ": " "
             };
-            var ascii = "";
-            for (y = 0; y < size; y += 2) {
+            var ascii2 = "";
+            for (y = 0; y < size2; y += 2) {
               r1 = Math.floor((y - min) / cellSize);
               r2 = Math.floor((y + 1 - min) / cellSize);
-              for (x = 0; x < size; x += 1) {
+              for (x = 0; x < size2; x += 1) {
                 p2 = "█";
                 if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
                   p2 = " ";
@@ -537,14 +537,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
                 } else {
                   p2 += "█";
                 }
-                ascii += margin < 1 && y + 1 >= max ? blocksLastLineNoMargin[p2] : blocks[p2];
+                ascii2 += margin < 1 && y + 1 >= max ? blocksLastLineNoMargin[p2] : blocks[p2];
               }
-              ascii += "\n";
+              ascii2 += "\n";
             }
-            if (size % 2 && margin > 0) {
-              return ascii.substring(0, ascii.length - size - 1) + Array(size + 1).join("▀");
+            if (size2 % 2 && margin > 0) {
+              return ascii2.substring(0, ascii2.length - size2 - 1) + Array(size2 + 1).join("▀");
             }
-            return ascii.substring(0, ascii.length - 1);
+            return ascii2.substring(0, ascii2.length - 1);
           };
           _this.createASCII = function (cellSize, margin) {
             cellSize = cellSize || 1;
@@ -553,18 +553,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             }
             cellSize -= 1;
             margin = typeof margin == "undefined" ? cellSize * 2 : margin;
-            var size = _this.getModuleCount() * cellSize + margin * 2;
+            var size2 = _this.getModuleCount() * cellSize + margin * 2;
             var min = margin;
-            var max = size - margin;
+            var max = size2 - margin;
             var y, x, r, p2;
             var white = Array(cellSize + 1).join("██");
             var black = Array(cellSize + 1).join("  ");
-            var ascii = "";
+            var ascii2 = "";
             var line = "";
-            for (y = 0; y < size; y += 1) {
+            for (y = 0; y < size2; y += 1) {
               r = Math.floor((y - min) / cellSize);
               line = "";
-              for (x = 0; x < size; x += 1) {
+              for (x = 0; x < size2; x += 1) {
                 p2 = 1;
                 if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
                   p2 = 0;
@@ -572,10 +572,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
                 line += p2 ? white : black;
               }
               for (r = 0; r < cellSize; r += 1) {
-                ascii += line + "\n";
+                ascii2 += line + "\n";
               }
             }
-            return ascii.substring(0, ascii.length - 1);
+            return ascii2.substring(0, ascii2.length - 1);
           };
           _this.renderTo2dContext = function (context, cellSize) {
             cellSize = cellSize || 2;
@@ -1385,10 +1385,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           };
           return _this;
         };
-        var gifImage = function gifImage(width, height2) {
+        var gifImage = function gifImage(width, height) {
           var _width = width;
-          var _height = height2;
-          var _data = new Array(width * height2);
+          var _height = height;
+          var _data = new Array(width * height);
           var _this = {};
           _this.setPixel = function (x, y, pixel) {
             _data[y * _width + x] = pixel;
@@ -1513,9 +1513,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           };
           return _this;
         };
-        var createDataURL = function createDataURL(width, height2, getPixel) {
-          var gif = gifImage(width, height2);
-          for (var y = 0; y < height2; y += 1) {
+        var createDataURL = function createDataURL(width, height, getPixel) {
+          var gif = gifImage(width, height);
+          for (var y = 0; y < height; y += 1) {
             for (var x = 0; x < width; x += 1) {
               gif.setPixel(x, y, getPixel(x, y));
             }
@@ -1535,20 +1535,20 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       !function () {
         qrcode2.stringToBytesFuncs["UTF-8"] = function (s) {
           function toUTF8Array(str2) {
-            var utf8 = [];
+            var utf82 = [];
             for (var i = 0; i < str2.length; i++) {
               var charcode = str2.charCodeAt(i);
-              if (charcode < 128) utf8.push(charcode);else if (charcode < 2048) {
-                utf8.push(192 | charcode >> 6, 128 | charcode & 63);
+              if (charcode < 128) utf82.push(charcode);else if (charcode < 2048) {
+                utf82.push(192 | charcode >> 6, 128 | charcode & 63);
               } else if (charcode < 55296 || charcode >= 57344) {
-                utf8.push(224 | charcode >> 12, 128 | charcode >> 6 & 63, 128 | charcode & 63);
+                utf82.push(224 | charcode >> 12, 128 | charcode >> 6 & 63, 128 | charcode & 63);
               } else {
                 i++;
                 charcode = 65536 + ((charcode & 1023) << 10 | str2.charCodeAt(i) & 1023);
-                utf8.push(240 | charcode >> 18, 128 | charcode >> 12 & 63, 128 | charcode >> 6 & 63, 128 | charcode & 63);
+                utf82.push(240 | charcode >> 18, 128 | charcode >> 12 & 63, 128 | charcode >> 6 & 63, 128 | charcode & 63);
               }
             }
-            return utf8;
+            return utf82;
           }
           return toUTF8Array(s);
         };
@@ -2091,7 +2091,37 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Obraz stanął — naprawiam…": "Picture froze — fixing…",
     "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "The movie isn't loading. Try again in a moment.",
     "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream.",
-    "Ta playlista nie ma programu TV.": "This playlist has no TV guide."
+    "Ta playlista nie ma programu TV.": "This playlist has no TV guide.",
+    "Islandzki": "Icelandic",
+    "Chorwacki": "Croatian",
+    "Serbski": "Serbian",
+    "Bośniacki": "Bosnian",
+    "Słoweński": "Slovenian",
+    "Macedoński": "Macedonian",
+    "Litewski": "Lithuanian",
+    "Łotewski": "Latvian",
+    "Estoński": "Estonian",
+    "Kataloński": "Catalan",
+    "Baskijski": "Basque",
+    "Galicyjski": "Galician",
+    "Hindi": "Hindi",
+    "Bengalski": "Bengali",
+    "Tamilski": "Tamil",
+    "Telugu": "Telugu",
+    "Malajalam": "Malayalam",
+    "Tajski": "Thai",
+    "Wietnamski": "Vietnamese",
+    "Indonezyjski": "Indonesian",
+    "Malajski": "Malay",
+    "Filipiński": "Filipino",
+    "Gruziński": "Georgian",
+    "Ormiański": "Armenian",
+    "Azerski": "Azerbaijani",
+    "Łaciński": "Latin",
+    "Jakość: {q}": "Quality: {q}",
+    "język nieoznaczony": "language not marked",
+    "wymuszone": "forced",
+    "Dostawca ma ten film tylko w tej wersji.": "Your provider has this movie only in this version."
   };
 
   // src/i18n/ar.js
@@ -2390,7 +2420,37 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Obraz stanął — naprawiam…": "توقفت الصورة — جارٍ الإصلاح…",
     "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "لا يتم تحميل الفيلم. حاول بعد قليل.",
     "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث.",
-    "Ta playlista nie ma programu TV.": "لا يوجد دليل برامج لهذه القائمة."
+    "Ta playlista nie ma programu TV.": "لا يوجد دليل برامج لهذه القائمة.",
+    "Islandzki": "الآيسلندية",
+    "Chorwacki": "الكرواتية",
+    "Serbski": "الصربية",
+    "Bośniacki": "البوسنية",
+    "Słoweński": "السلوفينية",
+    "Macedoński": "المقدونية",
+    "Litewski": "الليتوانية",
+    "Łotewski": "اللاتفية",
+    "Estoński": "الإستونية",
+    "Kataloński": "الكتالونية",
+    "Baskijski": "الباسكية",
+    "Galicyjski": "الجاليكية",
+    "Hindi": "الهندية",
+    "Bengalski": "البنغالية",
+    "Tamilski": "التاميلية",
+    "Telugu": "التيلوغوية",
+    "Malajalam": "المالايالامية",
+    "Tajski": "التايلاندية",
+    "Wietnamski": "الفيتنامية",
+    "Indonezyjski": "الإندونيسية",
+    "Malajski": "الملايوية",
+    "Filipiński": "الفلبينية",
+    "Gruziński": "الجورجية",
+    "Ormiański": "الأرمنية",
+    "Azerski": "الأذربيجانية",
+    "Łaciński": "اللاتينية",
+    "Jakość: {q}": "الجودة: {q}",
+    "język nieoznaczony": "اللغة غير محددة",
+    "wymuszone": "إجبارية",
+    "Dostawca ma ten film tylko w tej wersji.": "هذا الفيلم متوفر لدى المزوّد بهذه النسخة فقط."
   };
 
   // src/i18n.js
@@ -2924,6 +2984,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       password: params.password
     };
   }
+  function videoSize(info) {
+    var v = info.video || {};
+    var w = parseInt(v.width || v.coded_width, 10),
+      h = parseInt(v.height || v.coded_height, 10);
+    return w > 0 && h > 0 ? {
+      w,
+      h
+    } : null;
+  }
   function Xtream(cfg) {
     var base = normalizeServer(cfg.server);
     var user = String(cfg.username || "").trim();
@@ -3071,7 +3140,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             year: date ? date.slice(0, 4) : null,
             duration: str(info, "duration"),
             backdrop: firstImage(info.backdrop_path) || str(info, "movie_image"),
-            rating: r && r !== "0" ? r : movie.rating
+            rating: r && r !== "0" ? r : movie.rating,
+            size: videoSize(info)
           };
         });
       },
@@ -3691,6 +3761,119 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return seen[n] > 1 ? n + " (" + seen[n] + ")" : n;
     });
   }
+  function reCase(words) {
+    return new RegExp(EDGE + "(?:" + words + ")" + END, "g");
+  }
+  var MRES = [{
+    q: "8K",
+    rank: 8,
+    re: reCase("8[Kk]|4320p")
+  }, {
+    q: "4K",
+    rank: 7,
+    re: reCase("4[Kk]|UHD|2160p|ULTRA ?HD|Ultra ?HD")
+  }, {
+    q: "FHD",
+    rank: 4,
+    re: reCase("FHD|FULL ?HD|Full ?HD|1080[pi]")
+  }, {
+    q: "HD",
+    rank: 3,
+    re: reCase("HD|720p")
+  }, {
+    q: "SD",
+    rank: 1,
+    re: reCase("SD|576p|480p|360p")
+  }];
+  var MEXTRA = [{
+    q: "HDR",
+    add: 0.3,
+    re: reCase("HDR10\\+?|HDR|DOLBY VISION|Dolby Vision")
+  }, {
+    q: "HEVC",
+    add: -0.05,
+    re: reCase("HEVC|[HhXx]\\.?265")
+  }, {
+    q: "60fps",
+    add: 0.2,
+    re: reCase("(?:50|60) ?(?:FPS|fps)")
+  }];
+  function parseMovie(raw, categoryName) {
+    var s = plain(raw),
+      found = null,
+      extra = [];
+    function cut(rx) {
+      rx.lastIndex = 0;
+      var out = s.replace(rx, "$1");
+      if (out === s || !normalize(out).replace(/^\s*[[(|]?\s*[a-z]{2,3}\s*[\])|:–-]+/, "").replace(/\b(19|20)\d\d\b/g, "").replace(/[\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]+/g, "")) return false;
+      s = out;
+      return true;
+    }
+    MRES.forEach(function (r) {
+      if (cut(r.re) && !found) found = r;
+    });
+    MEXTRA.forEach(function (r) {
+      if (cut(r.re)) extra.push(r);
+    });
+    if (!found && categoryName) {
+      var c = plain(categoryName);
+      found = MRES.filter(function (r) {
+        r.re.lastIndex = 0;
+        return r.re.test(c);
+      })[0] || null;
+    }
+    return {
+      key: groupKey(s),
+      label: [found ? found.q : ""].concat(extra.map(function (r) {
+        return r.q;
+      })).filter(Boolean).join(" "),
+      rank: extra.reduce(function (n, r) {
+        return n + r.add;
+      }, found ? found.rank : 2)
+    };
+  }
+  function plain(raw) {
+    return String(raw || "").replace(SUPER, function (x) {
+      return " " + (x.normalize ? x.normalize("NFKC") : x) + " ";
+    });
+  }
+  function _movieVersions(movie, movies, catName) {
+    var me = parseMovie(movie.name, catName[movie.categoryId]);
+    var keyWords = me.key.split(" ");
+    var word = plain(movie.name).toLowerCase().split(/[\s|:\-–—_.,()[\]{}•★⭐✦»«>#/┃│▎▏║*]+/).filter(function (w) {
+      return keyWords.indexOf(normalize(w)) >= 0;
+    }).sort(function (a, b) {
+      return b.length - a.length;
+    })[0] || "";
+    var out = [],
+      langs = {};
+    function known(l) {
+      return l && l !== "?";
+    }
+    movies.forEach(function (m) {
+      if (m.id !== movie.id && (m.lang !== movie.lang && known(m.lang) && known(movie.lang) || m.name.toLowerCase().indexOf(word) < 0)) return;
+      var p2 = m.id === movie.id ? me : parseMovie(m.name, catName[m.categoryId]);
+      if (p2.key !== me.key) return;
+      if (known(m.lang)) langs[m.lang] = 1;
+      out.push({
+        id: m.id,
+        q: p2.label,
+        rank: p2.rank,
+        movie: m,
+        gk: "film " + me.key
+      });
+    });
+    if (Object.keys(langs).length > 1) out = out.filter(function (v) {
+      return v.movie.lang === movie.lang;
+    });
+    return out.map(function (c, i) {
+      return [c, i];
+    }).sort(function (a, b) {
+      return b[0].rank - a[0].rank || a[1] - b[1];
+    }).map(function (x) {
+      return x[0];
+    });
+  }
 
   // src/xmltv.js
   var HORIZON = 12 * 36e5;
@@ -3791,13 +3974,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return fetch(url).then(function (res) {
       if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
       var parser = xmltvParser(ids, names, Date.now());
-      var reader = res.body.getReader();
-      return reader.read().then(function (first) {
+      var reader2 = res.body.getReader();
+      return reader2.read().then(function (first) {
         if (first.done) return {};
         var gz = first.value[0] === 31 && first.value[1] === 139;
         if (gz) {
           if (!window.DecompressionStream) throw new Error("gzip");
-          var raw = reader;
+          var raw = reader2;
           var src = new ReadableStream({
             start: function start(c) {
               c.enqueue(first.value);
@@ -3808,7 +3991,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               });
             }
           });
-          reader = src.pipeThrough(new window.DecompressionStream("gzip")).getReader();
+          reader2 = src.pipeThrough(new window.DecompressionStream("gzip")).getReader();
           first = null;
         }
         var dec = new TextDecoder("utf-8");
@@ -3820,10 +4003,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           return new Promise(function (ok) {
             setTimeout(ok, 0);
           }).then(function () {
-            return reader.read();
+            return reader2.read();
           }).then(take);
         }
-        return first ? take(first) : reader.read().then(take);
+        return first ? take(first) : reader2.read().then(take);
       });
     });
   }
@@ -4261,6 +4444,51 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (id) this.quality[gk] = id;else delete this.quality[gk];
       store.set(pkey("quality"), this.quality);
     },
+    // ---------------- Jakość filmów ----------------
+    /** Wersje tego samego filmu (4K, FHD…), od najlepszej. */
+    movieVersions: function movieVersions(id) {
+      var c = this.fullCatalog;
+      var m = c && c.movies.find(function (x) {
+        return x.id === id;
+      });
+      if (!m) return [];
+      if (this._mv && this._mv.cat === this.catalog && this._mv.id === id) return this._mv.list;
+      var names = {};
+      c.movieCategories.forEach(function (x) {
+        names[x.id] = x.name;
+      });
+      this._mv = {
+        cat: this.catalog,
+        id,
+        list: _movieVersions(m, c.movies, names)
+      };
+      return this._mv.list;
+    },
+    /** Wersja do odtworzenia: wybrana wcześniej, a jak nie — ta, którą otwarto. */
+    movieVersionFor: function movieVersionFor(id) {
+      var list = this.movieVersions(id);
+      var picked = list.length ? this.quality[list[0].gk] : null;
+      return list.filter(function (v) {
+        return v.id === picked;
+      })[0] || list.filter(function (v) {
+        return v.id === id;
+      })[0] || null;
+    },
+    /** Miejsce oglądania filmu, niezależnie od wersji. */
+    movieProgress: function movieProgress(id) {
+      var self = this,
+        best = this.progressOf("movie:" + id);
+      this.movieVersions(id).forEach(function (v) {
+        var p2 = self.progressOf("movie:" + v.id);
+        if (p2 && (!best || p2.at > best.at)) best = p2;
+      });
+      return best;
+    },
+    dropProgress: function dropProgress(key2) {
+      if (!this.progress[key2]) return;
+      delete this.progress[key2];
+      store.set(pkey("progress"), this.progress);
+    },
     // ---------------- Języki ----------------
     /** Katalog po filtrze języków (pozycje dostają pole .lang). */
     filteredCatalog: function filteredCatalog() {
@@ -4611,12 +4839,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (repo.catalog) return true;
     if (repo.error && !repo.loading) {
       main2.innerHTML = "";
-      var box = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">' + t("Spróbuj ponownie") + "</div></div></div>");
-      box.querySelector(".btn").onEnter = function () {
+      var box2 = el('<div class="center-msg"><p>' + esc(repo.error) + '</p><div class="row-btns"><div class="btn f">' + t("Spróbuj ponownie") + "</div></div></div>");
+      box2.querySelector(".btn").onEnter = function () {
         repo.load(true);
       };
-      main2.appendChild(box);
-      if (onRetryFocus) nav.focusFirst(box);
+      main2.appendChild(box2);
+      if (onRetryFocus) nav.focusFirst(box2);
       return false;
     }
     main2.innerHTML = '<div class="center-msg"><div class="spinner"></div><p>' + t("Wczytywanie kanałów, filmów i seriali…") + "</p></div>";
@@ -4820,9 +5048,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           if (x) found = true;
           emit(x);
         });
-        var reader = res.body.getReader();
+        var reader2 = res.body.getReader();
         return function pump2() {
-          return reader.read().then(function (r) {
+          return reader2.read().then(function (r) {
             if (stopped) return;
             if (r.done) {
               later(icy, 15e3);
@@ -4884,22 +5112,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       })[0]
     };
   }
-  function draw(box, list) {
+  function draw(box2, list) {
     var x = nowNext(list),
       html = "";
     if (x.cur) {
       var pct = Math.round((Date.now() - x.cur.start) / (x.cur.end - x.cur.start) * 100);
       html = '<div class="re-now">' + formatTime(x.cur.start) + "  " + esc(x.cur.title) + '</div><div class="re-bar"><div style="width:' + pct + '%"></div></div>';
     } else if (x.next) html = '<div class="re-now">' + esc(t("Następnie")) + " " + formatTime(x.next.start) + "  " + esc(x.next.title) + "</div>";
-    if (box._epg !== html) {
-      box._epg = html;
-      box.innerHTML = html;
+    if (box2._epg !== html) {
+      box2._epg = html;
+      box2.innerHTML = html;
     }
   }
-  function requestEpg(box, item2) {
+  function requestEpg(box2, item2) {
     if (repo.hasEpg() && item2.kind === "live") {
       queue.push({
-        box,
+        box: box2,
         item: item2
       });
       pump();
@@ -4922,9 +5150,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var to = Math.min(container.children.length, from + Math.ceil(container.clientHeight / pitch) + 3);
       var wanted = [];
       for (var i = from; i < to; i++) {
-        var box = container.children[i] && container.children[i].querySelector(".row-epg");
-        if (box && items[i]) wanted.push({
-          box,
+        var box2 = container.children[i] && container.children[i].querySelector(".row-epg");
+        if (box2 && items[i]) wanted.push({
+          box: box2,
           item: items[i]
         });
       }
@@ -4951,6 +5179,372 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (c._epgUpdate) c._epgUpdate();
     });
   });
+
+  // src/tracks.js
+  var LANGS = {
+    "Polski": "pl pol",
+    "Angielski": "en eng",
+    "Arabski": "ar ara",
+    "Niemiecki": "de ger deu",
+    "Francuski": "fr fre fra",
+    "Hiszpański": "es spa",
+    "Włoski": "it ita",
+    "Portugalski": "pt por",
+    "Rosyjski": "ru rus",
+    "Ukraiński": "uk ukr",
+    "Turecki": "tr tur",
+    "Niderlandzki": "nl dut nld",
+    "Szwedzki": "sv swe",
+    "Norweski": "no nor nb nob nn nno",
+    "Duński": "da dan",
+    "Fiński": "fi fin",
+    "Islandzki": "is ice isl",
+    "Czeski": "cs cze ces",
+    "Słowacki": "sk slo slk",
+    "Węgierski": "hu hun",
+    "Rumuński": "ro rum ron",
+    "Bułgarski": "bg bul",
+    "Chorwacki": "hr hrv scr",
+    "Serbski": "sr srp scc",
+    "Bośniacki": "bs bos",
+    "Słoweński": "sl slv",
+    "Macedoński": "mk mac mkd",
+    "Albański": "sq alb sqi",
+    "Grecki": "el gre ell",
+    "Litewski": "lt lit",
+    "Łotewski": "lv lav",
+    "Estoński": "et est",
+    "Kataloński": "ca cat",
+    "Baskijski": "eu baq eus",
+    "Galicyjski": "gl glg",
+    "Hebrajski": "he heb iw",
+    "Perski": "fa per fas",
+    "Kurdyjski": "ku kur",
+    "Urdu": "ur urd",
+    "Hindi": "hi hin",
+    "Bengalski": "bn ben",
+    "Tamilski": "ta tam",
+    "Telugu": "te tel",
+    "Malajalam": "ml mal",
+    "Chiński": "zh chi zho cmn yue",
+    "Japoński": "ja jpn",
+    "Koreański": "ko kor",
+    "Tajski": "th tha",
+    "Wietnamski": "vi vie",
+    "Indonezyjski": "id ind in",
+    "Malajski": "ms may msa",
+    "Filipiński": "tl tgl fil",
+    "Gruziński": "ka geo kat",
+    "Ormiański": "hy arm hye",
+    "Azerski": "az aze",
+    "Łaciński": "la lat"
+  };
+  var BY_CODE = {};
+  Object.keys(LANGS).forEach(function (n) {
+    LANGS[n].split(" ").forEach(function (c) {
+      BY_CODE[c] = n;
+    });
+  });
+  function trackLang(code) {
+    var c = String(code || "").replace(/[^\w-]/g, "").toLowerCase();
+    if (!c || /^(und|unk|undefined|unknown|none|null|mis|mul|zxx|qaa|xxx)$/.test(c)) return "";
+    var p2 = c.split(/[-_]/);
+    var n = BY_CODE[p2[0]];
+    if (!n) return c.length > 3 ? c.charAt(0).toUpperCase() + c.slice(1) : c.toUpperCase();
+    return t(n) + (p2[1] ? " (" + p2[1].toUpperCase() + ")" : "");
+  }
+  function parseExtra(s) {
+    if (s && _typeof(s) === "object") return s;
+    try {
+      return JSON.parse(s) || {};
+    } catch (e) {}
+    var out = {};
+    String(s || "").replace(/["']?(\w+)["']?\s*[:=]\s*["']?([^"',}]*)/g, function (_, k, v) {
+      out[k] = v.trim();
+      return "";
+    });
+    return out;
+  }
+  function field(e, re2) {
+    var k = Object.keys(e).filter(function (x) {
+      return re2.test(x) && e[x] !== null && String(e[x]).trim();
+    })[0];
+    return k ? String(e[k]).trim() : "";
+  }
+  function channelsName(n) {
+    n = Number(n) || 0;
+    return n === 1 ? "mono" : n === 2 ? "stereo" : n === 6 ? "5.1" : n === 8 ? "7.1" : "";
+  }
+  function trackRows(type, list, file) {
+    var extra = matchFile(type, list, file);
+    var seen = {};
+    return list.map(function (x, i) {
+      var f = extra[i] || {};
+      var lang = trackLang(x.lang) || trackLang(f.lang);
+      var name = lang || (type === "TEXT" ? t("Napisy {n}", {
+        n: i + 1
+      }) : t("Ścieżka {n}", {
+        n: i + 1
+      }));
+      var title = String(f.name || "").trim();
+      if (f.forced && !/forced|wymusz/i.test(title)) title = (title ? title + " · " : "") + t("wymuszone");
+      if (title && title.toLowerCase() !== name.toLowerCase()) name += " · " + title;
+      seen[name] = (seen[name] || 0) + 1;
+      if (seen[name] > 1) name += " (" + seen[name] + ")";
+      var note = [type === "AUDIO" ? channelsName(x.channels || f.channels) : "", lang || title ? "" : t("język nieoznaczony")].filter(Boolean).join(" · ");
+      return {
+        index: x.index,
+        name,
+        note
+      };
+    });
+  }
+  function matchFile(type, list, file) {
+    var a = file ? type === "TEXT" ? file.text : file.audio : [];
+    if (a.length !== list.length && type === "TEXT") a = a.filter(function (x) {
+      return !x.picture;
+    });
+    return a.length === list.length ? a : [];
+  }
+  function rangeGet(url, from, len) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open("GET", url, true);
+      x.responseType = "arraybuffer";
+      x.timeout = 15e3;
+      x.setRequestHeader("Range", "bytes=" + from + "-" + (from + len - 1));
+      x.onreadystatechange = function () {
+        if (x.readyState === 2 && x.status !== 206) {
+          x.abort();
+          reject(new Error("range"));
+        }
+      };
+      x.onload = function () {
+        resolve(new Uint8Array(x.response));
+      };
+      x.onerror = x.ontimeout = function () {
+        reject(new Error("net"));
+      };
+      x.send();
+    });
+  }
+  function reader(url, get2) {
+    var parts = [],
+      asked = 0;
+    return function (from, len) {
+      var p2 = parts.filter(function (q2) {
+        return from >= q2.from && from + len <= q2.from + q2.data.length;
+      })[0];
+      if (p2) return Promise.resolve(p2.data.subarray(from - p2.from, from - p2.from + len));
+      if (++asked > 14 || len > 15e5) return Promise.reject(new Error("limit"));
+      return get2(url, from, Math.max(len, asked === 1 ? 262144 : 65536)).then(function (d) {
+        parts.push({
+          from,
+          data: d
+        });
+        return d.subarray(0, Math.min(len, d.length));
+      });
+    };
+  }
+  function readTracks(url, get2) {
+    var read = reader(url, get2 || rangeGet);
+    return read(0, 16).then(function (b) {
+      if (b[0] === 26 && b[1] === 69 && b[2] === 223 && b[3] === 163) return mkv(read);
+      if (/^(ftyp|moov|mdat|free|skip|wide)$/.test(ascii(b, 4, 4))) return mp4(read, 0, 0);
+      throw new Error("format");
+    });
+  }
+  function ascii(b, at, n) {
+    var s = "";
+    for (var i = at; i < at + n && i < b.length; i++) s += String.fromCharCode(b[i]);
+    return s;
+  }
+  function utf8(b) {
+    var s = ascii(b, 0, b.length).replace(/\0+$/, "");
+    try {
+      return decodeURIComponent(escape(s));
+    } catch (e) {
+      return s;
+    }
+  }
+  function uint(b, at, n) {
+    var v = 0;
+    for (var i = 0; i < n; i++) v = v * 256 + (b[at + i] || 0);
+    return v;
+  }
+  function ebml(b, at) {
+    var f = b[at],
+      n = 1,
+      m = 128;
+    while (n <= 4 && !(f & m)) {
+      n++;
+      m >>= 1;
+    }
+    if (n > 4) return null;
+    var id = uint(b, at, n),
+      p2 = at + n,
+      k = 1;
+    f = b[p2];
+    m = 128;
+    while (k <= 8 && !(f & m)) {
+      k++;
+      m >>= 1;
+    }
+    if (k > 8) return null;
+    var size2 = f & m - 1,
+      ones = size2 === m - 1;
+    for (var i = 1; i < k; i++) {
+      size2 = size2 * 256 + b[p2 + i];
+      if (b[p2 + i] !== 255) ones = false;
+    }
+    return {
+      id,
+      size: ones ? -1 : size2,
+      len: n + k
+    };
+  }
+  function children(b, fn) {
+    for (var at = 0; at < b.length;) {
+      var e = ebml(b, at);
+      if (!e || e.size < 0) return;
+      fn(e.id, b.subarray(at + e.len, at + e.len + e.size));
+      at += e.len + e.size;
+    }
+  }
+  function mkv(read) {
+    function step(at, n) {
+      if (n > 40) throw new Error("brak ścieżek");
+      return read(at, 12).then(function (b) {
+        var e = ebml(b, 0);
+        if (!e || e.id === 524531317) throw new Error("brak ścieżek");
+        if (e.id === 408125543) return step(at + e.len, n + 1);
+        if (e.id === 374648427) return read(at + e.len, e.size).then(mkvTracks);
+        if (e.size < 0) throw new Error("rozmiar");
+        return step(at + e.len + e.size, n + 1);
+      });
+    }
+    return step(0, 0);
+  }
+  function mkvTracks(b) {
+    var out = {
+      audio: [],
+      text: [],
+      video: null
+    };
+    children(b, function (id, entry) {
+      if (id !== 174) return;
+      var type = 0,
+        lang = "eng",
+        bcp = "",
+        x = {
+          name: "",
+          codec: ""
+        },
+        w = 0,
+        h = 0;
+      children(entry, function (i, d) {
+        if (i === 131) type = uint(d, 0, d.length);else if (i === 2274716) lang = utf8(d);else if (i === 2274717) bcp = utf8(d);else if (i === 21358) x.name = utf8(d);else if (i === 134) x.codec = utf8(d);else if (i === 21930) x.forced = !!uint(d, 0, d.length);else if (i === 224) children(d, function (j, v) {
+          if (j === 176) w = uint(v, 0, v.length);
+          if (j === 186) h = uint(v, 0, v.length);
+        });else if (i === 225) children(d, function (j, v) {
+          if (j === 159) x.channels = uint(v, 0, v.length);
+        });
+      });
+      x.lang = bcp || lang;
+      if (type === 1 && !out.video && w && h) out.video = {
+        w,
+        h
+      };
+      if (type === 2) out.audio.push(x);
+      if (type === 17) {
+        x.picture = !/^S_TEXT/.test(x.codec);
+        out.text.push(x);
+      }
+    });
+    return out;
+  }
+  function box(b, at) {
+    var size2 = uint(b, at, 4),
+      len = 8;
+    if (size2 === 1) {
+      size2 = uint(b, at + 8, 8);
+      len = 16;
+    }
+    return {
+      type: ascii(b, at + 4, 4),
+      size: size2,
+      len
+    };
+  }
+  function mp4(read, at, n) {
+    if (n > 12) throw new Error("brak moov");
+    return read(at, 16).then(function (b) {
+      var x = box(b, 0);
+      if (x.size < 8) throw new Error("brak moov");
+      if (x.type !== "moov") return mp4(read, at + x.size, n + 1);
+      var out = {
+        audio: [],
+        text: [],
+        video: null
+      };
+      function next(p2) {
+        if (p2 + 8 > at + x.size) return out;
+        return read(p2, 8).then(function (h) {
+          var c = box(h, 0);
+          if (c.size < 8) return out;
+          if (c.type !== "trak") return next(p2 + c.size);
+          return read(p2 + 8, Math.min(c.size - 8, 4096)).then(function (d) {
+            mp4Track(d, out);
+            return next(p2 + c.size);
+          });
+        });
+      }
+      return next(at + x.len);
+    });
+  }
+  function mp4Track(b, out) {
+    var w = 0,
+      h = 0,
+      lang = "",
+      kind = "";
+    (function walk(from, to) {
+      for (var p2 = from; p2 + 8 <= to;) {
+        var c = box(b, p2),
+          s = p2 + c.len,
+          e = p2 + c.size;
+        if (c.size < 8) return;
+        if (c.type === "tkhd" && e <= b.length) {
+          w = uint(b, e - 8, 2);
+          h = uint(b, e - 4, 2);
+        } else if (c.type === "mdia") walk(s, Math.min(e, b.length));else if (c.type === "mdhd") {
+          var v = uint(b, s + (b[s] === 1 ? 32 : 20), 2);
+          if (v >= 1024 && v !== 32767) lang = [10, 5, 0].map(function (k) {
+            return String.fromCharCode((v >> k & 31) + 96);
+          }).join("");
+        } else if (c.type === "hdlr") kind = ascii(b, s + 8, 4);
+        p2 = e;
+      }
+    })(0, b.length);
+    if (kind === "vide" && !out.video && w && h) out.video = {
+      w,
+      h
+    };
+    if (kind === "soun") out.audio.push({
+      lang,
+      name: ""
+    });
+    if (/^(text|sbtl|subt)$/.test(kind)) out.text.push({
+      lang,
+      name: ""
+    });
+  }
+  function sizeClass(s) {
+    if (!s || !s.w || !s.h) return "";
+    return s.w >= 7e3 || s.h >= 4e3 ? "8K" : s.w >= 3200 || s.h >= 2e3 ? "4K" : s.w >= 1800 || s.h >= 1e3 ? "FHD" : s.w >= 1200 || s.h >= 700 ? "HD" : "SD";
+  }
+  function sizeText(s) {
+    return s && s.w && s.h ? s.w + "×" + s.h : s && s.h ? s.h + "p" : "";
+  }
 
   // src/player.js
   function avplayEngine() {
@@ -5098,14 +5692,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           return av.getTotalTrackInfo().filter(function (x) {
             return x.type === "AUDIO" || x.type === "TEXT";
           }).map(function (x) {
-            var e = {};
-            try {
-              e = JSON.parse(x.extra_info) || {};
-            } catch (err) {}
+            var e = parseExtra(x.extra_info);
             return {
               type: x.type,
               index: Number(x.index),
-              lang: String(e.language || e.track_lang || "").trim()
+              lang: field(e, /lang/i),
+              channels: field(e, /^channels?$/i)
             };
           });
         } catch (e) {
@@ -5123,17 +5715,29 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           return null;
         }
       },
-      /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
-      videoHeight: function videoHeight() {
-        if (!ready) return 0;
+      /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału): { w, h } albo null. */
+      videoSize: function videoSize() {
+        if (!ready) return null;
+        function of(list) {
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].type !== "VIDEO") continue;
+            var e = parseExtra(list[i].extra_info);
+            var s = {
+              w: parseInt(field(e, /^width$/i), 10) || 0,
+              h: parseInt(field(e, /^height$/i), 10) || 0
+            };
+            if (s.h) return s;
+          }
+          return null;
+        }
         try {
-          var v = av.getCurrentStreamInfo().filter(function (x) {
-            return x.type === "VIDEO";
-          })[0];
-          var e = v ? JSON.parse(v.extra_info) : {};
-          return Number(e.Height || e.height) || 0;
-        } catch (e2) {
-          return 0;
+          var now = of(av.getCurrentStreamInfo());
+          if (now) return now;
+        } catch (e) {}
+        try {
+          return of(av.getTotalTrackInfo());
+        } catch (e) {
+          return null;
         }
       },
       selectTrack: function selectTrack(type, i) {
@@ -5232,8 +5836,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       currentTrack: function currentTrack() {
         return null;
       },
-      videoHeight: function videoHeight() {
-        return v.videoHeight || 0;
+      videoSize: function videoSize() {
+        return v.videoHeight ? {
+          w: v.videoWidth,
+          h: v.videoHeight
+        } : null;
       },
       selectTrack: function selectTrack() {
         return false;
@@ -5274,7 +5881,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var subsOn = false;
   var subTimer = null;
   var tried = [];
-  var height = 0;
+  var size = null;
+  var sizeAt = 0;
+  var fileInfo = null;
+  var fileTimer = null;
+  var menuTracks = null;
+  var subIndex = null;
+  var movieBack = null;
   var stalls = 0;
   var started = 0;
   var heightTries = 0;
@@ -5351,6 +5964,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       clearInterval(tickTimer);
       clearTimeout(retryTimer);
       clearTimeout(openTimer);
+      clearTimeout(fileTimer);
       clearTimeout(osdTimer);
       clearSubtitle();
       active = false;
@@ -5469,7 +6083,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function leaveMode() {
     if (mode === "play") return;
     if (mode === "list") q(".p-list").className = "p-list hidden";
-    if (mode === "menu") q(".p-menu").className = "p-menu hidden";
+    if (mode === "menu") {
+      q(".p-menu").className = "p-menu hidden";
+      menuTracks = null;
+    }
     if (mode === "error") q(".p-error").className = "p-error hidden";
     mode = "play";
     nav.pop();
@@ -5480,12 +6097,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     clearTimeout(seekTimer);
     seekTarget = null;
     subsOn = false;
+    movieBack = null;
     clearSubtitle();
     index = Math.max(0, Math.min(queue2.length - 1, i));
     item = queue2[index];
     liveRetries = 0;
     tried = [];
-    height = 0;
+    size = null;
     heightTries = 0;
     altFormat = false;
     vodRestarts = 0;
@@ -5515,7 +6133,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     loadPrograms();
   }
   function useVariant(ch) {
-    height = 0;
+    size = null;
     heightTries = 0;
     altFormat = !!(ch && repo.videoFix[ch.id]);
     stalls = 0;
@@ -5542,6 +6160,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     lastPos = -1;
     stillFor = goodFor = 0;
     hiddenLive = false;
+    subsOn = false;
+    fileInfo = null;
+    clearTimeout(fileTimer);
     getEngine().open(altFormat ? altUrl(current2.url) || current2.url : current2.url, startMs, true, {
       onReady: function onReady() {
         if (item === current2) {
@@ -5549,6 +6170,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           getEngine().setAspect(aspect);
           if (mode !== "ctrl") renderButtons();
           updateOsd();
+          fileTimer = setTimeout(function () {
+            readFile(current2);
+          }, 2500);
         }
       },
       onBuffering: function onBuffering(b) {
@@ -5571,6 +6195,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         onFail(code);
       }
     });
+    size = null;
+    heightTries = 0;
+    if (item === current2) updateOsd();
   }
   function onFail(code) {
     var others = isLive() && repo.settings.groupQuality ? repo.variants(item) : [];
@@ -5583,7 +6210,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return;
     }
     if (isLive() && tryAltFormat(false)) return;
-    if (nextVariant()) return;
+    if (nextVariant() || previousMovie()) return;
     showError(describe(code));
   }
   function altUrl(url) {
@@ -5598,7 +6225,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     altFormat = !altFormat;
     if (notify) toast(t("Obraz stanął — naprawiam…"));
     liveRetries = 0;
-    height = 0;
+    size = null;
     heightTries = 0;
     startEngine(0);
     return true;
@@ -5617,7 +6244,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (pos !== lastPos) {
       lastPos = pos;
       stillFor = 0;
-      if (++goodFor === 20 && isLive()) {
+      if (++goodFor === 20) movieBack = null;
+      if (goodFor === 20 && isLive()) {
         tried = [];
         repo.setVideoFix(item.key.slice(5), altFormat);
       }
@@ -5633,7 +6261,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         var at = Math.max(0, lastPos);
         toast(t("Obraz stanął — naprawiam…"));
         startEngine(at);
-      } else {
+      } else if (previousMovie()) return;else {
         getEngine().stop();
         showError(t("Film się nie wczytuje. Spróbuj ponownie za chwilę."));
       }
@@ -5679,23 +6307,23 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function showError(text2) {
     leaveMode();
-    var box = q(".p-error");
-    box.innerHTML = '<div class="p-error-text">' + esc(text2) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue2.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
-    box.className = "p-error";
+    var box2 = q(".p-error");
+    box2.innerHTML = '<div class="p-error-text">' + esc(text2) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue2.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
+    box2.className = "p-error";
     root.classList.remove("buffering");
-    box.querySelectorAll(".btn").forEach(function (b) {
+    box2.querySelectorAll(".btn").forEach(function (b) {
       b.onEnter = function () {
         var a = b.getAttribute("data-a");
         if (a === "retry") openAt(index, -1);else if (a === "next") openAt((index + 1) % queue2.length, 0);else Player.exit();
       };
     });
     mode = "error";
-    nav.push(box, {
+    nav.push(box2, {
       onBack: function onBack() {
         Player.exit();
       }
     });
-    nav.focusFirst(box);
+    nav.focusFirst(box2);
     showOsd(true);
   }
   function zap(dir) {
@@ -5738,6 +6366,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (e.isPaused() && mode === "play") openControls();else showOsd();
   }
   function favItem() {
+    if (item.fav) return item.fav;
     if (item.kind === "episode" && item.parentId) {
       var s = repo.findSeries(item.parentId);
       return {
@@ -5770,14 +6399,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function typeNumber(digit) {
     numberBuffer = (numberBuffer + digit).slice(-4);
-    var box = q(".p-num");
-    box.textContent = numberBuffer;
-    box.className = "p-num show";
+    var box2 = q(".p-num");
+    box2.textContent = numberBuffer;
+    box2.className = "p-num show";
     clearTimeout(numberTimer);
     numberTimer = setTimeout(function () {
       var n = parseInt(numberBuffer, 10);
       numberBuffer = "";
-      box.className = "p-num";
+      box2.className = "p-num";
       if (!active) return;
       if (n >= 1 && n <= queue2.length) openAt(n - 1, -1);else toast(t("Brak kanału o numerze {n}", {
         n
@@ -5788,13 +6417,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     b.innerHTML = '<div class="p-ic">' + icon(ic) + "</div><span>" + esc(label) + "</span>";
   }
   function renderButtons() {
-    var box = q(".p-btns");
-    box.innerHTML = "";
+    var box2 = q(".p-btns");
+    box2.innerHTML = "";
     function add2(id, ic, label, fn, cls) {
       var b = el('<div class="p-btn f' + (cls ? " " + cls : "") + '" data-a="' + id + '"></div>');
       setButton(b, ic, label);
       b.onEnter = fn;
-      box.appendChild(b);
+      box2.appendChild(b);
     }
     var live = isLive(),
       many = queue2.length > 1,
@@ -5837,7 +6466,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var tr = getEngine().tracks();
     if (tr.filter(function (x) {
       return x.type === "AUDIO";
-    }).length > 1) add2("audio", "audio", t("Dźwięk"), function () {
+    }).length > (live ? 1 : 0)) add2("audio", "audio", t("Dźwięk"), function () {
       openTracks("AUDIO");
     });
     if (tr.some(function (x) {
@@ -5845,6 +6474,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     })) add2("subs", "subs", t("Napisy"), function () {
       openTracks("TEXT");
     });
+    if (item.kind === "movie") add2("quality", "quality", t("Jakość"), openMovieQuality);
     add2("aspect", "aspect", aspect === "full" ? t("Cały ekran") : t("Dopasowany"), function () {
       aspect = aspect === "full" ? "fit" : "full";
       getEngine().setAspect(aspect);
@@ -5861,134 +6491,214 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     showOsd();
     nav.focus(focusId && q('.p-btn[data-a="' + focusId + '"]') || q(".p-btn.p-first") || q(".p-btn"));
   }
-  var LANG_NAMES = {
-    pl: "Polski",
-    pol: "Polski",
-    en: "English",
-    eng: "English",
-    ar: "العربية",
-    ara: "العربية",
-    de: "Deutsch",
-    ger: "Deutsch",
-    deu: "Deutsch",
-    fr: "Français",
-    fre: "Français",
-    fra: "Français",
-    es: "Español",
-    spa: "Español",
-    it: "Italiano",
-    ita: "Italiano",
-    ru: "Русский",
-    rus: "Русский",
-    uk: "Українська",
-    ukr: "Українська",
-    tr: "Türkçe",
-    tur: "Türkçe",
-    hi: "हिन्दी",
-    hin: "हिन्दी"
-  };
+  function openMenu(title, rows, back, text2) {
+    leaveMode();
+    mode = "menu";
+    var box2 = q(".p-menu");
+    box2.className = "p-menu" + (rows.length > 7 ? " p-long" : "");
+    box2.innerHTML = "<h3>" + esc(title) + '<small></small></h3><div class="p-optbox"><div class="p-opts scroll"></div><div class="p-sb"><div></div></div></div>' + (text2 ? '<div class="p-note">' + esc(text2) + "</div>" : "");
+    var opts = box2.querySelector(".p-opts");
+    var thumb = box2.querySelector(".p-sb div");
+    var chosen = null;
+    rows.forEach(function (r, i) {
+      var n = el('<div class="p-opt f' + (r.on ? " sel" : "") + '"><span class="dot"></span><span class="name">' + esc(r.name) + "</span>" + (r.note ? "<small>" + esc(r.note) + "</small>" : "") + "</div>");
+      n.onEnter = r.fn;
+      n.onFocus = function () {
+        if (rows.length <= 7) return;
+        box2.querySelector("h3 small").textContent = i + 1 + " / " + rows.length;
+        var h = opts.clientHeight,
+          all = opts.scrollHeight;
+        thumb.style.height = Math.max(40, h * h / all) + "px";
+        thumb.style.top = (h - Math.max(40, h * h / all)) * (all > h ? opts.scrollTop / (all - h) : 0) + "px";
+      };
+      if (r.on) chosen = n;
+      opts.appendChild(n);
+    });
+    nav.push(box2, {
+      onBack: function onBack() {
+        leaveMode();
+        openControls(back);
+      }
+    });
+    nav.focus(chosen || box2.querySelector(".f"));
+    showOsd(true);
+  }
   function openTracks(type) {
     var e = getEngine();
+    var back = type === "TEXT" ? "subs" : "audio";
     var list = e.tracks().filter(function (x) {
       return x.type === type;
     });
-    var cur = type === "TEXT" && !subsOn ? null : e.currentTrack(type);
-    var opts = list.map(function (x, i) {
-      var lang = LANG_NAMES[x.lang.toLowerCase()] || (/^(und|)$/i.test(x.lang) ? "" : x.lang);
-      return {
-        index: x.index,
-        name: (type === "TEXT" ? t("Napisy {n}", {
-          n: i + 1
-        }) : t("Ścieżka {n}", {
-          n: i + 1
-        })) + (lang ? " · " + lang : "")
-      };
-    });
-    if (type === "TEXT") opts.unshift({
-      index: null,
-      name: t("Wyłączone")
-    });
-    leaveMode();
-    mode = "menu";
-    var box = q(".p-menu");
-    box.className = "p-menu";
-    box.innerHTML = "<h3>" + esc(type === "TEXT" ? t("Napisy") : t("Dźwięk")) + "</h3>";
-    var chosen = null;
-    opts.forEach(function (o) {
-      var n = el('<div class="p-opt f"><span class="dot"></span><span>' + esc(o.name) + "</span></div>");
-      if (o.index === cur) {
-        n.classList.add("sel");
-        chosen = n;
-      }
-      n.onEnter = function () {
-        if (type === "TEXT") {
-          subsOn = o.index !== null;
-          if (!subsOn) clearSubtitle();
-        }
-        if (o.index !== null && !e.selectTrack(type, o.index)) toast(t("Telewizor nie pozwolił zmienić tej ścieżki."));
-        close();
-      };
-      box.appendChild(n);
-    });
+    var cur = type === "TEXT" ? subsOn ? subIndex : null : e.currentTrack(type);
     function close() {
       leaveMode();
-      openControls(type === "TEXT" ? "subs" : "audio");
+      openControls(back);
     }
-    nav.push(box, {
-      onBack: close
+    var rows = trackRows(type, list, fileInfo).map(function (o) {
+      return {
+        name: o.name,
+        note: o.note,
+        on: o.index === cur,
+        fn: function fn() {
+          if (type === "TEXT") {
+            subsOn = true;
+            subIndex = o.index;
+          }
+          if (!e.selectTrack(type, o.index)) toast(t("Telewizor nie pozwolił zmienić tej ścieżki."));
+          close();
+        }
+      };
     });
-    nav.focus(chosen || box.querySelector(".f"));
-    showOsd(true);
+    if (type === "TEXT") rows.unshift({
+      name: t("Wyłączone"),
+      on: cur === null,
+      fn: function fn() {
+        subsOn = false;
+        clearSubtitle();
+        close();
+      }
+    });
+    openMenu(type === "TEXT" ? t("Napisy") : t("Dźwięk"), rows, back);
+    menuTracks = type;
+  }
+  function readFile(it) {
+    if (!active || item !== it || isLive() || /\.(m3u8|ts)(\?|$)/i.test(it.url)) return;
+    var max = repo.account ? parseInt(repo.account.maxConnections, 10) : 0;
+    if (repo.api() && max === 1) return;
+    var tr = getEngine().tracks();
+    if (getEngine().videoSize() && tr.every(function (x) {
+      return trackLang(x.lang);
+    })) return;
+    readTracks(it.url).then(function (info) {
+      if (item !== it) return;
+      fileInfo = info;
+      if (!size && info.video) {
+        size = info.video;
+        updateOsd();
+      }
+      if (mode === "menu" && menuTracks) {
+        var list = Array.prototype.slice.call(q(".p-opts").children),
+          at = list.indexOf(nav.current());
+        openTracks(menuTracks);
+        if (at >= 0) nav.focus(q(".p-opts").children[at]);
+      }
+    }, function () {});
   }
   function openQuality() {
     var list = repo.variants(item);
     var names = variantNames(list, t("Standard"));
     var manual = repo.quality[list[0].gk];
     var curId = item.key.slice(5);
-    leaveMode();
-    mode = "menu";
-    var box = q(".p-menu");
-    box.className = "p-menu";
-    box.innerHTML = "<h3>" + esc(t("Jakość")) + '</h3><div class="p-opts scroll"></div>';
-    var opts = box.querySelector(".p-opts");
-    var chosen = null;
-    function row(label, note, on, fn) {
-      var n = el('<div class="p-opt f' + (on ? " sel" : "") + '"><span class="dot"></span><span>' + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</div>");
-      n.onEnter = function () {
-        fn();
-      };
-      if (on) chosen = n;
-      opts.appendChild(n);
-    }
     function choose(ch, remember) {
       repo.rememberVariant(list[0].gk, remember ? ch.id : null);
       leaveMode();
       tried = [];
       if (ch.id !== curId) switchVariant(ch);else showOsd();
     }
-    row(t("Automatycznie"), "", !manual, function () {
-      repo.rememberVariant(list[0].gk, null);
-      choose(repo.variantFor(queue2[index]) || list[0], false);
-    });
-    list.forEach(function (c, i) {
-      row(names[i], c.id === curId ? t("teraz") : "", manual === c.id, function () {
-        choose(c, true);
+    openMenu(t("Jakość"), [{
+      name: t("Automatycznie"),
+      on: !manual,
+      fn: function fn() {
+        repo.rememberVariant(list[0].gk, null);
+        choose(repo.variantFor(queue2[index]) || list[0], false);
+      }
+    }].concat(list.map(function (c, i) {
+      return {
+        name: names[i],
+        note: c.id === curId ? nowNote() : "",
+        on: manual === c.id,
+        fn: function fn() {
+          choose(c, true);
+        }
+      };
+    })), "quality");
+  }
+  function nowNote() {
+    return [t("teraz"), sizeText(size)].filter(Boolean).join(" · ");
+  }
+  function openMovieQuality() {
+    var cur = item,
+      id = item.key.slice(6);
+    var list = repo.movieVersions(id);
+    var names = variantNames(list, t("Standard"));
+    var sizes = {};
+    function show() {
+      openMenu(t("Jakość"), (list.length ? list : [{
+        id
+      }]).map(function (v, i) {
+        var on = v.id === id;
+        return {
+          name: list.length > 1 || v.q ? names[i] : sizeClass(size) || t("Standard"),
+          note: on ? nowNote() : sizeText(sizes[v.id]),
+          on,
+          fn: function fn() {
+            leaveMode();
+            if (on) {
+              showOsd();
+              return;
+            }
+            repo.rememberVariant(v.gk, v.id);
+            switchMovie(v);
+          }
+        };
+      }), "quality", list.length > 1 ? "" : t("Dostawca ma ten film tylko w tej wersji."));
+    }
+    show();
+    list.slice(0, 8).forEach(function (v) {
+      if (v.id === id) return;
+      repo.movieDetail(v.movie).then(function (d) {
+        if (!d.size || item !== cur || mode !== "menu" || q(".p-menu h3").firstChild.textContent !== t("Jakość")) return;
+        sizes[v.id] = d.size;
+        var row = q(".p-opts").children[list.indexOf(v)];
+        if (row && !row.querySelector("small")) row.appendChild(el("<small>" + esc(sizeText(d.size)) + "</small>"));
       });
     });
-    nav.push(box, {
-      onBack: function onBack() {
-        leaveMode();
-        openControls("quality");
-      }
-    });
-    nav.focus(chosen || box.querySelector(".f"));
-    showOsd(true);
+  }
+  function switchMovie(v) {
+    var pos = seekTarget !== null ? seekTarget : getEngine().time();
+    clearTimeout(seekTimer);
+    seekTarget = null;
+    movieBack = {
+      item,
+      pos
+    };
+    playMovie(Object.assign({}, item, {
+      key: "movie:" + v.id,
+      url: v.movie.url,
+      title: v.movie.name,
+      q: v.q,
+      fav: item.fav || stripItem(item)
+    }), pos);
+  }
+  function playMovie(it, pos) {
+    repo.dropProgress(item.key);
+    item = queue2[index] = it;
+    size = null;
+    heightTries = 0;
+    vodRestarts = 0;
+    root.classList.remove("paused");
+    clearSubtitle();
+    renderInfo();
+    showOsd();
+    startEngine(pos);
+  }
+  function previousMovie() {
+    if (!movieBack) return false;
+    var b = movieBack;
+    movieBack = null;
+    var v = repo.movieVersionFor(b.item.key.slice(6));
+    if (v) repo.rememberVariant(v.gk, b.item.key.slice(6));
+    toast(t("Ta wersja nie działa. Włączam: {q}", {
+      q: b.item.q || t("Standard")
+    }));
+    playMovie(b.item, b.pos);
+    return true;
   }
   function showSubtitle(text2, ms) {
     var s = String(text2 || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
-    var box = q(".p-subs");
+    var box2 = q(".p-subs");
     clearTimeout(subTimer);
-    box.innerHTML = s ? "<span>" + esc(s).replace(/\n/g, "<br>") + "</span>" : "";
+    box2.innerHTML = s ? "<span>" + esc(s).replace(/\n/g, "<br>") + "</span>" : "";
     if (s) subTimer = setTimeout(clearSubtitle, ms > 0 ? ms : 6e3);
   }
   function clearSubtitle() {
@@ -6002,8 +6712,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }
     leaveMode();
     mode = "list";
-    var box = q(".p-list");
-    box.className = "p-list";
+    var box2 = q(".p-list");
+    box2.className = "p-list";
     q(".p-list-title").textContent = isLive() ? t("Kanały") : t("Odcinki");
     var list = q(".p-list-items");
     var ll = lazyList(list, queue2, function (it, i) {
@@ -6018,7 +6728,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       return n;
     }, 80);
     if (isLive()) listEpg(list, queue2);
-    nav.push(box, {
+    nav.push(box2, {
       onBack: closeList
     });
     var cur = ll.nodeAt(index);
@@ -6097,11 +6807,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     q(".p-cur").textContent = left;
     q(".p-dur").textContent = right;
     root.classList.toggle("nobar", !bar);
-    if (!height && heightTries < 10 && getEngine().isReady()) {
+    if (getEngine().isReady() && (size ? isLive() && Date.now() - sizeAt > 5e3 : heightTries < 10)) {
       heightTries++;
-      height = getEngine().videoHeight();
+      sizeAt = Date.now();
+      size = getEngine().videoSize() || size;
     }
-    var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
+    var tag = [isLive() && item.q || sizeClass(size), sizeText(size)].filter(Boolean).join(" · ");
     q(".p-q").textContent = tag;
     q(".p-q").classList.toggle("on", !!tag);
   }
@@ -6227,7 +6938,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       on: others.length > 0
     }]);
     var bar = el('<div class="lang-bar"><div class="lang-title">' + esc(t("Języki")) + '</div><div class="lang-chips"></div></div>');
-    var box = bar.querySelector(".lang-chips");
+    var box2 = bar.querySelector(".lang-chips");
     chips.forEach(function (c) {
       var n = el('<div class="lang-chip f' + (c.on ? " on" : "") + '" data-group="langs" data-code="' + c.code + '">' + esc(c.name) + "</div>");
       n.onEnter = function () {
@@ -6247,7 +6958,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         repo.setLangFilter(section, next, true);
         redraw(c.code);
       };
-      box.appendChild(n);
+      box2.appendChild(n);
     });
     function redraw(code) {
       rerender();
@@ -6255,7 +6966,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (target) nav.focus(target);
     }
     catsBox.insertBefore(bar, catsBox.firstChild);
-    var chipNodes = box.querySelectorAll(".lang-chip");
+    var chipNodes = box2.querySelectorAll(".lang-chip");
     var firstCat = catsBox.querySelector(".cat");
     for (var i = 2; i < chipNodes.length; i++) {
       chipNodes[i].onKey = function (k) {
@@ -6633,7 +7344,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function ask(lang, titles, get2) {
     var list = Object.keys(titles);
     if (!list.length) return Promise.resolve({});
-    var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=250&pilimit=50&titles=" + encodeURIComponent(list.join("|"));
+    var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=330&pilimit=50&titles=" + encodeURIComponent(list.join("|"));
     return get2(url, 12e3).then(function (r) {
       var q2 = r && r.query || {},
         pages = {},
@@ -6686,7 +7397,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   var cache2 = null;
   function actorPhotos(names) {
-    if (!cache2) cache2 = store.get("actors", {});
+    if (!cache2) cache2 = store.get("actors2", {});
     var now = Date.now(),
       out = {};
     var missing = names.filter(function (n) {
@@ -6707,7 +7418,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }).slice(0, keys.length - 700).forEach(function (k) {
         delete cache2[k];
       });
-      store.set("actors", cache2);
+      store.set("actors2", cache2);
+      store.set("actors", null);
       return out;
     }, function () {
       return out;
@@ -6723,7 +7435,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     show: ALL2
   };
   function posterGrid(L, all, emptyText, onChanged) {
-    var box = L.grid;
+    var box2 = L.grid;
     var emptyTextOrig = emptyText;
     var entries = filterByName(all, L.find.query(), function (e) {
       return e.obj.name;
@@ -6733,12 +7445,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     L.again = function () {
       posterGrid(L, all, emptyTextOrig, onChanged);
     };
-    box.scrollTop = 0;
+    box2.scrollTop = 0;
     if (!entries.length) {
-      box.innerHTML = '<div class="empty">' + emptyText + "</div>";
+      box2.innerHTML = '<div class="empty">' + emptyText + "</div>";
       return;
     }
-    lazyList(box, entries, function (e, i) {
+    lazyList(box2, entries, function (e, i) {
       var o = e.obj;
       var key2 = (e.type === "movie" ? "movie:" : "series:") + o.id;
       var p2 = repo.progressOf(key2);
@@ -6900,9 +7612,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var cats = repo.showCategories();
     if (!cats.length) {
       main2.innerHTML = "";
-      var box = el('<div class="center-msg"><p>' + esc(t("Nie znaleziono automatycznie kategorii z programami typu show.")) + "<br>" + esc(t("Wybierz je z listy kategorii Twojej playlisty.")) + '</p><div class="row-btns"><div class="btn f">' + esc(t("Wybierz kategorie Show")) + "</div></div></div>");
-      box.querySelector(".btn").onEnter = openShowSettings2;
-      main2.appendChild(box);
+      var box2 = el('<div class="center-msg"><p>' + esc(t("Nie znaleziono automatycznie kategorii z programami typu show.")) + "<br>" + esc(t("Wybierz je z listy kategorii Twojej playlisty.")) + '</p><div class="row-btns"><div class="btn f">' + esc(t("Wybierz kategorie Show")) + "</div></div></div>");
+      box2.querySelector(".btn").onEnter = openShowSettings2;
+      main2.appendChild(box2);
       return;
     }
     var L = vodLayout(main2);
@@ -6980,7 +7692,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function header(o, meta) {
     return '<div class="d-head">' + img(o.poster, o.name, "poster d-poster") + '<div class="d-info"><h1>' + esc(o.name) + '</h1><div class="d-meta">' + meta.filter(Boolean).map(esc).join("<span class='dot'>·</span>") + '</div><div class="d-buttons row-btns"></div><div class="d-plot"></div><div class="d-extra"></div></div></div>';
   }
-  function castRow(box, cast) {
+  function castRow(box2, cast) {
     var names = parseCast(cast, 7);
     if (!names.length) return;
     var row = el('<div class="cast"><b>' + esc(t("Obsada:")) + '</b><div class="cast-row"></div></div>');
@@ -6991,7 +7703,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }).slice(0, 2).join("");
       list.appendChild(el('<div class="actor"><div class="ph"><span>' + esc(initials) + '</span></div><div class="actor-name">' + esc(n) + "</div></div>"));
     });
-    box.appendChild(row);
+    box2.appendChild(row);
     actorPhotos(names).then(function (photos) {
       if (!document.body.contains(row)) return;
       names.forEach(function (n, i) {
@@ -7024,43 +7736,83 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function openMovie(movie, onChanged) {
     var ov = overlay();
     var item2 = movieItem(movie);
+    var versions = repo.movieVersions(movie.id);
+    var names = variantNames(versions, t("Standard"));
     ov.content.innerHTML = header(movie, [formatRating(movie.rating)]);
     var btns = ov.content.querySelector(".d-buttons");
     function renderButtons2() {
       btns.innerHTML = "";
-      var p2 = repo.progressOf(item2.key);
+      var p2 = repo.movieProgress(movie.id);
       var resume = p2 && !p2.finished && p2.pos > 3e4;
+      var version = repo.movieVersionFor(movie.id);
+      function start(from) {
+        var it = version ? Object.assign(movieItem(version.movie), {
+          q: version.q,
+          fav: item2
+        }) : item2;
+        Player.play([it], 0, from, afterPlay);
+      }
       var play = el('<div class="btn primary f">' + icon("play") + "<span>" + esc(resume ? t("Wznów od {time}", {
         time: formatClock(p2.pos)
       }) : t("Odtwórz")) + "</span></div>");
       play.onEnter = function () {
-        Player.play([item2], 0, -1, afterPlay);
+        start(resume ? p2.pos : 0);
       };
       btns.appendChild(play);
       if (resume) {
         var again = el('<div class="btn f">' + esc(t("Od początku")) + "</div>");
         again.onEnter = function () {
-          Player.play([item2], 0, 0, afterPlay);
+          start(0);
         };
         btns.appendChild(again);
       }
       btns.appendChild(favButton(item2));
+      if (versions.length > 1) {
+        var at = versions.map(function (v) {
+          return v.id;
+        }).indexOf(version.id);
+        var qb = el('<div class="btn f d-quality">' + icon("quality") + "<span>" + esc(t("Jakość: {q}", {
+          q: names[at]
+        })) + "</span></div>");
+        qb.onEnter = function () {
+          repo.rememberVariant(versions[0].gk, versions[(at + 1) % versions.length].id);
+          renderButtons2();
+          nav.focus(btns.querySelector(".d-quality"));
+          details();
+        };
+        btns.appendChild(qb);
+      }
     }
     function afterPlay() {
       renderButtons2();
       nav.focusFirst(btns);
+      details();
       if (onChanged) onChanged();
     }
     renderButtons2();
     nav.focusFirst(btns);
-    repo.movieDetail(movie).then(function (d) {
-      if (!ov.root.parentNode) return;
-      setBg(ov.bg, d.backdrop || movie.poster);
-      ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre].filter(Boolean).map(esc).join("<span class='dot'>·</span>");
-      ov.content.querySelector(".d-plot").textContent = d.plot || "";
-      ov.content.querySelector(".d-extra").innerHTML = d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "";
-      castRow(ov.content.querySelector(".d-extra"), d.cast);
-    });
+    details();
+    function details() {
+      repo.movieDetail(movie).then(function (d) {
+        if (!ov.root.parentNode) return;
+        setBg(ov.bg, d.backdrop || movie.poster);
+        var v = repo.movieVersionFor(movie.id);
+        var meta = function meta(size2) {
+          ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre, sizeText(size2)].filter(Boolean).map(esc).join("<span class='dot'>·</span>");
+        };
+        if (!v || v.id === movie.id) meta(d.size);else {
+          meta(null);
+          repo.movieDetail(v.movie).then(function (o) {
+            if (ov.root.parentNode && repo.movieVersionFor(movie.id).id === v.id) meta(o.size);
+          });
+        }
+        if (ov.filled) return;
+        ov.filled = true;
+        ov.content.querySelector(".d-plot").textContent = d.plot || "";
+        ov.content.querySelector(".d-extra").innerHTML = d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "";
+        castRow(ov.content.querySelector(".d-extra"), d.cast);
+      });
+    }
   }
   function openSeries(series, onChanged) {
     var ov = overlay();
@@ -7236,12 +7988,12 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     qr.make();
     var count = qr.getModuleCount();
     var quiet = 3;
-    var size = canvas.width;
-    var cell = Math.floor(size / (count + quiet * 2));
-    var offset = Math.floor((size - cell * count) / 2);
+    var size2 = canvas.width;
+    var cell = Math.floor(size2 / (count + quiet * 2));
+    var offset = Math.floor((size2 - cell * count) / 2);
     var ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(0, 0, size2, size2);
     ctx.fillStyle = "#000";
     for (var r = 0; r < count; r++) {
       for (var c = 0; c < count; c++) {
@@ -7853,14 +8605,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     container.innerHTML = "";
     var root2 = el('<div class="login"><div class="login-box"><div class="login-logo">' + icon("live") + "<h1>MojaTV</h1><p>" + esc(opts.edit ? t("Zmień dane playlisty") : opts.add ? t("Dodaj kolejną playlistę") : t("Dodaj swoją playlistę IPTV")) + '</p></div><div class="row-btns tabs"><div class="btn f tab" data-t="phone">' + esc(t("Telefonem (kod QR)")) + '</div><div class="btn f tab" data-t="xtream">Xtream Codes</div><div class="btn f tab" data-t="m3u">' + esc(t("Playlista M3U")) + '</div></div><div class="fields phone"><div class="pair"><div class="qr-box"><canvas width="420" height="420"></canvas></div><div class="pair-info"><div class="pair-step"><b>1</b><span>' + t("Na telefonie otwórz <b>MojaTV → Ustawienia → Wyślij profil na telewizor</b>.") + '</span></div><div class="pair-step"><b>2</b><span>' + t("Wybierz profil i dotknij <b>Zeskanuj kod QR z telewizora</b>.") + '</span></div><div class="pair-step"><b>3</b><span>' + t("Skieruj aparat na ten kod. Telewizor sam znajdzie telefon w sieci Wi‑Fi.") + '</span></div><div class="pair-pin">PIN <span class="pin"></span></div><div class="pair-status"><div class="spinner small"></div><span class="txt"></span></div></div></div></div><div class="fields xtream"><input class="f" name="server" placeholder="' + esc(t("Adres serwera, np. http://serwer.com:8080")) + '"><input class="f" name="username" placeholder="' + esc(t("Nazwa użytkownika")) + '"><input class="f" name="password" placeholder="' + esc(t("Hasło")) + '"></div><div class="fields m3u"><input class="f" name="m3uUrl" placeholder="' + esc(t("Link do playlisty M3U (http://…)")) + '"></div>' + (more ? '<div class="fields plname"><input class="f" name="plname" placeholder="' + esc(t("Nazwa playlisty, np. Dom albo Sport (opcjonalnie)")) + '"></div>' : "") + '<p class="muted small manual-hint">' + esc(t("OK otwiera klawiaturę telewizora. Możesz też wpisać dane wcześniej w pliku js/defaults.js przed instalacją.")) + '</p><div class="login-error"></div><div class="row-btns submit-row"><div class="btn primary f submit">' + esc(more ? t("Zapisz playlistę") : t("Zaloguj")) + "</div></div></div></div>");
     container.appendChild(root2);
-    function field(n) {
+    function field2(n) {
       return root2.querySelector('input[name="' + n + '"]');
     }
-    field("server").value = saved.server || d.server || "";
-    field("username").value = saved.username || d.username || "";
-    field("password").value = saved.password || d.password || "";
-    field("m3uUrl").value = saved.m3uUrl || d.m3uUrl || "";
-    if (opts.edit) field("plname").value = opts.edit.name || "";
+    field2("server").value = saved.server || d.server || "";
+    field2("username").value = saved.username || d.username || "";
+    field2("password").value = saved.password || d.password || "";
+    field2("m3uUrl").value = saved.m3uUrl || d.m3uUrl || "";
+    if (opts.edit) field2("plname").value = opts.edit.name || "";
     var err = root2.querySelector(".login-error");
     var submit = root2.querySelector(".submit");
     var busy = false;
@@ -7936,17 +8688,17 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (busy) return;
       var cfg;
       if (tab === "xtream") {
-        cfg = credentialsFromUrl(field("server").value) || {
+        cfg = credentialsFromUrl(field2("server").value) || {
           type: "xtream",
-          server: field("server").value.trim(),
-          username: field("username").value.trim(),
-          password: field("password").value.trim()
+          server: field2("server").value.trim(),
+          username: field2("username").value.trim(),
+          password: field2("password").value.trim()
         };
       } else {
-        var detected = credentialsFromUrl(field("m3uUrl").value);
+        var detected = credentialsFromUrl(field2("m3uUrl").value);
         cfg = detected || {
           type: "m3u",
-          m3uUrl: field("m3uUrl").value.trim()
+          m3uUrl: field2("m3uUrl").value.trim()
         };
       }
       busy = true;
@@ -8555,16 +9307,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     app.innerHTML = "";
     shell = null;
     main = null;
-    var box = el('<div class="profiles-wrap"></div>');
-    app.appendChild(box);
-    nav.reset(box, {
+    var box2 = el('<div class="profiles-wrap"></div>');
+    app.appendChild(box2);
+    nav.reset(box2, {
       onBack: function onBack() {
         confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) {
           if (ok) exitApp();
         });
       }
     });
-    renderProfiles(box, function (p2) {
+    renderProfiles(box2, function (p2) {
       markChosen(true);
       var cur = activeProfile();
       if (!cur || p2.id !== cur.id || (p2.lang || "pl") !== LANG || activePlaylistId(p2.id) !== repo.playlistId) {
@@ -8591,16 +9343,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function showLogin() {
     app.innerHTML = "";
-    var box = el('<div class="login-wrap"></div>');
-    app.appendChild(box);
-    nav.reset(box, {
+    var box2 = el('<div class="login-wrap"></div>');
+    app.appendChild(box2);
+    nav.reset(box2, {
       onBack: function onBack() {
         confirmDialog(t("Zamknąć MojaTV?"), "", t("Zamknij")).then(function (ok) {
           if (ok) exitApp();
         });
       }
     });
-    renderLogin(box, startApp);
+    renderLogin(box2, startApp);
   }
   function startApp() {
     buildShell();
