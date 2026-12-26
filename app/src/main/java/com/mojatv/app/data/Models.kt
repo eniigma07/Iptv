@@ -116,6 +116,8 @@ data class MovieDetail(
     val duration: String?,
     val backdrop: String?,
     val rating: String?,
+    /** Rozdzielczość od dostawcy (niewielu ją podaje), np. „1920×804”. */
+    val resolution: String? = null,
 )
 
 data class SeriesDetail(

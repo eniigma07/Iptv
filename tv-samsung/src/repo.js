@@ -3,7 +3,7 @@ import { store, normalize, httpText } from "./util.js";
 import { Xtream, normalizeServer, fetchM3u, catalogFromM3u, isRadioName } from "./api.js";
 import { tagSection, languageCounts, passes } from "./lang.js";
 import { pkey, activePlaylist, activeProfile, savePlaylist, setPlaylist } from "./profiles.js";
-import { indexQuality, pickVariant } from "./quality.js";
+import { indexQuality, pickVariant, movieVersions } from "./quality.js";
 import { loadXmltv, nameKey } from "./xmltv.js";
 import { t } from "./i18n.js";
 
@@ -347,6 +347,40 @@ export const repo = {
   rememberVariant: function (gk, id) {
     if (id) this.quality[gk] = id; else delete this.quality[gk];
     store.set(pkey("quality"), this.quality);
+  },
+
+  // ---------------- Jakość filmów ----------------
+
+  /** Wersje tego samego filmu (4K, FHD…), od najlepszej. */
+  movieVersions: function (id) {
+    var c = this.fullCatalog;
+    var m = c && c.movies.find(function (x) { return x.id === id; });
+    if (!m) return [];
+    if (this._mv && this._mv.cat === this.catalog && this._mv.id === id) return this._mv.list;
+    var names = {};
+    c.movieCategories.forEach(function (x) { names[x.id] = x.name; });
+    this._mv = { cat: this.catalog, id: id, list: movieVersions(m, c.movies, names) };
+    return this._mv.list;
+  },
+  /** Wersja do odtworzenia: wybrana wcześniej, a jak nie — ta, którą otwarto. */
+  movieVersionFor: function (id) {
+    var list = this.movieVersions(id);
+    var picked = list.length ? this.quality[list[0].gk] : null;
+    return list.filter(function (v) { return v.id === picked; })[0] || list.filter(function (v) { return v.id === id; })[0] || null;
+  },
+  /** Miejsce oglądania filmu, niezależnie od wersji. */
+  movieProgress: function (id) {
+    var self = this, best = this.progressOf("movie:" + id);
+    this.movieVersions(id).forEach(function (v) {
+      var p = self.progressOf("movie:" + v.id);
+      if (p && (!best || p.at > best.at)) best = p;
+    });
+    return best;
+  },
+  dropProgress: function (key) {
+    if (!this.progress[key]) return;
+    delete this.progress[key];
+    store.set(pkey("progress"), this.progress);
   },
 
   // ---------------- Języki ----------------

@@ -126,6 +126,7 @@ fun NetImage(
     fallbackText: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    alignment: Alignment = Alignment.Center,
 ) {
     val placeholder: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize().background(SurfaceHigh), contentAlignment = Alignment.Center) {
@@ -144,6 +145,7 @@ fun NetImage(
             model = url,
             contentDescription = null,
             contentScale = contentScale,
+            alignment = alignment,
             modifier = modifier,
             loading = { placeholder() },
             error = { placeholder() },

@@ -70,6 +70,13 @@ if (process.env.MOCK_QUALITY) {
     live.unshift({ num: 300 + i, name: n, stream_id: 4000 + i, stream_icon: "", epg_channel_id: "q" + i, category_id: c }));
 }
 
+// ten sam film w kilku wersjach (mkv = napisy i dźwięk w wielu językach)
+if (process.env.MOCK_QUALITY) {
+  vodCats.push({ category_id: "15", category_name: "Filmy 4K" });
+  [["PL - Diuna (2021)", "10", "mp4"], ["PL - Diuna FHD (2021)", "10", "mkv"], ["PL - Diuna (2021)", "15", "mkv"], ["PL - Diuna SD (2021)", "10", "mkv"]].forEach(([n, c, e], i) =>
+    movies.unshift({ name: n, stream_id: 6100 + i, stream_icon: `http://localhost:8001/img/poster/${i}`, rating: "8", category_id: c, container_extension: e, added: String(1800000000 - i) }));
+}
+
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 
 function api(q, res) {
@@ -83,7 +90,7 @@ function api(q, res) {
   if (a === "get_vod_streams") return json(movies);
   if (a === "get_series_categories") return json(serCats);
   if (a === "get_series") return json(series);
-  if (a === "get_vod_info") return json({ info: { plot: "Złodziej, który kradnie sekrety z podświadomości, dostaje ostatnie zadanie.", cast: "Leonardo DiCaprio, Elliot Page, Tom Holland, Cezary Pazura, عادل إمام, Nieznany Aktorski", director: "Christopher Nolan", genre: "Sci-Fi", releasedate: "2010-07-16", duration: "02:28:00", backdrop_path: ["http://localhost:8001/img/backdrop/1"], rating: "8.8" } });
+  if (a === "get_vod_info") return json({ info: { plot: "Złodziej, który kradnie sekrety z podświadomości, dostaje ostatnie zadanie.", cast: "Leonardo DiCaprio, Elliot Page, Tom Holland, Cezary Pazura, عادل إمام, Nieznany Aktorski", director: "Christopher Nolan", genre: "Sci-Fi", releasedate: "2010-07-16", duration: "02:28:00", backdrop_path: ["http://localhost:8001/img/backdrop/1"], rating: "8.8", video: { 6100: { width: 1280, height: 534 }, 6102: { width: 3840, height: 1604 } }[q.get("vod_id")] || [] } });
   if (a === "get_series_info") {
     const ep = (s, n) => ({ id: String(s * 100 + n), episode_num: n, season: s, title: `Odcinek ${n}`, container_extension: "webm", info: { plot: "Opis odcinka " + n, duration: "00:52:00", movie_image: `http://localhost:8001/img/ep/${s}-${n}` } });
     return json({ info: { plot: "Zaginięcie dziecka ujawnia tajemnice czterech rodzin.", cast: "Louis Hofmann", genre: "Sci-Fi", releaseDate: "2017-12-01", backdrop_path: ["http://localhost:8001/img/backdrop/2"] },
@@ -142,6 +149,17 @@ http.createServer((req, res) => {
   if (/^\/(live|movie|series)\//.test(u.pathname)) {
     if (process.env.MOCK_LOG) fs.appendFileSync(process.env.MOCK_LOG, u.pathname + "\n");
     if (process.env.MOCK_BAD && u.pathname.includes("/" + process.env.MOCK_BAD + ".")) { res.writeHead(404); return res.end(); }
+    const file = path.join(MEDIA, "film" + path.extname(u.pathname));
+    if (fs.existsSync(file)) {
+      const h = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Content-Type": "video/mp4" };
+      if (req.method === "OPTIONS") { res.writeHead(204, h); return res.end(); }
+      const size = fs.statSync(file).size, m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || "");
+      if (!m) { res.writeHead(200, { ...h, "Content-Length": size }); return fs.createReadStream(file).pipe(res); }
+      const a = +m[1], b = Math.min(size - 1, m[2] ? +m[2] : size - 1);
+      if (process.env.MOCK_LOG) fs.appendFileSync(process.env.MOCK_LOG, `  kawałek ${a}-${b} z ${size}\n`);
+      res.writeHead(206, { ...h, "Content-Range": `bytes ${a}-${b}/${size}`, "Content-Length": b - a + 1 });
+      return fs.createReadStream(file, { start: a, end: b }).pipe(res);
+    }
     const f = path.join(MEDIA, "sample.webm");
     res.writeHead(200, { "Content-Type": "video/webm", "Access-Control-Allow-Origin": "*", "Content-Length": fs.statSync(f).size });
     return fs.createReadStream(f).pipe(res);

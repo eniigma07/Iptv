@@ -8,6 +8,7 @@ import { t } from "./i18n.js";
 import { watchRds } from "./rds.js";
 import { variantNames } from "./quality.js";
 import { listEpg } from "./rowepg.js";
+import { trackRows, trackLang, readTracks, parseExtra, field, sizeClass, sizeText } from "./tracks.js";
 
 // ---------------- Silniki ----------------
 
@@ -87,9 +88,8 @@ function avplayEngine() {
       if (!ready) return [];
       try {
         return av.getTotalTrackInfo().filter(function (x) { return x.type === "AUDIO" || x.type === "TEXT"; }).map(function (x) {
-          var e = {};
-          try { e = JSON.parse(x.extra_info) || {}; } catch (err) { /* */ }
-          return { type: x.type, index: Number(x.index), lang: String(e.language || e.track_lang || "").trim() };
+          var e = parseExtra(x.extra_info);
+          return { type: x.type, index: Number(x.index), lang: field(e, /lang/i), channels: field(e, /^channels?$/i) };
         });
       } catch (e) { return []; }
     },
@@ -100,14 +100,20 @@ function avplayEngine() {
         return c ? Number(c.index) : null;
       } catch (e) { return null; }
     },
-    /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
-    videoHeight: function () {
-      if (!ready) return 0;
-      try {
-        var v = av.getCurrentStreamInfo().filter(function (x) { return x.type === "VIDEO"; })[0];
-        var e = v ? JSON.parse(v.extra_info) : {};
-        return Number(e.Height || e.height) || 0;
-      } catch (e) { return 0; }
+    /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału): { w, h } albo null. */
+    videoSize: function () {
+      if (!ready) return null;
+      function of(list) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].type !== "VIDEO") continue;
+          var e = parseExtra(list[i].extra_info);
+          var s = { w: parseInt(field(e, /^width$/i), 10) || 0, h: parseInt(field(e, /^height$/i), 10) || 0 };
+          if (s.h) return s;
+        }
+        return null;
+      }
+      try { var now = of(av.getCurrentStreamInfo()); if (now) return now; } catch (e) { /* */ }
+      try { return of(av.getTotalTrackInfo()); } catch (e) { return null; }
     },
     selectTrack: function (type, i) { try { av.setSelectTrack(type, i); return true; } catch (e) { return false; } },
     setAspect: function (a) {
@@ -158,7 +164,7 @@ function htmlEngine() {
     seek: function (ms) { v.currentTime = Math.max(0, ms / 1000); },
     tracks: function () { return []; },
     currentTrack: function () { return null; },
-    videoHeight: function () { return v.videoHeight || 0; },
+    videoSize: function () { return v.videoHeight ? { w: v.videoWidth, h: v.videoHeight } : null; },
     selectTrack: function () { return false; },
     setAspect: function (a) { v.style.objectFit = a === "full" ? "fill" : "contain"; },
     suspend: function () { v.pause(); },
@@ -196,7 +202,13 @@ var seekCount = 0;
 var subsOn = false;
 var subTimer = null;
 var tried = []; // wersje kanału, które już zawiodły
-var height = 0; // prawdziwa wysokość obrazu
+var size = null; // prawdziwa rozdzielczość obrazu { w, h }
+var sizeAt = 0;
+var fileInfo = null; // ścieżki odczytane z nagłówka pliku filmu
+var fileTimer = null;
+var menuTracks = null; // otwarte menu ścieżek — do odświeżenia, gdy przyjdą dane z pliku
+var subIndex = null;
+var movieBack = null; // poprzednia wersja filmu, gdyby nowa nie działała
 var stalls = 0;
 var started = 0;
 var heightTries = 0;
@@ -274,6 +286,7 @@ export const Player = {
     clearInterval(tickTimer);
     clearTimeout(retryTimer);
     clearTimeout(openTimer);
+    clearTimeout(fileTimer);
     clearTimeout(osdTimer);
     clearSubtitle();
     active = false;
@@ -368,7 +381,7 @@ export const Player = {
 function leaveMode() {
   if (mode === "play") return;
   if (mode === "list") q(".p-list").className = "p-list hidden";
-  if (mode === "menu") q(".p-menu").className = "p-menu hidden";
+  if (mode === "menu") { q(".p-menu").className = "p-menu hidden"; menuTracks = null; }
   if (mode === "error") q(".p-error").className = "p-error hidden";
   mode = "play";
   nav.pop();
@@ -380,12 +393,13 @@ function openAt(i, startMs) {
   clearTimeout(seekTimer);
   seekTarget = null;
   subsOn = false;
+  movieBack = null;
   clearSubtitle();
   index = Math.max(0, Math.min(queue.length - 1, i));
   item = queue[index];
   liveRetries = 0;
   tried = [];
-  height = 0;
+  size = null;
   heightTries = 0;
   altFormat = false;
   vodRestarts = 0;
@@ -417,7 +431,7 @@ function openAt(i, startMs) {
 
 /** Podstawia wybraną wersję jakości; reszta (tytuł, miejsce w kolejce) zostaje. */
 function useVariant(ch) {
-  height = 0;
+  size = null;
   heightTries = 0;
   altFormat = !!(ch && repo.videoFix[ch.id]);
   stalls = 0;
@@ -442,8 +456,11 @@ function startEngine(startMs) {
   lastPos = -1;
   stillFor = goodFor = 0;
   hiddenLive = false;
+  subsOn = false;
+  fileInfo = null;
+  clearTimeout(fileTimer);
   getEngine().open(altFormat ? altUrl(current.url) || current.url : current.url, startMs, true, {
-    onReady: function () { if (item === current) { liveRetries = 0; getEngine().setAspect(aspect); if (mode !== "ctrl") renderButtons(); updateOsd(); } },
+    onReady: function () { if (item === current) { liveRetries = 0; getEngine().setAspect(aspect); if (mode !== "ctrl") renderButtons(); updateOsd(); fileTimer = setTimeout(function () { readFile(current); }, 2500); } },
     onBuffering: function (b) {
       if (item !== current) return;
       root.classList.toggle("buffering", b);
@@ -463,6 +480,10 @@ function startEngine(startMs) {
       onFail(code);
     },
   });
+  // dopiero teraz: wcześniej silnik podałby jeszcze rozdzielczość poprzedniego obrazu
+  size = null;
+  heightTries = 0;
+  if (item === current) updateOsd();
 }
 
 function onFail(code) {
@@ -474,7 +495,7 @@ function onFail(code) {
     return;
   }
   if (isLive() && tryAltFormat(false)) return;
-  if (nextVariant()) return;
+  if (nextVariant() || previousMovie()) return;
   showError(describe(code));
 }
 
@@ -493,7 +514,7 @@ function tryAltFormat(notify) {
   altFormat = !altFormat;
   if (notify) toast(t("Obraz stanął — naprawiam…"));
   liveRetries = 0;
-  height = 0;
+  size = null;
   heightTries = 0;
   startEngine(0);
   return true;
@@ -515,7 +536,8 @@ function watchdog() {
   if (pos !== lastPos) {
     lastPos = pos;
     stillFor = 0;
-    if (++goodFor === 20 && isLive()) {
+    if (++goodFor === 20) movieBack = null; // nowa wersja filmu działa
+    if (goodFor === 20 && isLive()) {
       tried = [];
       repo.setVideoFix(item.key.slice(5), altFormat);
     }
@@ -529,6 +551,7 @@ function onStall() {
   stillFor = 0;
   if (!isLive()) {
     if (vodRestarts++ < 2) { var at = Math.max(0, lastPos); toast(t("Obraz stanął — naprawiam…")); startEngine(at); }
+    else if (previousMovie()) return;
     else { getEngine().stop(); showError(t("Film się nie wczytuje. Spróbuj ponownie za chwilę.")); }
     return;
   }
@@ -643,6 +666,7 @@ function togglePause() {
 
 /** Odcinek zapisujemy w ulubionych jako cały serial. */
 function favItem() {
+  if (item.fav) return item.fav; // film w innej jakości to wciąż ten sam ulubiony
   if (item.kind === "episode" && item.parentId) {
     var s = repo.findSeries(item.parentId);
     return { key: "series:" + item.parentId, kind: "series", title: item.title, url: "", image: s ? s.poster : item.image };
@@ -714,8 +738,9 @@ function renderButtons() {
   if (live) add("repair", "restart", t("Napraw obraz"), repairNow);
   if (live && repo.variants(item).length > 1) add("quality", "quality", t("Jakość"), openQuality);
   var tr = getEngine().tracks();
-  if (tr.filter(function (x) { return x.type === "AUDIO"; }).length > 1) add("audio", "audio", t("Dźwięk"), function () { openTracks("AUDIO"); });
+  if (tr.filter(function (x) { return x.type === "AUDIO"; }).length > (live ? 1 : 0)) add("audio", "audio", t("Dźwięk"), function () { openTracks("AUDIO"); });
   if (tr.some(function (x) { return x.type === "TEXT"; })) add("subs", "subs", t("Napisy"), function () { openTracks("TEXT"); });
+  if (item.kind === "movie") add("quality", "quality", t("Jakość"), openMovieQuality);
   add("aspect", "aspect", aspect === "full" ? t("Cały ekran") : t("Dopasowany"), function () {
     aspect = aspect === "full" ? "fit" : "full";
     getEngine().setAspect(aspect);
@@ -736,44 +761,76 @@ function openControls(focusId) {
 
 // ---------------- Dźwięk i napisy ----------------
 
-var LANG_NAMES = {
-  pl: "Polski", pol: "Polski", en: "English", eng: "English", ar: "العربية", ara: "العربية", de: "Deutsch", ger: "Deutsch", deu: "Deutsch",
-  fr: "Français", fre: "Français", fra: "Français", es: "Español", spa: "Español", it: "Italiano", ita: "Italiano", ru: "Русский", rus: "Русский",
-  uk: "Українська", ukr: "Українська", tr: "Türkçe", tur: "Türkçe", hi: "हिन्दी", hin: "हिन्दी",
-};
-
-function openTracks(type) {
-  var e = getEngine();
-  var list = e.tracks().filter(function (x) { return x.type === type; });
-  var cur = type === "TEXT" && !subsOn ? null : e.currentTrack(type);
-  var opts = list.map(function (x, i) {
-    var lang = LANG_NAMES[x.lang.toLowerCase()] || (/^(und|)$/i.test(x.lang) ? "" : x.lang);
-    return { index: x.index, name: (type === "TEXT" ? t("Napisy {n}", { n: i + 1 }) : t("Ścieżka {n}", { n: i + 1 })) + (lang ? " · " + lang : "") };
-  });
-  if (type === "TEXT") opts.unshift({ index: null, name: t("Wyłączone") });
+/**
+ * Menu z przewijaną listą i suwakiem. rows: [{ name, note, on, fn }]; back: przycisk, na który wracamy; text: dopisek pod listą.
+ */
+function openMenu(title, rows, back, text) {
   leaveMode();
   mode = "menu";
   var box = q(".p-menu");
-  box.className = "p-menu";
-  box.innerHTML = "<h3>" + esc(type === "TEXT" ? t("Napisy") : t("Dźwięk")) + "</h3>";
+  box.className = "p-menu" + (rows.length > 7 ? " p-long" : "");
+  box.innerHTML = "<h3>" + esc(title) + '<small></small></h3><div class="p-optbox"><div class="p-opts scroll"></div><div class="p-sb"><div></div></div></div>' +
+    (text ? '<div class="p-note">' + esc(text) + "</div>" : "");
+  var opts = box.querySelector(".p-opts");
+  var thumb = box.querySelector(".p-sb div");
   var chosen = null;
-  opts.forEach(function (o) {
-    var n = el('<div class="p-opt f"><span class="dot"></span><span>' + esc(o.name) + "</span></div>");
-    if (o.index === cur) { n.classList.add("sel"); chosen = n; }
-    n.onEnter = function () {
-      if (type === "TEXT") {
-        subsOn = o.index !== null;
-        if (!subsOn) clearSubtitle();
-      }
-      if (o.index !== null && !e.selectTrack(type, o.index)) toast(t("Telewizor nie pozwolił zmienić tej ścieżki."));
-      close();
+  rows.forEach(function (r, i) {
+    var n = el('<div class="p-opt f' + (r.on ? " sel" : "") + '"><span class="dot"></span><span class="name">' + esc(r.name) + "</span>" + (r.note ? "<small>" + esc(r.note) + "</small>" : "") + "</div>");
+    n.onEnter = r.fn;
+    n.onFocus = function () {
+      if (rows.length <= 7) return;
+      box.querySelector("h3 small").textContent = i + 1 + " / " + rows.length;
+      var h = opts.clientHeight, all = opts.scrollHeight;
+      thumb.style.height = Math.max(40, h * h / all) + "px";
+      thumb.style.top = (h - Math.max(40, h * h / all)) * (all > h ? opts.scrollTop / (all - h) : 0) + "px";
     };
-    box.appendChild(n);
+    if (r.on) chosen = n;
+    opts.appendChild(n);
   });
-  function close() { leaveMode(); openControls(type === "TEXT" ? "subs" : "audio"); }
-  nav.push(box, { onBack: close });
+  nav.push(box, { onBack: function () { leaveMode(); openControls(back); } });
   nav.focus(chosen || box.querySelector(".f"));
   showOsd(true);
+}
+
+function openTracks(type) {
+  var e = getEngine();
+  var back = type === "TEXT" ? "subs" : "audio";
+  var list = e.tracks().filter(function (x) { return x.type === type; });
+  var cur = type === "TEXT" ? (subsOn ? subIndex : null) : e.currentTrack(type);
+  function close() { leaveMode(); openControls(back); }
+  var rows = trackRows(type, list, fileInfo).map(function (o) {
+    return { name: o.name, note: o.note, on: o.index === cur, fn: function () {
+      if (type === "TEXT") { subsOn = true; subIndex = o.index; }
+      if (!e.selectTrack(type, o.index)) toast(t("Telewizor nie pozwolił zmienić tej ścieżki."));
+      close();
+    } };
+  });
+  if (type === "TEXT") rows.unshift({ name: t("Wyłączone"), on: cur === null, fn: function () { subsOn = false; clearSubtitle(); close(); } });
+  openMenu(type === "TEXT" ? t("Napisy") : t("Dźwięk"), rows, back);
+  menuTracks = type;
+}
+
+/**
+ * Gdy telewizor nie podał języka ścieżek albo rozdzielczości, czytamy je z początku pliku.
+ * To na chwilę drugie połączenie z serwerem, więc nie przy koncie z jednym połączeniem.
+ */
+function readFile(it) {
+  if (!active || item !== it || isLive() || /\.(m3u8|ts)(\?|$)/i.test(it.url)) return;
+  var max = repo.account ? parseInt(repo.account.maxConnections, 10) : 0;
+  if (repo.api() && max === 1) return;
+  var tr = getEngine().tracks();
+  if (getEngine().videoSize() && tr.every(function (x) { return trackLang(x.lang); })) return;
+  readTracks(it.url).then(function (info) {
+    if (item !== it) return;
+    fileInfo = info;
+    if (!size && info.video) { size = info.video; updateOsd(); }
+    if (mode === "menu" && menuTracks) {
+      // odśwież nazwy, zostając na tej samej pozycji
+      var list = Array.prototype.slice.call(q(".p-opts").children), at = list.indexOf(nav.current());
+      openTracks(menuTracks);
+      if (at >= 0) nav.focus(q(".p-opts").children[at]);
+    }
+  }, function () { /* serwer nie podaje kawałków pliku albo inny format */ });
 }
 
 /** Menu jakości: wszystkie wersje kanału z playlisty; „Automatycznie” = według Ustawień. */
@@ -782,35 +839,84 @@ function openQuality() {
   var names = variantNames(list, t("Standard"));
   var manual = repo.quality[list[0].gk];
   var curId = item.key.slice(5);
-  leaveMode();
-  mode = "menu";
-  var box = q(".p-menu");
-  box.className = "p-menu";
-  box.innerHTML = "<h3>" + esc(t("Jakość")) + '</h3><div class="p-opts scroll"></div>';
-  var opts = box.querySelector(".p-opts");
-  var chosen = null;
-  function row(label, note, on, fn) {
-    var n = el('<div class="p-opt f' + (on ? " sel" : "") + '"><span class="dot"></span><span>' + esc(label) + "</span>" + (note ? "<small>" + esc(note) + "</small>" : "") + "</div>");
-    n.onEnter = function () { fn(); };
-    if (on) chosen = n;
-    opts.appendChild(n);
-  }
   function choose(ch, remember) {
     repo.rememberVariant(list[0].gk, remember ? ch.id : null);
     leaveMode();
     tried = [];
     if (ch.id !== curId) switchVariant(ch); else showOsd();
   }
-  row(t("Automatycznie"), "", !manual, function () {
+  openMenu(t("Jakość"), [{ name: t("Automatycznie"), on: !manual, fn: function () {
     repo.rememberVariant(list[0].gk, null);
     choose(repo.variantFor(queue[index]) || list[0], false);
+  } }].concat(list.map(function (c, i) {
+    return { name: names[i], note: c.id === curId ? nowNote() : "", on: manual === c.id, fn: function () { choose(c, true); } };
+  })), "quality");
+}
+
+function nowNote() { return [t("teraz"), sizeText(size)].filter(Boolean).join(" · "); }
+
+/** Jakość filmu: wersje, które dostawca dodał jako osobne pozycje (np. „Film 4K” i „Film”). */
+function openMovieQuality() {
+  var cur = item, id = item.key.slice(6);
+  var list = repo.movieVersions(id);
+  var names = variantNames(list, t("Standard"));
+  var sizes = {};
+  function show() {
+    openMenu(t("Jakość"), (list.length ? list : [{ id: id }]).map(function (v, i) {
+      var on = v.id === id;
+      return { name: list.length > 1 || v.q ? names[i] : sizeClass(size) || t("Standard"), note: on ? nowNote() : sizeText(sizes[v.id]), on: on, fn: function () {
+        leaveMode();
+        if (on) { showOsd(); return; }
+        repo.rememberVariant(v.gk, v.id);
+        switchMovie(v);
+      } };
+    }), "quality", list.length > 1 ? "" : t("Dostawca ma ten film tylko w tej wersji."));
+  }
+  show();
+  // rozdzielczość pozostałych wersji, jeśli dostawca ją podaje
+  list.slice(0, 8).forEach(function (v) {
+    if (v.id === id) return;
+    repo.movieDetail(v.movie).then(function (d) {
+      if (!d.size || item !== cur || mode !== "menu" || q(".p-menu h3").firstChild.textContent !== t("Jakość")) return;
+      sizes[v.id] = d.size;
+      var row = q(".p-opts").children[list.indexOf(v)];
+      if (row && !row.querySelector("small")) row.appendChild(el("<small>" + esc(sizeText(d.size)) + "</small>"));
+    });
   });
-  list.forEach(function (c, i) {
-    row(names[i], c.id === curId ? t("teraz") : "", manual === c.id, function () { choose(c, true); });
-  });
-  nav.push(box, { onBack: function () { leaveMode(); openControls("quality"); } });
-  nav.focus(chosen || box.querySelector(".f"));
-  showOsd(true);
+}
+
+/** Ten sam film w innej jakości, od tego samego miejsca. */
+function switchMovie(v) {
+  var pos = seekTarget !== null ? seekTarget : getEngine().time();
+  clearTimeout(seekTimer);
+  seekTarget = null;
+  movieBack = { item: item, pos: pos };
+  playMovie(Object.assign({}, item, { key: "movie:" + v.id, url: v.movie.url, title: v.movie.name, q: v.q, fav: item.fav || stripItem(item) }), pos);
+}
+
+function playMovie(it, pos) {
+  repo.dropProgress(item.key);
+  item = queue[index] = it;
+  size = null;
+  heightTries = 0;
+  vodRestarts = 0;
+  root.classList.remove("paused");
+  clearSubtitle();
+  renderInfo();
+  showOsd();
+  startEngine(pos);
+}
+
+/** Nowa wersja filmu nie działa → wracamy do poprzedniej. */
+function previousMovie() {
+  if (!movieBack) return false;
+  var b = movieBack;
+  movieBack = null;
+  var v = repo.movieVersionFor(b.item.key.slice(6));
+  if (v) repo.rememberVariant(v.gk, b.item.key.slice(6));
+  toast(t("Ta wersja nie działa. Włączam: {q}", { q: b.item.q || t("Standard") }));
+  playMovie(b.item, b.pos);
+  return true;
 }
 
 function showSubtitle(text, ms) {
@@ -922,8 +1028,13 @@ function updateOsd() {
   q(".p-cur").textContent = left;
   q(".p-dur").textContent = right;
   root.classList.toggle("nobar", !bar);
-  if (!height && heightTries < 10 && getEngine().isReady()) { heightTries++; height = getEngine().videoHeight(); }
-  var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
+  // na żywo rozdzielczość potrafi się zmienić w trakcie, więc co kilka sekund pytamy ponownie
+  if (getEngine().isReady() && (size ? isLive() && Date.now() - sizeAt > 5000 : heightTries < 10)) {
+    heightTries++;
+    sizeAt = Date.now();
+    size = getEngine().videoSize() || size;
+  }
+  var tag = [isLive() && item.q || sizeClass(size), sizeText(size)].filter(Boolean).join(" · ");
   q(".p-q").textContent = tag;
   q(".p-q").classList.toggle("on", !!tag);
 }

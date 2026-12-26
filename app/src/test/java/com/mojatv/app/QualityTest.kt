@@ -1,6 +1,7 @@
 package com.mojatv.app
 
 import com.mojatv.app.data.LiveChannel
+import com.mojatv.app.data.Movie
 import com.mojatv.app.data.Quality
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -45,5 +46,17 @@ class QualityTest {
         assertEquals("PL - TVP 1", items[0].title)
         assertEquals(listOf("4K", "RAW", "FHD", "HD"), items[0].quals)
         assertEquals(1, Quality.filterByName(items, "tvp 4k") { it.title + " " + it.quals.joinToString(" ") }.size)
+    }
+
+    @Test fun movies() {
+        val cats = mapOf("1" to "Filmy", "2" to "Filmy 4K UHD", "3" to "VOD PL")
+        val all = listOf("PL - Diuna (2021)" to "1", "PL 4K - Diuna (2021)" to "1", "PL - Diuna (2021)" to "2", "PL - Diuna 1080p HEVC (2021)" to "1", "PL - Diuna (1984)" to "1",
+            "EN - Diuna (2021)" to "1", "Raw (2016)" to "1", "UHD (2016)" to "1", "Łowca (2020)" to "3", "Łowca (2020)" to "2", "فيلم الرسالة" to "1", "فيلم الرسالة 4K" to "1")
+            .mapIndexed { i, (n, c) -> Movie("${i + 1}", n, null, c, null, "u$i", 0) }
+        fun v(id: Int) = Quality.movieVersions(all[id - 1], all, cats).map { it.movie.id + ":" + it.label }
+        assertEquals(listOf("2:4K", "3:4K", "4:FHD HEVC", "1:"), v(1))
+        assertEquals(v(1), v(4)); assertEquals(listOf("5:"), v(5)); assertEquals(listOf("6:"), v(6)); assertEquals(listOf("7:"), v(7)); assertEquals(listOf("8:"), v(8))
+        assertEquals(listOf("10:4K", "9:"), v(9)); assertEquals(listOf("12:4K", "11:"), v(11))
+        assertEquals("FHD", Quality.sizeClass(1920, 804)); assertEquals("4K", Quality.sizeClass(3840, 1600)); assertEquals("SD", Quality.sizeClass(720, 576))
     }
 }

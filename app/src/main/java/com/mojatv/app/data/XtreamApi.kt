@@ -118,7 +118,11 @@ class XtreamApi(private val cfg: SourceConfig) {
     suspend fun movieDetail(movie: Movie): MovieDetail {
         val root = JSONObject(Http.getString(api("get_vod_info", "&vod_id=${movie.id}")))
         val info = root.optJSONObject("info") ?: JSONObject()
+        val video = info.optJSONObject("video")
+        val w = video?.str("width")?.toIntOrNull() ?: 0
+        val h = video?.str("height")?.toIntOrNull() ?: 0
         return MovieDetail(
+            resolution = if (w > 0 && h > 0) "$w×$h" else null,
             movie = movie,
             plot = info.str("plot") ?: info.str("description"),
             cast = info.str("cast") ?: info.str("actors"),

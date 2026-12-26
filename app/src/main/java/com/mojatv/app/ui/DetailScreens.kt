@@ -184,9 +184,10 @@ private fun CastRow(cast: String?) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(names) { _, n ->
-                Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(70.dp).clip(CircleShape)) {
-                        NetImage(photos[n], n.split(" ").joinToString("") { it.take(1) }, Modifier.fillMaxSize())
+                Column(Modifier.width(102.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // wyrównanie do góry: głowa zawsze widoczna w całości
+                    Box(Modifier.width(102.dp).height(136.dp).clip(RoundedCornerShape(10.dp))) {
+                        NetImage(photos[n], n.split(" ").joinToString("") { it.take(1) }, Modifier.fillMaxSize(), alignment = Alignment.TopCenter)
                     }
                     Text(
                         n, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -239,8 +240,20 @@ fun MovieDetailScreen(id: String, nav: NavController) {
     var detail by remember { mutableStateOf<MovieDetail?>(null) }
     LaunchedEffect(movie) { detail = repo.movieDetail(movie) }
 
-    val item = movie.toPlayItem()
-    val progress = progressMap[item.key]?.takeIf { !it.finished && it.position > 30_000 }
+    val own = movie.toPlayItem()
+    // ten sam film w innych jakościach
+    var versions by remember(movie) { mutableStateOf<List<com.mojatv.app.data.Quality.MovieVersion>>(emptyList()) }
+    var picked by remember(movie) { mutableStateOf<com.mojatv.app.data.Quality.MovieVersion?>(null) }
+    var resolution by remember(movie) { mutableStateOf<String?>(null) }
+    // progressMap: po powrocie z odtwarzacza wersja mogła się zmienić
+    LaunchedEffect(movie, progressMap) {
+        versions = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { repo.movieVersions(movie.id) }
+        picked = repo.movieVersionFor(movie.id)
+    }
+    LaunchedEffect(movie, picked) { resolution = null; resolution = repo.movieDetail(picked?.movie ?: movie).resolution }
+    val item = picked?.let { it.movie.toPlayItem().copy(quality = it.label) } ?: own
+    val progress = (listOf(item.key) + versions.map { "movie:" + it.movie.id }).mapNotNull { progressMap[it] }
+        .maxByOrNull { it.updatedAt }?.takeIf { !it.finished && it.position > 30_000 }
     val d = detail
     val isTv = LocalIsTv.current
     val playFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -256,6 +269,7 @@ fun MovieDetailScreen(id: String, nav: NavController) {
                     d?.year,
                     d?.duration,
                     (d?.rating ?: movie.rating)?.let { formatRating(it) },
+                    resolution,
                 ),
                 onBack = { nav.popBackStack() },
                 plot = d?.plot,
@@ -267,7 +281,7 @@ fun MovieDetailScreen(id: String, nav: NavController) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = { context.playVideo(item) }, modifier = Modifier.focusRequester(playFocus)) {
+                Button(onClick = { context.playVideo(item, startPosition = progress?.position ?: 0) }, modifier = Modifier.focusRequester(playFocus)) {
                     Icon(Icons.Filled.PlayArrow, null)
                     Text(if (progress != null) "Wznów ${formatClock(progress.position)}" else "Odtwórz")
                 }
@@ -277,9 +291,28 @@ fun MovieDetailScreen(id: String, nav: NavController) {
                         Text("Od początku")
                     }
                 }
-                FavoriteButton(item)
+                FavoriteButton(own)
                 IconButton(onClick = { context.openExternal(item) }) {
                     Icon(Icons.Filled.OpenInNew, "Zewnętrzny odtwarzacz", tint = TextSecondary)
+                }
+            }
+        }
+        if (versions.size > 1) {
+            item {
+                var open by remember { mutableStateOf(false) }
+                val names = com.mojatv.app.data.Quality.movieNames(versions)
+                Box(Modifier.padding(horizontal = if (isTv) 32.dp else 16.dp).offset(y = if (isTv) 0.dp else (-28).dp)) {
+                    OutlinedButton(onClick = { open = true }) {
+                        Text("Jakość: " + names.getOrElse(versions.indexOf(picked)) { "Standard" } + "  ▾")
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        versions.forEachIndexed { i, v ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text((if (v == picked) "✓  " else "     ") + names[i]) },
+                                onClick = { open = false; repo.rememberMovie(v); picked = v },
+                            )
+                        }
+                    }
                 }
             }
         }
