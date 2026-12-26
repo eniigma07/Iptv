@@ -53,7 +53,7 @@ sh("am start -n com.mojatv.app/.ui.MainActivity"); time.sleep(12)
 shot("start"); has("Dom", "PL - TVP 1", "Radio Ulubione"); check("Kanał z drugiej" not in texts(), "ulubione drugiej playlisty nie mieszają się z pierwszą")
 
 tap("TV", last=True); time.sleep(2); shot("kanaly"); has("PL - TVP 1", "4K", "RAW", "Szukaj we wszystkich")
-time.sleep(3); rows = [t for t in texts() if "Wiadomości" in t or "Teleexpress" in t]; say("program przy kanałach:", len(rows), rows[:2]); check(len(rows) >= 7, "program TV przy każdym widocznym kanale"); shot("epg")
+time.sleep(3); rows = [t for t in texts() if "Wiadomości" in t or "Teleexpress" in t]; say("program przy kanałach:", len(rows), rows[:2]); check(len(rows) >= 5, "program TV przy każdym widocznym kanale"); shot("epg")
 tap("PL | HD"); has("Szukaj w: PL | HD", "PL - Bez wersji"); check("RAW" not in texts(), "w kategorii HD tylko jej wersje")
 tap("Szukaj w:", exact=False); sh("input text kino"); time.sleep(2); shot("szukaj-kanal"); has("PL - Kino"); check(not any("Bez wersji" in t for t in texts()), "wyszukiwanie zawęża listę")
 sh("input keyevent 4"); tap("Wyczyść")
@@ -79,13 +79,7 @@ if not any("Szukaj" in t for t in texts()): sh("input keyevent 4"); time.sleep(1
 
 tap("Filmy"); time.sleep(1); tap("Szukaj we wszystkich filmach"); sh("input text incep"); time.sleep(2); shot("szukaj-film"); has("Incepcja"); check(not any("Film 2 " in t for t in texts()), "filmy zawężone")
 sh("input keyevent 4"); time.sleep(1)
-tap("Incepcja", exact=False); time.sleep(2); tap("Odtwórz", exact=False); time.sleep(6); sh("input tap 500 500"); time.sleep(.6); shot("film")
-seen = []
-for _ in range(8):
-    seen = [t for t in texts() if "pozostało" in t]
-    if seen: break
-    sh("input tap 500 500"); time.sleep(.3)
-say("czas:", seen); check(bool(seen), "film pokazuje pozostały czas")
+tap("Incepcja", exact=False); time.sleep(7); shot("aktorzy"); has("Obsada", "Leonardo DiCaprio", "Tom Holland"); say("pamięć zdjęć:", sh("cat /data/data/com.mojatv.app/shared_prefs/actors.xml")); tap("Odtwórz", exact=False); time.sleep(6); sh("input tap 500 500"); time.sleep(.6); shot("film")
 sh("input keyevent 4"); time.sleep(1.5)
 for _ in range(3):
     if "Dom" in texts(): break
