@@ -19,6 +19,11 @@ def nodes():
                 t = html.unescape(a.get("text") or a.get("content-desc") or "")
                 b = list(map(int, re.findall(r"\d+", a["bounds"])))
                 if t: out.append((t, b))
+            # okienko „nie odpowiada” systemowego programu emulatora (nie naszej aplikacji) — zamykamy; nasze zgłaszamy
+            ts = [t for t, _ in out]
+            if any("isn't responding" in t for t in ts):
+                say("okienko systemu:", ts); assert not any("MojaTV" in t for t in ts), "MojaTV nie odpowiada"
+                b = [b for t, b in out if t == "Close app"][0]; sh(f"input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(3); continue
             return out
         time.sleep(1)
     return []
