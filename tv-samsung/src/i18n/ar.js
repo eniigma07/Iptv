@@ -296,4 +296,5 @@ export default {
   "Obraz stanął — naprawiam…": "توقفت الصورة — جارٍ الإصلاح…",
   "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "لا يتم تحميل الفيلم. حاول بعد قليل.",
   "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث.",
+  "Ta playlista nie ma programu TV.": "لا يوجد دليل برامج لهذه القائمة.",
 };

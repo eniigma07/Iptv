@@ -6,6 +6,7 @@ import { repo } from "../repo.js";
 import { Player } from "../player.js";
 import { liveItems, freshLive, qualityTags, catalogGate } from "../items.js";
 import { langBar } from "./langs.js";
+import { listEpg } from "../rowepg.js";
 import { searchField, filterByName } from "./filter.js";
 import { t } from "../i18n.js";
 
@@ -102,7 +103,7 @@ export function renderLive(main) {
     lazyList(listBox, items, function (item, i) {
       var n = el(
         '<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item.image, item.title, "logo-s") +
-        '<span class="name">' + esc(item.title) + "</span>" + qualityTags(item) +
+        '<div class="name"><span>' + esc(item.title) + '</span><div class="row-epg"></div></div>' + qualityTags(item) +
         (repo.isFavorite(item.key) ? icon("star", "fav") : "") + "</div>"
       );
       n.onFocus = function () { showPanel(item); };
@@ -119,6 +120,7 @@ export function renderLive(main) {
       };
       return n;
     });
+    listEpg(listBox, items);
     renderPanel(panel, items[0]);
     if (focusList) nav.focus(listBox.querySelector(".f"));
   }
@@ -133,9 +135,9 @@ function renderPanel(panel, item) {
   if (!item) { panel.innerHTML = ""; return; }
   panel.innerHTML =
     '<div class="epg-head">' + img(item.image, item.title, "logo-l") + '<div class="epg-name">' + esc(item.title) + "</div></div>" +
-    '<div class="epg-body"><div class="muted">' + esc(repo.api() ? t("Wczytywanie programu…") : t("Program TV dostępny przy logowaniu Xtream.")) + "</div></div>" +
+    '<div class="epg-body"><div class="muted">' + esc(repo.hasEpg() ? t("Wczytywanie programu…") : t("Ta playlista nie ma programu TV.")) + "</div></div>" +
     '<div class="hint">' + esc(t("OK – oglądaj · czerwony – ulubione")) + "</div>";
-  if (!repo.api()) return;
+  if (!repo.hasEpg()) return;
   repo.programs(item).then(function (list) {
     if (!panel.isConnected && !document.body.contains(panel)) return;
     var body = panel.querySelector(".epg-body");

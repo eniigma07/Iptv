@@ -296,4 +296,5 @@ export default {
   "Obraz stanął — naprawiam…": "Picture froze — fixing…",
   "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "The movie isn't loading. Try again in a moment.",
   "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream.",
+  "Ta playlista nie ma programu TV.": "This playlist has no TV guide.",
 };

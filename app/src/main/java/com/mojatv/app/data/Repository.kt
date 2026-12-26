@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 import java.text.Normalizer
 
@@ -509,12 +510,13 @@ class Repository(context: Context) {
     private suspend fun loadEpg(cfg: SourceConfig, cat: Catalog) {
         val url = cat.epgUrl ?: return
         val wanted = cat.live.mapNotNull { it.epgId?.lowercase() }.toSet()
-        if (wanted.isEmpty()) return
+        val names = cat.live.mapTo(HashSet()) { Quality.nameKey(it.name) }.apply { remove("") }
+        if (wanted.isEmpty() && names.isEmpty()) return
         _epgStatus.value = "Wczytywanie programu TV…"
         try {
             val now = System.currentTimeMillis()
             val map = Http.withStream(url) {
-                XmltvParser.parse(it, wanted, now - 3 * 3600_000L, now + 32 * 3600_000L)
+                XmltvParser.parse(it, wanted, now - 3 * 3600_000L, now + 32 * 3600_000L, names)
             }
             _epg.value = map
             _epgStatus.value = null
@@ -523,22 +525,33 @@ class Repository(context: Context) {
         }
     }
 
-    fun nowAndNext(epgId: String?, now: Long = System.currentTimeMillis()): Pair<EpgProgram?, EpgProgram?> {
-        if (epgId == null) return null to null
-        val raw = _epg.value[epgId.lowercase()] ?: return null to null
-        val list = EpgTime.adjustAll(raw)
+    /** Program z XMLTV: po identyfikatorze (także innej wersji jakości), a potem po nazwie kanału. */
+    private fun xmltvFor(item: PlayItem): List<EpgProgram>? {
+        val map = _epg.value
+        if (map.isEmpty()) return null
+        item.epgId?.lowercase()?.let { id -> map[id]?.takeIf { it.isNotEmpty() }?.let { return it } }
+        variants(item).forEach { v -> v.channel.epgId?.lowercase()?.let { id -> map[id]?.takeIf { it.isNotEmpty() }?.let { return it } } }
+        return map["name:" + Quality.nameKey(item.title)]
+    }
+
+    fun nowAndNext(item: PlayItem, now: Long = System.currentTimeMillis()): Pair<EpgProgram?, EpgProgram?> =
+        xmltvFor(item)?.let { pickNow(EpgTime.adjustAll(it), now) } ?: (null to null)
+
+    fun pickNow(list: List<EpgProgram>, now: Long): Pair<EpgProgram?, EpgProgram?> {
         val idx = list.indexOfFirst { it.start <= now && it.end > now }
         if (idx < 0) return null to list.firstOrNull { it.start > now }
         return list[idx] to list.getOrNull(idx + 1)
     }
 
+    /** Najwyżej 4 zapytania o program naraz (listy kanałów pytają o wszystkie widoczne pozycje). */
+    private val epgLimit = kotlinx.coroutines.sync.Semaphore(4)
+
     private val shortEpgCache = HashMap<String, Pair<Long, List<EpgProgram>>>()
 
     /** Surowy program z serwera (bez korekty godzin). limit = ile pozycji pobrać z Xtream. */
     private suspend fun rawPrograms(item: PlayItem, limit: Int): List<EpgProgram> {
-        item.epgId?.lowercase()?.let { id ->
-            _epg.value[id]?.takeIf { it.isNotEmpty() }?.let { return it }
-        }
+        val now = System.currentTimeMillis()
+        xmltvFor(item)?.takeIf { l -> l.any { it.end > now - 3 * 3600_000L } }?.let { return it }
         val api = xtream() ?: return emptyList()
         val streamId = when {
             item.key.startsWith("live:") -> item.key.removePrefix("live:")
@@ -547,14 +560,21 @@ class Repository(context: Context) {
         val cacheKey = "$streamId/$limit"
         synchronized(shortEpgCache) {
             shortEpgCache[cacheKey]?.let { (at, list) ->
-                if (System.currentTimeMillis() - at < 5 * 60_000L) return list
+                if (System.currentTimeMillis() - at < 10 * 60_000L) return list
             }
         }
-        var list = runCatching { api.shortEpg(streamId, limit) }.getOrDefault(emptyList())
+        suspend fun ask(id: String): List<EpgProgram> = try {
+            epgLimit.withPermit { api.shortEpg(id, limit) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e // przewinięto dalej — nie zapamiętuj pustego wyniku
+        } catch (e: Exception) {
+            emptyList()
+        }
+        var list = ask(streamId)
         if (list.isEmpty()) {
             // ta wersja kanału nie ma programu — sprawdź jedną inną (np. HD zamiast RAW)
             variants(item).firstOrNull { it.channel.id != streamId && it.channel.epgId != null }?.let { v ->
-                list = runCatching { api.shortEpg(v.channel.id, limit) }.getOrDefault(emptyList())
+                list = ask(v.channel.id)
             }
         }
         synchronized(shortEpgCache) { shortEpgCache[cacheKey] = System.currentTimeMillis() to list }

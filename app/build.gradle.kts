@@ -12,15 +12,26 @@ android {
         applicationId = "com.mojatv.app"
         minSdk = 22 // Fire TV Stick ze starszym Fire OS 5/6 (Android 5.1/7.1)
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
+    }
+
+    signingConfigs {
+        // Stały klucz, żeby kolejne wersje instalowały się jako aktualizacja (bez odinstalowywania).
+        create("mojatv") {
+            storeFile = file("mojatv.keystore")
+            storePassword = "mojatv"
+            keyAlias = "mojatv"
+            keyPassword = "mojatv"
+            enableV1Signing = true
+            enableV2Signing = true
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Podpisane kluczem debug, żeby APK dało się od razu zainstalować
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("mojatv")
         }
     }
 

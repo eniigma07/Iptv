@@ -129,6 +129,12 @@ body.playing #app > .shell, body.playing #app > .detail, body.playing #app > .mo
 .row.focused { background: #1f242d; border-color: #e5484d; transform: scale(1.02); }
 .row.focused .num { color: #fff; }
 
+.row .name > span, .p-list-row .name > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .name, .p-list-row .name { min-width: 0; }
+.re-now { font-size: 19px; line-height: 24px; color: #9ba3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.re-bar { height: 4px; margin-top: 4px; border-radius: 2px; background: #2a303a; overflow: hidden; }
+.re-bar div { height: 100%; background: #e5484d; }
+.wsub .re-now { font-size: 18px; }
 .epg-panel { flex: 1; height: 1080px; padding: 50px 40px; background: #0b0e12; overflow: hidden; }
 .epg-head { display: flex; align-items: center; margin-bottom: 34px; }
 .epg-name { margin-left: 24px; font-size: 32px; font-weight: 700; }

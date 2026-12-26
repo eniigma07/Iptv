@@ -2090,7 +2090,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Napraw obraz": "Fix picture",
     "Obraz stanął — naprawiam…": "Picture froze — fixing…",
     "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "The movie isn't loading. Try again in a moment.",
-    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream."
+    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream.",
+    "Ta playlista nie ma programu TV.": "This playlist has no TV guide."
   };
 
   // src/i18n/ar.js
@@ -2388,7 +2389,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Napraw obraz": "إصلاح الصورة",
     "Obraz stanął — naprawiam…": "توقفت الصورة — جارٍ الإصلاح…",
     "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "لا يتم تحميل الفيلم. حاول بعد قليل.",
-    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث."
+    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث.",
+    "Ta playlista nie ma programu TV.": "لا يوجد دليل برامج لهذه القائمة."
   };
 
   // src/i18n.js
@@ -2852,22 +2854,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
   }
   var toastTimer = null;
-  function toast(text) {
+  function toast(text2) {
     var t2 = document.getElementById("toast");
     if (!t2) {
       t2 = el('<div id="toast"></div>');
       document.body.appendChild(t2);
     }
-    t2.textContent = text;
+    t2.textContent = text2;
     t2.className = "show";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       t2.className = "";
     }, 2500);
   }
-  function confirmDialog(title, text, okLabel) {
+  function confirmDialog(title, text2, okLabel) {
     return new Promise(function (resolve) {
-      var d = el('<div class="modal"><div class="modal-box"><h2>' + esc(title) + "</h2><p>" + esc(text) + '</p><div class="row-btns"><div class="btn f" data-v="1">' + esc(okLabel || "OK") + '</div><div class="btn f" data-v="0">' + t("Anuluj") + "</div></div></div></div>");
+      var d = el('<div class="modal"><div class="modal-box"><h2>' + esc(title) + "</h2><p>" + esc(text2) + '</p><div class="row-btns"><div class="btn f" data-v="1">' + esc(okLabel || "OK") + '</div><div class="btn f" data-v="0">' + t("Anuluj") + "</div></div></div></div>");
       document.getElementById("app").appendChild(d);
       function close(v) {
         nav.pop();
@@ -3165,8 +3167,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var comma = line.indexOf(",", from + 1);
     return comma >= 0 ? line.slice(comma + 1).trim() : "";
   }
-  function parseM3u(text) {
-    var lines = text.split(/\r?\n/);
+  function parseM3u(text2) {
+    var lines = text2.split(/\r?\n/);
     var entries = [];
     var epgUrl = null;
     var info = null;
@@ -3320,8 +3322,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     };
   }
   function fetchM3u(url) {
-    return httpText(url, 18e4).then(function (text) {
-      var body = text.replace(/^﻿/, "").trim();
+    return httpText(url, 18e4).then(function (text2) {
+      var body = text2.replace(/^﻿/, "").trim();
       if (body.indexOf("#EXTM3U") !== 0 && body.indexOf("#EXTINF") < 0) {
         var e = new Error(t("Pod tym linkiem nie ma playlisty M3U."));
         e.notM3u = true;
@@ -3690,6 +3692,142 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
   }
 
+  // src/xmltv.js
+  var HORIZON = 12 * 36e5;
+  function nameKey(name) {
+    var n = parseQuality(name).name.replace(/^\s*[[(|]?\s*[A-Z]{2,3}\s*[\])|:\-–]+\s*/, "");
+    return normalize(n).replace(/[^\w\u0600-\u06ff+]+/g, "").replace(/_/g, "");
+  }
+  function xmltvTime(s) {
+    var m = /^\s*(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*([+-])?(\d\d)?:?(\d\d)?/.exec(s || "");
+    if (!m) return NaN;
+    var utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+    return m[7] ? utc - (m[7] === "-" ? -1 : 1) * ((+m[8] || 0) * 60 + (+m[9] || 0)) * 6e4 : utc;
+  }
+  function text(s) {
+    return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, d) {
+      return String.fromCharCode(+d);
+    }).replace(/&amp;/g, "&").trim();
+  }
+  function attr(tag, name) {
+    var m = new RegExp("\\b" + name + `=(?:"([^"]*)"|'([^']*)')`).exec(tag);
+    return m ? m[1] || m[2] || "" : "";
+  }
+  function inner(block, tag) {
+    var m = new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">").exec(block);
+    return m ? text(m[1]) : "";
+  }
+  function xmltvParser(ids, names, now) {
+    var buf = "",
+      out = {},
+      alias = {};
+    function programme(block) {
+      var tag = block.slice(0, block.indexOf(">") + 1);
+      var ch = text(attr(tag, "channel")).toLowerCase();
+      if (!ids[ch] && !alias[ch]) return;
+      var start = xmltvTime(attr(tag, "start")),
+        end = xmltvTime(attr(tag, "stop"));
+      if (!(end > now) || !(start < now + HORIZON)) return;
+      (out[ch] || (out[ch] = [])).push({
+        title: inner(block, "title"),
+        description: inner(block, "desc").slice(0, 300),
+        start,
+        end
+      });
+    }
+    function channel(block) {
+      var id = text(attr(block, "id")).toLowerCase();
+      var rx = /<display-name(?:\s[^>]*)?>([\s\S]*?)<\/display-name>/g,
+        m;
+      while (id && (m = rx.exec(block))) {
+        var k = nameKey(text(m[1]));
+        if (k && names[k]) (alias[id] || (alias[id] = [])).push(k);
+      }
+    }
+    return {
+      feed: function feed(chunk) {
+        buf += chunk;
+        var pos = 0;
+        for (;;) {
+          var p2 = buf.indexOf("<programme", pos),
+            c = buf.indexOf("<channel", pos);
+          if (p2 < 0 && c < 0) {
+            pos = Math.max(pos, buf.length - 12);
+            break;
+          }
+          var isChannel = c >= 0 && (p2 < 0 || c < p2);
+          var from = isChannel ? c : p2,
+            close = isChannel ? "</channel>" : "</programme>";
+          var end = buf.indexOf(close, from);
+          if (end < 0) {
+            pos = from;
+            break;
+          }
+          end += close.length;
+          var block = buf.slice(from, end);
+          if (isChannel) channel(block);else programme(block);
+          pos = end;
+        }
+        buf = buf.slice(pos);
+        if (buf.length > 2e6) buf = "";
+      },
+      result: function result() {
+        Object.keys(out).forEach(function (k) {
+          out[k].sort(function (a, b) {
+            return a.start - b.start;
+          });
+        });
+        Object.keys(alias).forEach(function (id) {
+          if (out[id]) alias[id].forEach(function (k) {
+            if (!out["name:" + k]) out["name:" + k] = out[id];
+          });
+        });
+        return out;
+      }
+    };
+  }
+  function _loadXmltv(url, ids, names) {
+    if (!window.fetch || !window.ReadableStream || !window.TextDecoder) return Promise.reject(new Error("fetch"));
+    return fetch(url).then(function (res) {
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+      var parser = xmltvParser(ids, names, Date.now());
+      var reader = res.body.getReader();
+      return reader.read().then(function (first) {
+        if (first.done) return {};
+        var gz = first.value[0] === 31 && first.value[1] === 139;
+        if (gz) {
+          if (!window.DecompressionStream) throw new Error("gzip");
+          var raw = reader;
+          var src = new ReadableStream({
+            start: function start(c) {
+              c.enqueue(first.value);
+            },
+            pull: function pull(c) {
+              return raw.read().then(function (r) {
+                if (r.done) c.close();else c.enqueue(r.value);
+              });
+            }
+          });
+          reader = src.pipeThrough(new window.DecompressionStream("gzip")).getReader();
+          first = null;
+        }
+        var dec = new TextDecoder("utf-8");
+        function take(r) {
+          if (r.done) return parser.result();
+          parser.feed(dec.decode(r.value, {
+            stream: true
+          }));
+          return new Promise(function (ok) {
+            setTimeout(ok, 0);
+          }).then(function () {
+            return reader.read();
+          }).then(take);
+        }
+        return first ? take(first) : reader.read().then(take);
+      });
+    });
+  }
+
   // src/repo.js
   var listeners = [];
   var PLAYLIST = activePlaylist();
@@ -3869,6 +4007,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         });
         self.fullCatalog = cat;
         self.qIndex = indexQuality(cat.live);
+        self.xmltv = null;
+        self._xmltvAt = self._shortEmpty = 0;
+        self._shortOk = false;
+        self.epgCache = {};
+        if (cfg.type !== "xtream") self.loadXmltv();
         self.catalog = self.filteredCatalog();
         self.detailCache = {};
       }).catch(function (e) {
@@ -3935,37 +4078,99 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
     },
     // ---------------- Program TV ----------------
-    /** Program dla kanału (Xtream, krótkie EPG z serwera; zapamiętywane na 10 minut). */
+    /** Program z XMLTV: identyfikator kanału albo "name:nazwa" → lista audycji. */
+    xmltv: null,
+    _xmltvAt: 0,
+    _shortEmpty: 0,
+    _shortOk: false,
+    hasEpg: function hasEpg() {
+      return !!(this.api() || this.xmltv || this.xmltvUrl());
+    },
+    xmltvUrl: function xmltvUrl() {
+      var s = this.source;
+      if (!s) return null;
+      return s.epgUrl || (s.type === "xtream" ? Xtream(s).xmltvUrl() : this.fullCatalog && this.fullCatalog.epgUrl) || null;
+    },
+    /** Wczytuje XMLTV w tle (najwyżej raz na 3 godziny). */
+    loadXmltv: function loadXmltv() {
+      var self = this;
+      var url = self.xmltvUrl();
+      if (!url || !self.fullCatalog || Date.now() - self._xmltvAt < 3 * 36e5) return;
+      self._xmltvAt = Date.now();
+      var ids = {},
+        names = {};
+      self.fullCatalog.live.forEach(function (ch) {
+        if (ch.epgId) ids[ch.epgId.toLowerCase()] = 1;
+        names[nameKey(ch.name)] = 1;
+      });
+      delete names[""];
+      self._xmltvJob = _loadXmltv(url, ids, names).then(function (map) {
+        self._xmltvJob = null;
+        self.xmltv = map;
+        self.epgCache = {};
+        self.emit("epg");
+      }, function () {
+        self._xmltvJob = null;
+      });
+    },
+    fromXmltv: function fromXmltv(item2) {
+      var m = this.xmltv;
+      if (!m) return [];
+      var list = item2.epgId && m[item2.epgId.toLowerCase()];
+      if (!list) this.variants(item2).some(function (v) {
+        list = v.epgId && m[v.epgId.toLowerCase()];
+        return list;
+      });
+      return (list || m["name:" + nameKey(item2.title)] || []).filter(function (p2) {
+        return p2.end > Date.now();
+      });
+    },
+    /** Program dla kanału: krótkie EPG z serwera Xtream, a gdy go nie ma — XMLTV. Pamiętane 10 minut. */
     programs: function programs(item2) {
       var self = this;
+      if (!item2 || item2.kind !== "live") return Promise.resolve([]);
       var api = self.api();
-      if (!api || !item2 || item2.kind !== "live") return Promise.resolve([]);
+      if (!api) return (self._xmltvJob || Promise.resolve()).then(function () {
+        return self.fromXmltv(item2);
+      });
       var id = item2.key.slice(5);
       var c = self.epgCache[id];
       var now = Date.now();
-      if (c && now - c.at < 6e5) return Promise.resolve(c.list.filter(function (p2) {
-        return p2.end > now;
-      }));
-      return api.shortEpg(id, 6).then(function (list) {
-        if (list.length) return list;
-        var other = self.variants(item2).filter(function (c2) {
-          return c2.id !== id && c2.epgId;
+      var fresh = function fresh(list) {
+        return list.filter(function (p2) {
+          return p2.end > Date.now();
+        });
+      };
+      if (c && now - c.at < 6e5 && (!c.list.length || fresh(c.list).length)) return Promise.resolve(fresh(c.list));
+      if (self.epgWait[id]) return self.epgWait[id];
+      var ask = self._shortEmpty >= 6 && !self._shortOk ? Promise.resolve([]) : api.shortEpg(id, 6).then(fresh).then(function (list) {
+        if (list.length) {
+          self._shortOk = true;
+          return list;
+        }
+        var other = self.variants(item2).filter(function (v) {
+          return v.id !== id && v.epgId;
         })[0];
-        return other ? api.shortEpg(other.id, 6).catch(function () {
+        return other ? api.shortEpg(other.id, 6).then(fresh, function () {
           return [];
         }) : list;
-      }).then(function (list) {
+      }).catch(function () {
+        return [];
+      });
+      return self.epgWait[id] = ask.then(function (list) {
+        delete self.epgWait[id];
+        if (!list.length) {
+          if (++self._shortEmpty >= 3) self.loadXmltv();
+          list = self.fromXmltv(item2);
+        } else self._shortOk = true;
         self.epgCache[id] = {
           at: Date.now(),
           list
         };
-        return list.filter(function (p2) {
-          return p2.end > Date.now();
-        });
-      }).catch(function () {
-        return [];
+        return list;
       });
     },
+    epgWait: {},
     // ---------------- Ulubione / historia / postęp ----------------
     /** Ten sam kanał w innej jakości to wciąż ten sam ulubiony. */
     sameKey: function sameKey(a, b) {
@@ -4440,8 +4645,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   }
   function cleanTitle(s) {
     var x = String(s || "").replace(/\0/g, "");
-    var inner = /\btext="([^"]+)"/.exec(x);
-    if (inner) x = x.split(/\s*-?\s*text="/)[0] + " - " + inner[1];
+    var inner2 = /\btext="([^"]+)"/.exec(x);
+    if (inner2) x = x.split(/\s*-?\s*text="/)[0] + " - " + inner2[1];
     x = x.replace(/&amp;/g, "&").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
     x = x.replace(/^[-–\s]+|[-–\s]+$/g, "");
     if (x.length < 2 || /^https?:\/\//i.test(x) || /^(unknown|n\/a|advert:?)$/i.test(x)) return "";
@@ -4507,8 +4712,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
     };
   }
-  function hlsTitle(text) {
-    var lines = text.split(/\r?\n/).filter(function (l) {
+  function hlsTitle(text2) {
+    var lines = text2.split(/\r?\n/).filter(function (l) {
       return l.indexOf("#EXTINF") === 0;
     });
     for (var i = lines.length - 1; i >= 0; i--) {
@@ -4559,14 +4764,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }
     function hls(u) {
       if (stopped) return;
-      httpText(u, 1e4).then(function (text) {
-        if (text.indexOf("#EXT-X-STREAM-INF") >= 0) {
-          var line = text.split(/\r?\n/).filter(function (l) {
+      httpText(u, 1e4).then(function (text2) {
+        if (text2.indexOf("#EXT-X-STREAM-INF") >= 0) {
+          var line = text2.split(/\r?\n/).filter(function (l) {
             return l && l.charAt(0) !== "#";
           })[0];
           return line ? hls(new URL(line, u).href) : null;
         }
-        emit(hlsTitle(text) || null);
+        emit(hlsTitle(text2) || null);
         later(function () {
           hls(u);
         }, 12e3);
@@ -4616,7 +4821,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           emit(x);
         });
         var reader = res.body.getReader();
-        return function pump() {
+        return function pump2() {
           return reader.read().then(function (r) {
             if (stopped) return;
             if (r.done) {
@@ -4630,7 +4835,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               status();
               return;
             }
-            return pump();
+            return pump2();
           });
         }();
       }).catch(function () {
@@ -4647,6 +4852,105 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       } catch (e) {}
     };
   }
+
+  // src/rowepg.js
+  var queue = [];
+  var running = 0;
+  function pump() {
+    while (running < 3 && queue.length) {
+      var job = queue.shift();
+      if (!document.body.contains(job.box)) continue;
+      running++;
+      (function (j) {
+        var done = function done() {
+          running--;
+          pump();
+        };
+        repo.programs(j.item).then(function (list) {
+          draw(j.box, list);
+          done();
+        }, done);
+      })(job);
+    }
+  }
+  function nowNext(list) {
+    var now = Date.now();
+    return {
+      cur: list.filter(function (p2) {
+        return p2.start <= now && p2.end > now;
+      })[0],
+      next: list.filter(function (p2) {
+        return p2.start > now;
+      })[0]
+    };
+  }
+  function draw(box, list) {
+    var x = nowNext(list),
+      html = "";
+    if (x.cur) {
+      var pct = Math.round((Date.now() - x.cur.start) / (x.cur.end - x.cur.start) * 100);
+      html = '<div class="re-now">' + formatTime(x.cur.start) + "  " + esc(x.cur.title) + '</div><div class="re-bar"><div style="width:' + pct + '%"></div></div>';
+    } else if (x.next) html = '<div class="re-now">' + esc(t("Następnie")) + " " + formatTime(x.next.start) + "  " + esc(x.next.title) + "</div>";
+    if (box._epg !== html) {
+      box._epg = html;
+      box.innerHTML = html;
+    }
+  }
+  function requestEpg(box, item2) {
+    if (repo.hasEpg() && item2.kind === "live") {
+      queue.push({
+        box,
+        item: item2
+      });
+      pump();
+    }
+  }
+  function listEpg(container, items) {
+    var timer = null;
+    container._epgItems = items;
+    function update() {
+      if (!document.body.contains(container) || container._epgItems !== items) {
+        clearInterval(tick);
+        return;
+      }
+      var a = container.children[0],
+        b = container.children[1];
+      if (!a || !repo.hasEpg()) return;
+      var pitch = b ? b.offsetTop - a.offsetTop : 96;
+      if (!(pitch > 10)) return;
+      var from = Math.max(0, Math.floor((container.scrollTop - a.offsetTop + container.offsetTop) / pitch) - 1);
+      var to = Math.min(container.children.length, from + Math.ceil(container.clientHeight / pitch) + 3);
+      var wanted = [];
+      for (var i = from; i < to; i++) {
+        var box = container.children[i] && container.children[i].querySelector(".row-epg");
+        if (box && items[i]) wanted.push({
+          box,
+          item: items[i]
+        });
+      }
+      queue = queue.filter(function (j) {
+        return !container.contains(j.box);
+      }).concat(wanted);
+      pump();
+    }
+    function soon() {
+      clearTimeout(timer);
+      timer = setTimeout(update, 250);
+    }
+    if (container._epgScroll) container.removeEventListener("scroll", container._epgScroll);
+    container._epgScroll = soon;
+    container.addEventListener("scroll", soon);
+    clearInterval(container._epgTick);
+    var tick = container._epgTick = setInterval(update, 6e4);
+    container._epgUpdate = soon;
+    soon();
+  }
+  repo.onChange(function (what) {
+    if (what !== "epg") return;
+    document.querySelectorAll(".chan-list, .p-list-items").forEach(function (c) {
+      if (c._epgUpdate) c._epgUpdate();
+    });
+  });
 
   // src/player.js
   function avplayEngine() {
@@ -4689,8 +4993,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
             onerror: mine(function (e) {
               cb.onError(String(e));
             }),
-            onsubtitlechange: mine(function (dur, text) {
-              if (cb.onSubtitle) cb.onSubtitle(text, Number(dur) || 0);
+            onsubtitlechange: mine(function (dur, text2) {
+              if (cb.onSubtitle) cb.onSubtitle(text2, Number(dur) || 0);
             }),
             ondrmevent: function ondrmevent() {}
           });
@@ -4950,7 +5254,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     return engine;
   }
   var root = null;
-  var queue = [];
+  var queue2 = [];
   var index = 0;
   var item = null;
   var active = false;
@@ -5019,7 +5323,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       if (!items || !items.length) return;
       Radio.stop();
       build();
-      queue = items;
+      queue2 = items;
       onExitCb = onExit || null;
       if (!active) {
         active = true;
@@ -5177,8 +5481,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     seekTarget = null;
     subsOn = false;
     clearSubtitle();
-    index = Math.max(0, Math.min(queue.length - 1, i));
-    item = queue[index];
+    index = Math.max(0, Math.min(queue2.length - 1, i));
+    item = queue2[index];
     liveRetries = 0;
     tried = [];
     height = 0;
@@ -5252,15 +5556,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         root.classList.toggle("buffering", b);
         if (b && isLive() && Date.now() - started > 15e3 && ++stalls === 4 && repo.variants(item).length > 1) toast(t("Kanał się zacina? Naciśnij OK i wybierz niższą jakość."));
       },
-      onSubtitle: function onSubtitle(text, ms) {
-        if (item === current2 && subsOn) showSubtitle(text, ms);
+      onSubtitle: function onSubtitle(text2, ms) {
+        if (item === current2 && subsOn) showSubtitle(text2, ms);
       },
       onEnd: function onEnd() {
         if (item !== current2) return;
         if (current2.kind === "live") return onFail(t("Transmisja została przerwana."));
         var d = getEngine().duration();
         if (d > 0) repo.saveProgress(current2, d, d);
-        if (index < queue.length - 1) openAt(index + 1, 0);else Player.exit();
+        if (index < queue2.length - 1) openAt(index + 1, 0);else Player.exit();
       },
       onError: function onError(code) {
         if (item !== current2) return;
@@ -5373,16 +5677,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       code: c || t("nieznany błąd")
     });
   }
-  function showError(text) {
+  function showError(text2) {
     leaveMode();
     var box = q(".p-error");
-    box.innerHTML = '<div class="p-error-text">' + esc(text) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
+    box.innerHTML = '<div class="p-error-text">' + esc(text2) + '</div><div class="row-btns"><div class="btn f" data-a="retry">' + esc(t("Spróbuj ponownie")) + "</div>" + (queue2.length > 1 ? '<div class="btn f" data-a="next">' + esc(isLive() ? t("Następny kanał") : t("Następny")) + "</div>" : "") + '<div class="btn f" data-a="exit">' + esc(t("Wyjdź")) + "</div></div>";
     box.className = "p-error";
     root.classList.remove("buffering");
     box.querySelectorAll(".btn").forEach(function (b) {
       b.onEnter = function () {
         var a = b.getAttribute("data-a");
-        if (a === "retry") openAt(index, -1);else if (a === "next") openAt((index + 1) % queue.length, 0);else Player.exit();
+        if (a === "retry") openAt(index, -1);else if (a === "next") openAt((index + 1) % queue2.length, 0);else Player.exit();
       };
     });
     mode = "error";
@@ -5395,8 +5699,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     showOsd(true);
   }
   function zap(dir) {
-    if (queue.length < 2) return;
-    var n = (index + dir + queue.length) % queue.length;
+    if (queue2.length < 2) return;
+    var n = (index + dir + queue2.length) % queue2.length;
     openAt(n, isLive() ? -1 : 0);
   }
   function seekStep() {
@@ -5475,7 +5779,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       numberBuffer = "";
       box.className = "p-num";
       if (!active) return;
-      if (n >= 1 && n <= queue.length) openAt(n - 1, -1);else toast(t("Brak kanału o numerze {n}", {
+      if (n >= 1 && n <= queue2.length) openAt(n - 1, -1);else toast(t("Brak kanału o numerze {n}", {
         n
       }));
     }, 1800);
@@ -5493,7 +5797,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       box.appendChild(b);
     }
     var live = isLive(),
-      many = queue.length > 1,
+      many = queue2.length > 1,
       paused = getEngine().isPaused();
     if (live) {
       if (many) {
@@ -5518,7 +5822,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       });
       if (many) {
         add2("next", "next", t("Następny"), function () {
-          if (index < queue.length - 1) zap(1);
+          if (index < queue2.length - 1) zap(1);
         });
         add2("list", "list", t("Odcinki"), openList);
       }
@@ -5664,7 +5968,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }
     row(t("Automatycznie"), "", !manual, function () {
       repo.rememberVariant(list[0].gk, null);
-      choose(repo.variantFor(queue[index]) || list[0], false);
+      choose(repo.variantFor(queue2[index]) || list[0], false);
     });
     list.forEach(function (c, i) {
       row(names[i], c.id === curId ? t("teraz") : "", manual === c.id, function () {
@@ -5680,8 +5984,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     nav.focus(chosen || box.querySelector(".f"));
     showOsd(true);
   }
-  function showSubtitle(text, ms) {
-    var s = String(text || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
+  function showSubtitle(text2, ms) {
+    var s = String(text2 || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/\{\\[^}]*\}/g, "").trim();
     var box = q(".p-subs");
     clearTimeout(subTimer);
     box.innerHTML = s ? "<span>" + esc(s).replace(/\n/g, "<br>") + "</span>" : "";
@@ -5692,7 +5996,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (root) q(".p-subs").innerHTML = "";
   }
   function openList() {
-    if (queue.length < 2) {
+    if (queue2.length < 2) {
       showOsd();
       return;
     }
@@ -5702,10 +6006,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     box.className = "p-list";
     q(".p-list-title").textContent = isLive() ? t("Kanały") : t("Odcinki");
     var list = q(".p-list-items");
-    var ll = lazyList(list, queue, function (it, i) {
+    var ll = lazyList(list, queue2, function (it, i) {
       var name = isLive() ? it.title : it.subtitle || it.title;
       var tags = isLive() ? qualityTags(it) : "";
-      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<span class="name">' + esc(name) + "</span>" + tags + "</div>");
+      var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") + '<div class="name"><span>' + esc(name) + "</span>" + (isLive() ? '<div class="row-epg"></div>' : "") + "</div>" + tags + "</div>");
       if (i === index) n.classList.add("current");
       n.onEnter = function () {
         closeList();
@@ -5713,6 +6017,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       };
       return n;
     }, 80);
+    if (isLive()) listEpg(list, queue2);
     nav.push(box, {
       onBack: closeList
     });
@@ -5782,7 +6087,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       var d = e.duration();
       frac = d > 0 ? tm / d : 0;
       left = formatClock(tm);
-      right = d > 0 ? formatClock(d) : "";
+      right = d > 0 ? t("Pozostało {time}", {
+        time: formatClock(Math.max(0, d - tm))
+      }) : "";
     }
     var pct = Math.max(0, Math.min(100, frac * 100)) + "%";
     q(".p-fill").style.width = pct;
@@ -5871,9 +6178,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var it = radioItem2;
     if (it.key.indexOf("radio:pl-") === 0 && repo.api()) return;
     var arabic = /^(OM|EG|AE|SA|QA|KW|BH|JO|LB|IQ|MA|DZ|TN)$/.test(it.country || "");
-    stopRds = watchRds(it.url, arabic ? "windows-1256" : "windows-1250", function (text) {
+    stopRds = watchRds(it.url, arabic ? "windows-1256" : "windows-1250", function (text2) {
       if (radioItem2 !== it) return;
-      radioText = text === it.title ? "" : text;
+      radioText = text2 === it.title ? "" : text2;
       setRadio(radioState);
     });
   }
@@ -6111,10 +6418,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       count: function count(n) {
         node.querySelector(".ls-count").textContent = input.value.trim() ? String(n) : "";
       },
-      label: function label(text) {
+      label: function label(text2) {
         input.value = "";
         last = "";
-        input.setAttribute("placeholder", text);
+        input.setAttribute("placeholder", text2);
       },
       /** Wstecz głęboko na liście → najpierw do wyszukiwarki, dopiero potem do menu. */
       backFrom: function backFrom(i, limit) {
@@ -6249,7 +6556,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }
       listBox.scrollTop = 0;
       lazyList(listBox, items, function (item2, i) {
-        var n = el('<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item2.image, item2.title, "logo-s") + '<span class="name">' + esc(item2.title) + "</span>" + qualityTags(item2) + (repo.isFavorite(item2.key) ? icon("star", "fav") : "") + "</div>");
+        var n = el('<div class="row f" data-group="list"><span class="num">' + (i + 1) + "</span>" + img(item2.image, item2.title, "logo-s") + '<div class="name"><span>' + esc(item2.title) + '</span><div class="row-epg"></div></div>' + qualityTags(item2) + (repo.isFavorite(item2.key) ? icon("star", "fav") : "") + "</div>");
         n.onFocus = function () {
           showPanel(item2);
         };
@@ -6268,6 +6575,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         };
         return n;
       });
+      listEpg(listBox, items);
       renderPanel(panel, items[0]);
       if (focusList) nav.focus(listBox.querySelector(".f"));
     }
@@ -6285,8 +6593,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       panel.innerHTML = "";
       return;
     }
-    panel.innerHTML = '<div class="epg-head">' + img(item2.image, item2.title, "logo-l") + '<div class="epg-name">' + esc(item2.title) + '</div></div><div class="epg-body"><div class="muted">' + esc(repo.api() ? t("Wczytywanie programu…") : t("Program TV dostępny przy logowaniu Xtream.")) + '</div></div><div class="hint">' + esc(t("OK – oglądaj · czerwony – ulubione")) + "</div>";
-    if (!repo.api()) return;
+    panel.innerHTML = '<div class="epg-head">' + img(item2.image, item2.title, "logo-l") + '<div class="epg-name">' + esc(item2.title) + '</div></div><div class="epg-body"><div class="muted">' + esc(repo.hasEpg() ? t("Wczytywanie programu…") : t("Ta playlista nie ma programu TV.")) + '</div></div><div class="hint">' + esc(t("OK – oglądaj · czerwony – ulubione")) + "</div>";
+    if (!repo.hasEpg()) return;
     repo.programs(item2).then(function (list) {
       if (!panel.isConnected && !document.body.contains(panel)) return;
       var body = panel.querySelector(".epg-body");
@@ -6790,9 +7098,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     if (last && (!ip || last.slice(0, last.lastIndexOf(".")) === ip.slice(0, ip.lastIndexOf(".")))) list.unshift(last);
     return list;
   }
-  function drawQr(canvas, text) {
+  function drawQr(canvas, text2) {
     var qr = (0, import_qrcode_generator.default)(0, "M");
-    qr.addData(text);
+    qr.addData(text2);
     qr.make();
     var count = qr.getModuleCount();
     var quiet = 3;
@@ -6862,22 +7170,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     }
     function sweep() {
       if (stopped) return;
-      var queue2 = candidates(ip);
-      var running = 0;
+      var queue3 = candidates(ip);
+      var running2 = 0;
       function next() {
         if (stopped) return;
-        if (!queue2.length) {
-          if (running === 0) {
+        if (!queue3.length) {
+          if (running2 === 0) {
             sweeps++;
             if (opts.onSweep) opts.onSweep(sweeps);
             timer = setTimeout(sweep, 1500);
           }
           return;
         }
-        var host2 = queue2.shift();
-        running++;
+        var host2 = queue3.shift();
+        running2++;
         probe(host2).then(function (profile) {
-          running--;
+          running2--;
           if (stopped) return;
           if (profile) {
             phoneIp = host2;
@@ -6942,9 +7250,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function rowSection(title, items, render2) {
     if (!items.length) return null;
     var s = el('<div class="section"><h2>' + esc(title) + '</h2><div class="hrow hscroll"><div class="hrow-inner"></div></div></div>');
-    var inner = s.querySelector(".hrow-inner");
+    var inner2 = s.querySelector(".hrow-inner");
     items.forEach(function (it, i) {
-      inner.appendChild(render2(it, i));
+      inner2.appendChild(render2(it, i));
     });
     return s;
   }
@@ -6996,13 +7304,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       };
       return n;
     }), rowSection(t("Ulubione kanały"), favLive, function (f, i) {
-      var n = wideCard(f.title, null, f.image, true);
+      var n = wideCard(f.title, " ", f.image, true);
+      requestEpg(n.querySelector(".wsub"), f);
       n.onEnter = function () {
         Player.play(favLive, i, -1);
       };
       return n;
     }), rowSection(t("Ostatnio oglądane"), recent, function (f, i) {
-      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : null, f.image, true);
+      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : " ", f.image, true);
+      requestEpg(n.querySelector(".wsub"), f);
       n.onEnter = function () {
         if (f.kind === "radio") Radio.play(f);else Player.play(recent.filter(function (r) {
           return r.kind === "live";

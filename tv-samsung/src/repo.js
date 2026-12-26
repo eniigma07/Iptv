@@ -4,6 +4,7 @@ import { Xtream, normalizeServer, fetchM3u, catalogFromM3u, isRadioName } from "
 import { tagSection, languageCounts, passes } from "./lang.js";
 import { pkey, activePlaylist, activeProfile, savePlaylist, setPlaylist } from "./profiles.js";
 import { indexQuality, pickVariant } from "./quality.js";
+import { loadXmltv, nameKey } from "./xmltv.js";
 import { t } from "./i18n.js";
 
 var listeners = [];
@@ -151,6 +152,11 @@ export const repo = {
       cat.radioChannels = cat.live.filter(function (ch) { return radioCats[ch.categoryId]; });
       self.fullCatalog = cat;
       self.qIndex = indexQuality(cat.live);
+      self.xmltv = null;
+      self._xmltvAt = self._shortEmpty = 0;
+      self._shortOk = false;
+      self.epgCache = {};
+      if (cfg.type !== "xtream") self.loadXmltv();
       self.catalog = self.filteredCatalog();
       self.detailCache = {};
     }).catch(function (e) {
@@ -200,25 +206,77 @@ export const repo = {
 
   // ---------------- Program TV ----------------
 
-  /** Program dla kanału (Xtream, krótkie EPG z serwera; zapamiętywane na 10 minut). */
+  /** Program z XMLTV: identyfikator kanału albo "name:nazwa" → lista audycji. */
+  xmltv: null,
+  _xmltvAt: 0,
+  _shortEmpty: 0,
+  _shortOk: false,
+
+  hasEpg: function () { return !!(this.api() || this.xmltv || this.xmltvUrl()); },
+  xmltvUrl: function () {
+    var s = this.source;
+    if (!s) return null;
+    return s.epgUrl || (s.type === "xtream" ? Xtream(s).xmltvUrl() : this.fullCatalog && this.fullCatalog.epgUrl) || null;
+  },
+
+  /** Wczytuje XMLTV w tle (najwyżej raz na 3 godziny). */
+  loadXmltv: function () {
+    var self = this;
+    var url = self.xmltvUrl();
+    if (!url || !self.fullCatalog || Date.now() - self._xmltvAt < 3 * 3600000) return;
+    self._xmltvAt = Date.now();
+    var ids = {}, names = {};
+    self.fullCatalog.live.forEach(function (ch) {
+      if (ch.epgId) ids[ch.epgId.toLowerCase()] = 1;
+      names[nameKey(ch.name)] = 1;
+    });
+    delete names[""];
+    self._xmltvJob = loadXmltv(url, ids, names).then(function (map) {
+      self._xmltvJob = null;
+      self.xmltv = map;
+      self.epgCache = {};
+      self.emit("epg");
+    }, function () { self._xmltvJob = null; /* serwer nie daje programu */ });
+  },
+
+  fromXmltv: function (item) {
+    var m = this.xmltv;
+    if (!m) return [];
+    var list = item.epgId && m[item.epgId.toLowerCase()];
+    if (!list) this.variants(item).some(function (v) { list = v.epgId && m[v.epgId.toLowerCase()]; return list; });
+    return (list || m["name:" + nameKey(item.title)] || []).filter(function (p) { return p.end > Date.now(); });
+  },
+
+  /** Program dla kanału: krótkie EPG z serwera Xtream, a gdy go nie ma — XMLTV. Pamiętane 10 minut. */
   programs: function (item) {
     var self = this;
+    if (!item || item.kind !== "live") return Promise.resolve([]);
     var api = self.api();
-    if (!api || !item || item.kind !== "live") return Promise.resolve([]);
+    if (!api) return (self._xmltvJob || Promise.resolve()).then(function () { return self.fromXmltv(item); });
     var id = item.key.slice(5);
     var c = self.epgCache[id];
     var now = Date.now();
-    if (c && now - c.at < 600000) return Promise.resolve(c.list.filter(function (p) { return p.end > now; }));
-    return api.shortEpg(id, 6).then(function (list) {
-      if (list.length) return list;
+    var fresh = function (list) { return list.filter(function (p) { return p.end > Date.now(); }); };
+    if (c && now - c.at < 600000 && (!c.list.length || fresh(c.list).length)) return Promise.resolve(fresh(c.list));
+    if (self.epgWait[id]) return self.epgWait[id];
+    // serwer uparcie nie podaje programu dla kanałów — nie pytaj o każdy z osobna
+    var ask = self._shortEmpty >= 6 && !self._shortOk ? Promise.resolve([]) : api.shortEpg(id, 6).then(fresh).then(function (list) {
+      if (list.length) { self._shortOk = true; return list; }
       // ta wersja kanału nie ma programu — sprawdź jedną inną (np. HD zamiast RAW)
-      var other = self.variants(item).filter(function (c) { return c.id !== id && c.epgId; })[0];
-      return other ? api.shortEpg(other.id, 6).catch(function () { return []; }) : list;
-    }).then(function (list) {
-      self.epgCache[id] = { at: Date.now(), list: list };
-      return list.filter(function (p) { return p.end > Date.now(); });
+      var other = self.variants(item).filter(function (v) { return v.id !== id && v.epgId; })[0];
+      return other ? api.shortEpg(other.id, 6).then(fresh, function () { return []; }) : list;
     }).catch(function () { return []; });
+    return (self.epgWait[id] = ask.then(function (list) {
+      delete self.epgWait[id];
+      if (!list.length) {
+        if (++self._shortEmpty >= 3) self.loadXmltv();
+        list = self.fromXmltv(item);
+      } else self._shortOk = true;
+      self.epgCache[id] = { at: Date.now(), list: list };
+      return list;
+    }));
   },
+  epgWait: {},
 
   // ---------------- Ulubione / historia / postęp ----------------
 

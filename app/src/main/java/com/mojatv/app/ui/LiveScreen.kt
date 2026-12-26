@@ -74,7 +74,7 @@ fun LiveScreen(c: Catalog) {
         val listState = remember(selected, query) { androidx.compose.foundation.lazy.LazyListState() }
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             itemsIndexed(shown) { i, item ->
-                val (cur, next) = if (epg.isEmpty()) null to null else repo.nowAndNext(item.epgId, now)
+                val (cur, next) = rememberNowNext(item, now, epg)
                 ChannelRow(
                     item = item,
                     number = i + 1,

@@ -35,7 +35,7 @@ const fakeAv = () => {
 
   // --- jakość: jedna pozycja na kanał ---
   await enter('.mi[data-id="live"]'); await enter(".cat", "PL | HD");
-  const rows = () => ev(() => [...document.querySelectorAll(".chan-list .row")].map((r) => r.querySelector(".name").textContent + " [" + [...r.querySelectorAll(".qtags i")].map((i) => i.textContent) + "]" + (r.querySelector(".fav") ? "*" : "")));
+  const rows = () => ev(() => [...document.querySelectorAll(".chan-list .row")].map((r) => r.querySelector(".name > span").textContent + " [" + [...r.querySelectorAll(".qtags i")].map((i) => i.textContent) + "]" + (r.querySelector(".fav") ? "*" : "")));
   console.log(await rows());
   assert.deepEqual((await rows()).sort(), ["PL - Bez wersji []", "PL - Kino [FHD,HD]", "PL - TVP 1 [FHD,HD,SD]*"]);
   await enter(".cat", "Wszystkie kanały"); await shot("znaczniki");

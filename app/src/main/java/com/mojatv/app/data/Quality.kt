@@ -90,6 +90,12 @@ object Quality {
         return Parsed(name.ifEmpty { original }, label, rank)
     }
 
+    private val prefix = Regex("^\\s*[\\[(|]?\\s*[A-Z]{2,3}\\s*[\\])|:\\-–]+\\s*")
+    private val notName = Regex("[^\\p{L}\\p{N}+]+")
+
+    /** Nazwa do dopasowania programu TV, gdy kanał nie ma identyfikatora: „PL - TVP 1 HD” → „tvp1”. */
+    fun nameKey(name: String): String = normalizeText(parse(name).name.replace(prefix, "")).replace(notName, "")
+
     private fun groupKey(name: String) = normalizeText(name).replace(separators, " ").trim()
 
     /** Wszystkie kanały playlisty pogrupowane w wersje, od najlepszej jakości. */

@@ -7,6 +7,7 @@ import { qualityTags } from "./items.js";
 import { t } from "./i18n.js";
 import { watchRds } from "./rds.js";
 import { variantNames } from "./quality.js";
+import { listEpg } from "./rowepg.js";
 
 // ---------------- Silniki ----------------
 
@@ -839,11 +840,12 @@ function openList() {
     var name = isLive() ? it.title : it.subtitle || it.title;
     var tags = isLive() ? qualityTags(it) : "";
     var n = el('<div class="p-list-row f"><span class="num">' + (i + 1) + "</span>" + img(it.image, it.title, "logo-s") +
-      '<span class="name">' + esc(name) + "</span>" + tags + "</div>");
+      '<div class="name"><span>' + esc(name) + "</span>" + (isLive() ? '<div class="row-epg"></div>' : "") + "</div>" + tags + "</div>");
     if (i === index) n.classList.add("current");
     n.onEnter = function () { closeList(); openAt(i, -1); };
     return n;
   }, 80);
+  if (isLive()) listEpg(list, queue);
   nav.push(box, { onBack: closeList });
   var cur = ll.nodeAt(index);
   if (cur) nav.focus(cur);
@@ -912,7 +914,7 @@ function updateOsd() {
     var d = e.duration();
     frac = d > 0 ? tm / d : 0;
     left = formatClock(tm);
-    right = d > 0 ? formatClock(d) : "";
+    right = d > 0 ? t("Pozostało {time}", { time: formatClock(Math.max(0, d - tm)) }) : "";
   }
   var pct = Math.max(0, Math.min(100, frac * 100)) + "%";
   q(".p-fill").style.width = pct;

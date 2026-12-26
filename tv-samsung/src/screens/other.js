@@ -8,6 +8,7 @@ import { RadioBrowser, credentialsFromUrl } from "../api.js";
 import { liveItem, liveItems, freshLive, qualityTags, radioItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
 import { openLanguages, filterLabel } from "./langs.js";
+import { requestEpg } from "../rowepg.js";
 import { startPairing, drawQr, profileToSource } from "../pairing.js";
 import { openMovie, openSeries } from "./vod.js";
 import { t, LANG, NEXT, profileName } from "../i18n.js";
@@ -63,12 +64,14 @@ export function renderHome(main, goTo) {
       return n;
     }),
     rowSection(t("Ulubione kanały"), favLive, function (f, i) {
-      var n = wideCard(f.title, null, f.image, true);
+      var n = wideCard(f.title, " ", f.image, true);
+      requestEpg(n.querySelector(".wsub"), f);
       n.onEnter = function () { Player.play(favLive, i, -1); };
       return n;
     }),
     rowSection(t("Ostatnio oglądane"), recent, function (f, i) {
-      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : null, f.image, true);
+      var n = wideCard(f.title, f.kind === "radio" ? t("Radio") : " ", f.image, true);
+      requestEpg(n.querySelector(".wsub"), f);
       n.onEnter = function () {
         if (f.kind === "radio") Radio.play(f);
         else Player.play(recent.filter(function (r) { return r.kind === "live"; }), recent.filter(function (r) { return r.kind === "live"; }).indexOf(f), -1);

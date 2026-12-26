@@ -23,6 +23,13 @@ class QualityTest {
         }
     }
 
+    @Test fun nameKeys() {
+        assertEquals("tvp1", Quality.nameKey("PL - TVP 1 HD"))
+        assertEquals("tvp1", Quality.nameKey("TVP 1"))
+        assertEquals("canal+sport", Quality.nameKey("[PL] Canal+ Sport 4K"))
+        assertEquals("قناةالجزيرة", Quality.nameKey("AR: قناة الجزيرة HD"))
+    }
+
     @Test fun groups() {
         val ch = listOf("PL - TVP 1 HD", "PL: TVP 1 FHD", "PL| TVP 1 4K", "PL - TVP 1 RAW", "PL - TVP 1 FHD", "PL - TVP 1", "PL - TVP 2 HD", "TVN", "TVN +1")
             .mapIndexed { i, n -> LiveChannel("$i", n, null, "c", null, "u$i") }

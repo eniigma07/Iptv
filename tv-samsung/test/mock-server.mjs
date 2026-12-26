@@ -3,6 +3,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const APP_DIR = path.resolve("app");
 const MEDIA = path.resolve("test/media");
@@ -88,6 +89,7 @@ function api(q, res) {
     return json({ info: { plot: "Zaginięcie dziecka ujawnia tajemnice czterech rodzin.", cast: "Louis Hofmann", genre: "Sci-Fi", releaseDate: "2017-12-01", backdrop_path: ["http://localhost:8001/img/backdrop/2"] },
       episodes: { "1": [1, 2, 3, 4, 5].map((n) => ep(1, n)), "2": [1, 2, 3].map((n) => ep(2, n)) } });
   }
+  if (a === "get_short_epg" && process.env.MOCK_NOEPG) return json({ epg_listings: [] });
   if (a === "get_short_epg") {
     const now = Math.floor(Date.now() / 1000);
     const start = now - 1200;
@@ -121,6 +123,13 @@ http.createServer((req, res) => {
       '#EXTINF:-1 group-title="Programy rozrywkowe",Taniec z gwiazdami S12E03',
       "http://localhost:8001/series/u/p/13.mkv",
     ].join("\n"));
+  }
+  if (u.pathname === "/epg.xml" || u.pathname === "/xmltv.php") {
+    const ts = (ms) => new Date(ms).toISOString().replace(/[-:T]/g, "").slice(0, 14) + " +0000";
+    const prog = (ch) => [0, 1, 2].map((i) => `<programme start="${ts(Date.now() + (i * 60 - 20) * 60000)}" stop="${ts(Date.now() + (i * 60 + 40) * 60000)}" channel="${ch}"><title>${["Teleexpress", "Klan", "Jaka to melodia"][i]}</title></programme>`).join("");
+    const xml = `<tv><channel id="tvp1"><display-name>TVP 1</display-name></channel><channel id="obcy.id"><display-name>Polsat HD</display-name></channel>` + prog("tvp1") + prog("obcy.id") + prog("ch2") + "</tv>";
+    res.writeHead(200, { "Content-Type": "application/xml", "Access-Control-Allow-Origin": "*" });
+    return res.end(process.env.MOCK_GZ ? gzipSync(xml) : xml);
   }
   if (u.pathname.startsWith("/img/")) {
     const parts = u.pathname.split("/");

@@ -22,6 +22,10 @@ import androidx.navigation.NavController
 import com.mojatv.app.MojaTvApp
 import com.mojatv.app.data.ContentKind
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import com.mojatv.app.player.RadioController
 import com.mojatv.app.player.playVideo
 import com.mojatv.app.ui.theme.TextSecondary
@@ -36,6 +40,14 @@ fun HomeScreen(nav: NavController, onOpenTab: (Int) -> Unit) {
     val recent = remember(recentRaw, catalogState) { recentRaw.map { repo.freshLive(it) } }
     val progress by repo.storage.progress.collectAsState()
     val epg by repo.epg.collectAsState()
+
+    var minute by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            minute = System.currentTimeMillis()
+        }
+    }
 
     val continueWatching = progress.values
         .filter { !it.finished && it.position > 30_000 }
@@ -57,7 +69,7 @@ fun HomeScreen(nav: NavController, onOpenTab: (Int) -> Unit) {
         }
 
         HorizontalSection("Ulubione kanały", favChannels) { i, item ->
-            val (now, _) = repo.nowAndNext(item.epgId)
+            val (now, _) = rememberNowNext(item, minute, epg)
             WideCard(
                 title = item.title,
                 subtitle = now?.title,
@@ -69,7 +81,7 @@ fun HomeScreen(nav: NavController, onOpenTab: (Int) -> Unit) {
         }
 
         HorizontalSection("Ostatnio oglądane kanały", recent) { i, item ->
-            val (now, _) = repo.nowAndNext(item.epgId)
+            val (now, _) = rememberNowNext(item, minute, epg)
             WideCard(
                 title = item.title,
                 subtitle = now?.title,

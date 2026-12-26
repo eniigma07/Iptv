@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +33,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mojatv.app.MojaTvApp
+import com.mojatv.app.data.ContentKind
+import com.mojatv.app.data.EpgProgram
+import com.mojatv.app.data.PlayItem
 import com.mojatv.app.data.Quality
 import com.mojatv.app.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
@@ -106,5 +111,25 @@ fun QualityTags(quals: List<String>, max: Int = 3) {
                     .padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
+    }
+}
+
+/**
+ * „Teraz” i „następnie” dla kanału na liście. Najpierw z pobranego programu (XMLTV),
+ * a gdy tam go nie ma — zapytanie do serwera tylko o ten kanał, dopóki wiersz jest na ekranie.
+ */
+@Composable
+fun rememberNowNext(item: PlayItem, now: Long, epg: Map<String, List<EpgProgram>>): Pair<EpgProgram?, EpgProgram?> {
+    val repo = MojaTvApp.repo
+    val ready = remember(item.key, now, epg) { if (epg.isEmpty()) null to null else repo.nowAndNext(item, now) }
+    val fetched by produceState(emptyList<EpgProgram>(), item.key, ready.first == null, now / 300_000) {
+        if (ready.first == null && item.kind == ContentKind.LIVE && repo.storage.epgEnabled) {
+            delay(300) // szybkie przewijanie nie wysyła zapytań
+            value = withContext(Dispatchers.IO) { repo.programsFor(item) }
+        }
+    }
+    return if (ready.first != null) ready else {
+        val p = repo.pickNow(fetched, now)
+        if (p.first != null || p.second != null) p else ready
     }
 }

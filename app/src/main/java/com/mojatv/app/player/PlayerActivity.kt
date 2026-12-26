@@ -821,6 +821,13 @@ class PlayerActivity : ComponentActivity() {
                             }
                         )
                         if (isTv) controllerShowTimeoutMs = 5000
+                        // zamiast długości całego filmu: ile zostało do końca
+                        val total = findViewById<android.widget.TextView>(androidx.media3.ui.R.id.exo_duration)
+                        findViewById<androidx.media3.ui.PlayerControlView>(androidx.media3.ui.R.id.exo_controller)
+                            ?.setProgressUpdateListener { position, _ ->
+                                val d = this@PlayerActivity.player.duration
+                                if (d > 0 && current?.isLive == false) total?.text = "pozostało " + clock((d - position).coerceAtLeast(0))
+                            }
                         playerView = this
                     }
                 },
@@ -985,7 +992,7 @@ class PlayerActivity : ComponentActivity() {
                             progress = { if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f },
                             modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
                         )
-                        Text(if (dur > 0) clock(dur) else "--:--", color = Color.White, fontSize = 15.sp)
+                        Text(if (dur > 0) "Pozostało " + clock((dur - pos).coerceAtLeast(0)) else "--:--", color = Color.White, fontSize = 15.sp)
                     }
                     Spacer(Modifier.size(12.dp))
                 }
@@ -1352,7 +1359,7 @@ class PlayerActivity : ComponentActivity() {
                     Row(Modifier.fillMaxWidth()) {
                         Text(clock(pos.positionMs), color = Color(0xFFCCCCCC), fontSize = 12.sp)
                         Spacer(Modifier.weight(1f))
-                        Text(clock(pos.durationMs), color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                        Text("Pozostało " + clock((pos.durationMs - pos.positionMs).coerceAtLeast(0)), color = Color(0xFFCCCCCC), fontSize = 12.sp)
                     }
                 }
 

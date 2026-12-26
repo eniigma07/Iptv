@@ -50,6 +50,8 @@ fun SearchScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<SearchResults?>(null) }
     val focus = remember { FocusRequester() }
+    val epg by repo.epg.collectAsState()
+    val openedAt = remember(results) { System.currentTimeMillis() }
 
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(query) {
@@ -86,8 +88,9 @@ fun SearchScreen(nav: NavController) {
                         item { SectionTitle("Kanały") }
                         val liveItems = repo.catalog?.let { repo.liveItems(it, r.live) }.orEmpty()
                         itemsIndexed(liveItems) { i, item ->
+                            val (cur, next) = rememberNowNext(item, openedAt, epg)
                             ChannelRow(
-                                item, null, null, null, item.key in favKeys,
+                                item, null, cur, next, item.key in favKeys,
                                 onClick = { context.playVideo(liveItems, i) },
                                 onToggleFavorite = { repo.storage.toggleFavorite(item) },
                             )
