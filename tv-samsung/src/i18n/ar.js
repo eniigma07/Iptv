@@ -292,4 +292,8 @@ export default {
   "teraz": "الآن",
   "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "القناة تتقطع؟ اضغط OK واختر جودة أقل.",
   "Ta wersja nie działa. Włączam: {q}": "هذه النسخة لا تعمل. جارٍ التبديل إلى: {q}",
+  "Napraw obraz": "إصلاح الصورة",
+  "Obraz stanął — naprawiam…": "توقفت الصورة — جارٍ الإصلاح…",
+  "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "لا يتم تحميل الفيلم. حاول بعد قليل.",
+  "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث.",
 };

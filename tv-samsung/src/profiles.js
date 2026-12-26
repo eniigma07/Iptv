@@ -28,7 +28,7 @@ export var APP_LANGS = [
 export var COLORS = ["#e5484d", "#3e8ed0", "#30a46c", "#f5b84a", "#8e4ec6", "#d6409f"];
 
 /** Dane trzymane osobno dla każdego profilu. */
-var PER_PROFILE = ["favorites", "recent", "progress", "langFilter", "quality"];
+var PER_PROFILE = ["favorites", "recent", "progress", "langFilter", "quality", "videoFix"];
 
 // Pierwsze uruchomienie po aktualizacji: obecne ulubione, historia i filtr przechodzą do „Profil 1”.
 (function ensureProfiles() {

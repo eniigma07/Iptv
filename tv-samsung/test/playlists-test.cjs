@@ -46,7 +46,7 @@ const fakeAv = () => {
   await enter(".p-opt", "FHD"); assert.equal(await last(), "4002.ts"); assert.equal(await txt(".p-q"), "FHD · 1080p"); await shot("odtwarzacz-jakosc");
   await key("Escape", 2, 300);
   await enter(".row", "TVP 1", 500); assert.equal(await last(), "4002.ts", "zapamiętany wybór"); await key("Escape", 1, 300);
-  await ev(() => { __av.bad = ["4002"]; }); await enter(".row", "TVP 1", 2500); assert.equal(await last(), "4003.ts", "awaria → niższa jakość");
+  await ev(() => { __av.bad = ["4002"]; }); await enter(".row", "TVP 1", 5000); assert.equal(await last(), "4003.ts", "awaria → niższa jakość");
   await key("Escape", 1, 300); await ev(() => { __av.bad = []; });
   await enter('.mi[data-id="settings"]'); await enter(".opt", "Jakość kanałów"); await enter(".opt", "Jakość kanałów"); await shot("ustawienia");
   await enter('.mi[data-id="live"]'); await enter(".row", "Kino"); assert.equal(await last(), "4005.ts", "limit HD"); await key("Escape", 1, 300);

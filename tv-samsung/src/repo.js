@@ -30,6 +30,13 @@ export const repo = {
   progress: store.get(pkey("progress"), {}),
   /** Jakość wybrana ręcznie w odtwarzaczu: klucz grupy → id kanału. */
   quality: store.get(pkey("quality"), {}),
+  /** Kanały, którym pomógł drugi format strumienia (HLS zamiast TS): id → 1. */
+  videoFix: store.get(pkey("videoFix"), {}),
+  setVideoFix: function (id, on) {
+    if (!!this.videoFix[id] === !!on) return;
+    if (on) this.videoFix[id] = 1; else delete this.videoFix[id];
+    store.set(pkey("videoFix"), this.videoFix);
+  },
   /** Kanały pogrupowane w wersje jakości (quality.js). */
   qIndex: { groups: {}, byId: {} },
   account: null,

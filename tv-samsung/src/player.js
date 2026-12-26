@@ -13,23 +13,29 @@ import { variantNames } from "./quality.js";
 function avplayEngine() {
   var av = window.webapis.avplay;
   var paused = false;
+  // Dopóki materiał się nie wczyta, nie wolno pytać AVPlay o czas, ścieżki itp. — potrafi to zawiesić aplikację.
+  var ready = false;
+  var session = 0; // spóźnione odpowiedzi poprzedniego kanału są ignorowane
   return {
     name: "avplay",
     open: function (url, startMs, video, cb) {
+      var my = ++session;
+      var mine = function (fn) { return function (a, b) { if (my === session) fn(a, b); }; };
+      ready = false;
       try { av.stop(); } catch (e) { /* */ }
       try { av.close(); } catch (e) { /* */ }
       paused = false;
       try {
         av.open(url);
         av.setListener({
-          onbufferingstart: function () { cb.onBuffering(true); },
+          onbufferingstart: mine(function () { cb.onBuffering(true); }),
           onbufferingprogress: function () {},
-          onbufferingcomplete: function () { cb.onBuffering(false); },
-          onstreamcompleted: function () { cb.onEnd(); },
+          onbufferingcomplete: mine(function () { cb.onBuffering(false); }),
+          onstreamcompleted: mine(function () { cb.onEnd(); }),
           oncurrentplaytime: function () {},
           onevent: function () {},
-          onerror: function (e) { cb.onError(String(e)); },
-          onsubtitlechange: function (dur, text) { if (cb.onSubtitle) cb.onSubtitle(text, Number(dur) || 0); },
+          onerror: mine(function (e) { cb.onError(String(e)); }),
+          onsubtitlechange: mine(function (dur, text) { if (cb.onSubtitle) cb.onSubtitle(text, Number(dur) || 0); }),
           ondrmevent: function () {},
         });
         if (video) {
@@ -40,8 +46,11 @@ function avplayEngine() {
         }
         cb.onBuffering(true);
         av.prepareAsync(function () {
+          if (my !== session) return;
           function go() {
+            if (my !== session) return;
             try { av.play(); } catch (e) { cb.onError(String(e)); return; }
+            ready = true;
             cb.onBuffering(false);
             cb.onReady();
           }
@@ -51,6 +60,7 @@ function avplayEngine() {
             go();
           }
         }, function (err) {
+          if (my !== session) return;
           cb.onError(String((err && err.name) || err));
         });
       } catch (e) {
@@ -58,17 +68,22 @@ function avplayEngine() {
       }
     },
     stop: function () {
+      session++;
+      ready = false;
+      paused = false;
       try { av.stop(); } catch (e) { /* */ }
       try { av.close(); } catch (e) { /* */ }
     },
-    pause: function () { try { av.pause(); paused = true; } catch (e) { /* */ } },
-    resume: function () { try { av.play(); paused = false; } catch (e) { /* */ } },
+    isReady: function () { return ready; },
+    pause: function () { if (!ready) return; try { av.pause(); paused = true; } catch (e) { /* */ } },
+    resume: function () { if (!ready) return; try { av.play(); paused = false; } catch (e) { /* */ } },
     isPaused: function () { return paused; },
-    time: function () { try { return av.getCurrentTime() || 0; } catch (e) { return 0; } },
-    duration: function () { try { return av.getDuration() || 0; } catch (e) { return 0; } },
-    seek: function (ms) { try { av.seekTo(Math.max(0, ms), function () {}, function () {}); } catch (e) { /* */ } },
+    time: function () { if (!ready) return 0; try { return av.getCurrentTime() || 0; } catch (e) { return 0; } },
+    duration: function () { if (!ready) return 0; try { return av.getDuration() || 0; } catch (e) { return 0; } },
+    seek: function (ms) { if (!ready) return; try { av.seekTo(Math.max(0, ms), function () {}, function () {}); } catch (e) { /* */ } },
     /** Ścieżki dźwięku i napisów: [{type, index, lang}] */
     tracks: function () {
+      if (!ready) return [];
       try {
         return av.getTotalTrackInfo().filter(function (x) { return x.type === "AUDIO" || x.type === "TEXT"; }).map(function (x) {
           var e = {};
@@ -78,6 +93,7 @@ function avplayEngine() {
       } catch (e) { return []; }
     },
     currentTrack: function (type) {
+      if (!ready) return null;
       try {
         var c = av.getCurrentStreamInfo().filter(function (x) { return x.type === type; })[0];
         return c ? Number(c.index) : null;
@@ -85,6 +101,7 @@ function avplayEngine() {
     },
     /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
     videoHeight: function () {
+      if (!ready) return 0;
       try {
         var v = av.getCurrentStreamInfo().filter(function (x) { return x.type === "VIDEO"; })[0];
         var e = v ? JSON.parse(v.extra_info) : {};
@@ -133,6 +150,7 @@ function htmlEngine() {
     },
     pause: function () { v.pause(); },
     resume: function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); },
+    isReady: function () { return v.readyState > 0; },
     isPaused: function () { return v.paused; },
     time: function () { return (v.currentTime || 0) * 1000; },
     duration: function () { return isFinite(v.duration) ? v.duration * 1000 : 0; },
@@ -180,6 +198,16 @@ var tried = []; // wersje kanału, które już zawiodły
 var height = 0; // prawdziwa wysokość obrazu
 var stalls = 0;
 var started = 0;
+var heightTries = 0;
+// strażnik obrazu
+var altFormat = false; // drugi sposób przesyłania tego samego kanału (HLS zamiast TS albo odwrotnie)
+var lastPos = -1;
+var stillFor = 0; // ile sekund obraz stoi
+var goodFor = 0; // ile sekund gra bez przerwy
+var vodRestarts = 0;
+var hiddenLive = false;
+var openTimer = null;
+var lastOpen = 0;
 
 function build() {
   if (root) return;
@@ -231,7 +259,7 @@ export const Player = {
       root.className = "";
       nav.push(root, { onBack: function () { Player.exit(); } });
       progressTimer = setInterval(saveProgress, 10000);
-      tickTimer = setInterval(updateOsd, 1000);
+      tickTimer = setInterval(function () { watchdog(); if (root.classList.contains("osd")) updateOsd(); }, 1000);
     }
     openAt(i, startMs === undefined ? -1 : startMs);
   },
@@ -244,6 +272,7 @@ export const Player = {
     clearInterval(progressTimer);
     clearInterval(tickTimer);
     clearTimeout(retryTimer);
+    clearTimeout(openTimer);
     clearTimeout(osdTimer);
     clearSubtitle();
     active = false;
@@ -319,6 +348,12 @@ export const Player = {
 
   onVisibility: function (hidden) {
     if (!active) return;
+    // kanał na żywo po powrocie wczytujemy od nowa (wznawianie starego połączenia potrafi zawiesić odtwarzacz)
+    if (isLive()) {
+      if (hidden) { hiddenLive = true; clearTimeout(retryTimer); clearTimeout(openTimer); getEngine().stop(); }
+      else if (hiddenLive) { hiddenLive = false; startEngine(0); }
+      return;
+    }
     if (hidden) {
       saveProgress();
       getEngine().suspend();
@@ -350,6 +385,9 @@ function openAt(i, startMs) {
   liveRetries = 0;
   tried = [];
   height = 0;
+  heightTries = 0;
+  altFormat = false;
+  vodRestarts = 0;
   if (isLive()) useVariant(repo.variantFor(item));
   clearTimeout(retryTimer);
   repo.addRecent(item);
@@ -364,13 +402,23 @@ function openAt(i, startMs) {
   root.classList.remove("paused");
   renderInfo();
   showOsd();
-  startEngine(start);
+  // szybkie przełączanie kanałów: opis zmienia się od razu, a strumień otwieramy dopiero po zatrzymaniu się
+  clearTimeout(openTimer);
+  var hurry = Date.now() - lastOpen < 700;
+  lastOpen = Date.now();
+  if (hurry) {
+    getEngine().stop();
+    root.classList.add("buffering");
+    openTimer = setTimeout(function () { startEngine(start); }, 400);
+  } else startEngine(start);
   loadPrograms();
 }
 
 /** Podstawia wybraną wersję jakości; reszta (tytuł, miejsce w kolejce) zostaje. */
 function useVariant(ch) {
   height = 0;
+  heightTries = 0;
+  altFormat = !!(ch && repo.videoFix[ch.id]);
   stalls = 0;
   if (!ch) return;
   item = Object.assign({}, item, { key: "live:" + ch.id, url: ch.url, epgId: ch.epgId || item.epgId, q: ch.q });
@@ -390,7 +438,10 @@ function switchVariant(ch) {
 function startEngine(startMs) {
   var current = item;
   started = Date.now();
-  getEngine().open(current.url, startMs, true, {
+  lastPos = -1;
+  stillFor = goodFor = 0;
+  hiddenLive = false;
+  getEngine().open(altFormat ? altUrl(current.url) || current.url : current.url, startMs, true, {
     onReady: function () { if (item === current) { liveRetries = 0; getEngine().setAspect(aspect); if (mode !== "ctrl") renderButtons(); updateOsd(); } },
     onBuffering: function (b) {
       if (item !== current) return;
@@ -421,17 +472,91 @@ function onFail(code) {
     retryTimer = setTimeout(function () { startEngine(0); }, 1500 * liveRetries);
     return;
   }
-  // ta wersja nie działa — spróbuj następnej w kolejności (najpierw gorsze, potem lepsze)
+  if (isLive() && tryAltFormat(false)) return;
+  if (nextVariant()) return;
+  showError(describe(code));
+}
+
+/** …/123.ts ↔ …/123.m3u8: ten sam kanał, inny sposób przesyłania. */
+function altUrl(url) {
+  if (/\/live\/.*\.ts(\?|$)/i.test(url)) return url.replace(/\.ts(\?|$)/i, ".m3u8$1");
+  if (/\/live\/.*\.m3u8(\?|$)/i.test(url)) return url.replace(/\.m3u8(\?|$)/i, ".ts$1");
+  return null;
+}
+
+/** Przełącza TS ↔ HLS. Zwraca false, gdy ten kanał już tego próbował albo nie ma drugiego formatu. */
+function tryAltFormat(notify) {
+  var id = item.key.slice(5);
+  if (!altUrl(item.url) || tried.indexOf("f" + id) >= 0) return false;
+  tried.push("f" + id);
+  altFormat = !altFormat;
+  if (notify) toast(t("Obraz stanął — naprawiam…"));
+  liveRetries = 0;
+  height = 0;
+  heightTries = 0;
+  startEngine(0);
+  return true;
+}
+
+/**
+ * Co sekundę: czy obraz idzie do przodu. Gdy stoi, próbujemy kolejno:
+ * drugi format (HLS/TS) → niższa jakość → komunikat. Format, który pomógł, zapamiętujemy dla kanału.
+ */
+function watchdog() {
+  var e = getEngine();
+  if (!active || !item || mode === "error" || e.isPaused() && e.isReady() || seekTarget !== null || document.hidden || hiddenLive) { stillFor = 0; return; }
+  if (!e.isReady()) {
+    // czeka na serwer: nie dłużej niż 20 s (film 40 s)
+    if (Date.now() - started > (isLive() ? 20000 : 40000)) onStall();
+    return;
+  }
+  var pos = e.time();
+  if (pos !== lastPos) {
+    lastPos = pos;
+    stillFor = 0;
+    if (++goodFor === 20 && isLive()) {
+      tried = [];
+      repo.setVideoFix(item.key.slice(5), altFormat);
+    }
+    return;
+  }
+  goodFor = 0;
+  if (++stillFor >= (isLive() ? 8 : 25)) onStall();
+}
+
+function onStall() {
+  stillFor = 0;
+  if (!isLive()) {
+    if (vodRestarts++ < 2) { var at = Math.max(0, lastPos); toast(t("Obraz stanął — naprawiam…")); startEngine(at); }
+    else { getEngine().stop(); showError(t("Film się nie wczytuje. Spróbuj ponownie za chwilę.")); }
+    return;
+  }
+  if (tryAltFormat(true) || nextVariant()) return;
+  getEngine().stop();
+  showError(t("Ten kanał teraz nie działa — to problem strumienia u dostawcy."));
+}
+
+/** Przycisk „Napraw obraz”: gdy dźwięk leci, a obraz stoi (telewizor tego nie zgłasza). */
+function repairNow() {
+  if (tryAltFormat(true) || nextVariant()) return;
+  tried = [];
+  startEngine(0);
+}
+
+/** Następna wersja jakości w kolejności: najpierw gorsze, potem lepsze. */
+function nextVariant() {
+  if (!isLive()) return false;
+  var others = repo.settings.groupQuality ? repo.variants(item) : [];
   var id = item.key.slice(5);
   tried.push(id);
   var pos = others.map(function (c) { return c.id; }).indexOf(id);
   var next = others.slice(pos + 1).concat(others.slice(0, Math.max(0, pos))).filter(function (c) { return tried.indexOf(c.id) < 0; })[0];
-  if (next && tried.length < 5) {
+  if (next && tried.length < 9) {
     toast(t("Ta wersja nie działa. Włączam: {q}", { q: next.q || t("Standard") }));
     switchVariant(next);
-    return;
+    return true;
   }
-  showError(describe(code));
+  return false;
 }
 
 function describe(code) {
@@ -585,6 +710,7 @@ function renderButtons() {
     }
     add("restart", "restart", t("Od początku"), function () { seekTarget = 0; commitSeek(); updateOsd(); });
   }
+  if (live) add("repair", "restart", t("Napraw obraz"), repairNow);
   if (live && repo.variants(item).length > 1) add("quality", "quality", t("Jakość"), openQuality);
   var tr = getEngine().tracks();
   if (tr.filter(function (x) { return x.type === "AUDIO"; }).length > 1) add("audio", "audio", t("Dźwięk"), function () { openTracks("AUDIO"); });
@@ -794,7 +920,7 @@ function updateOsd() {
   q(".p-cur").textContent = left;
   q(".p-dur").textContent = right;
   root.classList.toggle("nobar", !bar);
-  if (!height) height = getEngine().videoHeight();
+  if (!height && heightTries < 10 && getEngine().isReady()) { heightTries++; height = getEngine().videoHeight(); }
   var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
   q(".p-q").textContent = tag;
   q(".p-q").classList.toggle("on", !!tag);

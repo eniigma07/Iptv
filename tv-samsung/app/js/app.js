@@ -1633,7 +1633,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     name: "العربية"
   }];
   var COLORS = ["#e5484d", "#3e8ed0", "#30a46c", "#f5b84a", "#8e4ec6", "#d6409f"];
-  var PER_PROFILE = ["favorites", "recent", "progress", "langFilter", "quality"];
+  var PER_PROFILE = ["favorites", "recent", "progress", "langFilter", "quality", "videoFix"];
   (function ensureProfiles() {
     var list = get("profiles", null);
     if (list && list.length) return;
@@ -2086,7 +2086,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Standard": "Standard",
     "teraz": "now",
     "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "Channel stuttering? Press OK and choose a lower quality.",
-    "Ta wersja nie działa. Włączam: {q}": "This version isn't working. Switching to: {q}"
+    "Ta wersja nie działa. Włączam: {q}": "This version isn't working. Switching to: {q}",
+    "Napraw obraz": "Fix picture",
+    "Obraz stanął — naprawiam…": "Picture froze — fixing…",
+    "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "The movie isn't loading. Try again in a moment.",
+    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "This channel isn't working right now — it's a problem with the provider's stream."
   };
 
   // src/i18n/ar.js
@@ -2380,7 +2384,11 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     "Standard": "عادية",
     "teraz": "الآن",
     "Kanał się zacina? Naciśnij OK i wybierz niższą jakość.": "القناة تتقطع؟ اضغط OK واختر جودة أقل.",
-    "Ta wersja nie działa. Włączam: {q}": "هذه النسخة لا تعمل. جارٍ التبديل إلى: {q}"
+    "Ta wersja nie działa. Włączam: {q}": "هذه النسخة لا تعمل. جارٍ التبديل إلى: {q}",
+    "Napraw obraz": "إصلاح الصورة",
+    "Obraz stanął — naprawiam…": "توقفت الصورة — جارٍ الإصلاح…",
+    "Film się nie wczytuje. Spróbuj ponownie za chwilę.": "لا يتم تحميل الفيلم. حاول بعد قليل.",
+    "Ten kanał teraz nie działa — to problem strumienia u dostawcy.": "هذه القناة لا تعمل الآن — المشكلة من مصدر البث."
   };
 
   // src/i18n.js
@@ -3723,6 +3731,13 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     progress: store.get(pkey("progress"), {}),
     /** Jakość wybrana ręcznie w odtwarzaczu: klucz grupy → id kanału. */
     quality: store.get(pkey("quality"), {}),
+    /** Kanały, którym pomógł drugi format strumienia (HLS zamiast TS): id → 1. */
+    videoFix: store.get(pkey("videoFix"), {}),
+    setVideoFix: function setVideoFix(id, on) {
+      if (!!this.videoFix[id] === !!on) return;
+      if (on) this.videoFix[id] = 1;else delete this.videoFix[id];
+      store.set(pkey("videoFix"), this.videoFix);
+    },
     /** Kanały pogrupowane w wersje jakości (quality.js). */
     qIndex: {
       groups: {},
@@ -4637,9 +4652,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function avplayEngine() {
     var av = window.webapis.avplay;
     var paused = false;
+    var ready = false;
+    var session = 0;
     return {
       name: "avplay",
       open: function open(url, startMs, video, cb) {
+        var my = ++session;
+        var mine = function mine(fn) {
+          return function (a, b) {
+            if (my === session) fn(a, b);
+          };
+        };
+        ready = false;
         try {
           av.stop();
         } catch (e) {}
@@ -4650,24 +4674,24 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         try {
           av.open(url);
           av.setListener({
-            onbufferingstart: function onbufferingstart() {
+            onbufferingstart: mine(function () {
               cb.onBuffering(true);
-            },
+            }),
             onbufferingprogress: function onbufferingprogress() {},
-            onbufferingcomplete: function onbufferingcomplete() {
+            onbufferingcomplete: mine(function () {
               cb.onBuffering(false);
-            },
-            onstreamcompleted: function onstreamcompleted() {
+            }),
+            onstreamcompleted: mine(function () {
               cb.onEnd();
-            },
+            }),
             oncurrentplaytime: function oncurrentplaytime() {},
             onevent: function onevent() {},
-            onerror: function onerror(e) {
+            onerror: mine(function (e) {
               cb.onError(String(e));
-            },
-            onsubtitlechange: function onsubtitlechange(dur, text) {
+            }),
+            onsubtitlechange: mine(function (dur, text) {
               if (cb.onSubtitle) cb.onSubtitle(text, Number(dur) || 0);
-            },
+            }),
             ondrmevent: function ondrmevent() {}
           });
           if (video) {
@@ -4680,13 +4704,16 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           }
           cb.onBuffering(true);
           av.prepareAsync(function () {
+            if (my !== session) return;
             function go() {
+              if (my !== session) return;
               try {
                 av.play();
               } catch (e) {
                 cb.onError(String(e));
                 return;
               }
+              ready = true;
               cb.onBuffering(false);
               cb.onReady();
             }
@@ -4700,6 +4727,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
               go();
             }
           }, function (err) {
+            if (my !== session) return;
             cb.onError(String(err && err.name || err));
           });
         } catch (e) {
@@ -4707,6 +4735,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
       },
       stop: function stop() {
+        session++;
+        ready = false;
+        paused = false;
         try {
           av.stop();
         } catch (e) {}
@@ -4714,13 +4745,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           av.close();
         } catch (e) {}
       },
+      isReady: function isReady() {
+        return ready;
+      },
       pause: function pause() {
+        if (!ready) return;
         try {
           av.pause();
           paused = true;
         } catch (e) {}
       },
       resume: function resume() {
+        if (!ready) return;
         try {
           av.play();
           paused = false;
@@ -4730,6 +4766,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         return paused;
       },
       time: function time() {
+        if (!ready) return 0;
         try {
           return av.getCurrentTime() || 0;
         } catch (e) {
@@ -4737,6 +4774,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
       },
       duration: function duration() {
+        if (!ready) return 0;
         try {
           return av.getDuration() || 0;
         } catch (e) {
@@ -4744,12 +4782,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
       },
       seek: function seek(ms) {
+        if (!ready) return;
         try {
           av.seekTo(Math.max(0, ms), function () {}, function () {});
         } catch (e) {}
       },
       /** Ścieżki dźwięku i napisów: [{type, index, lang}] */
       tracks: function tracks() {
+        if (!ready) return [];
         try {
           return av.getTotalTrackInfo().filter(function (x) {
             return x.type === "AUDIO" || x.type === "TEXT";
@@ -4769,6 +4809,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         }
       },
       currentTrack: function currentTrack(type) {
+        if (!ready) return null;
         try {
           var c = av.getCurrentStreamInfo().filter(function (x) {
             return x.type === type;
@@ -4780,6 +4821,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       },
       /** Prawdziwa rozdzielczość obrazu (niezależnie od nazwy kanału). */
       videoHeight: function videoHeight() {
+        if (!ready) return 0;
         try {
           var v = av.getCurrentStreamInfo().filter(function (x) {
             return x.type === "VIDEO";
@@ -4865,6 +4907,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         var p2 = v.play();
         if (p2 && p2.catch) p2.catch(function () {});
       },
+      isReady: function isReady() {
+        return v.readyState > 0;
+      },
       isPaused: function isPaused() {
         return v.paused;
       },
@@ -4928,6 +4973,15 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   var height = 0;
   var stalls = 0;
   var started = 0;
+  var heightTries = 0;
+  var altFormat = false;
+  var lastPos = -1;
+  var stillFor = 0;
+  var goodFor = 0;
+  var vodRestarts = 0;
+  var hiddenLive = false;
+  var openTimer = null;
+  var lastOpen = 0;
   function build() {
     if (root) return;
     root = el('<div id="player" class="hidden"><div class="p-subs"></div><div class="p-top"><div class="p-logo"></div><div class="p-info"><div class="p-title"><span class="p-name"></span><span class="p-q"></span></div><div class="p-sub"></div><div class="p-now"></div><div class="p-next"></div></div><div class="p-clock"></div></div><div class="p-spinner"></div><div class="p-num"></div><div class="p-error hidden"></div><div class="p-bottom"><div class="p-times"><span class="p-cur"></span><span class="p-dur"></span></div><div class="p-bar"><div class="p-track"><div class="p-fill"></div></div><div class="p-knob"></div></div><div class="p-btns"></div></div><div class="p-list hidden"><div class="p-list-title"></div><div class="p-list-items scroll"></div></div><div class="p-menu hidden"></div></div>');
@@ -4977,7 +5031,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
           }
         });
         progressTimer = setInterval(saveProgress, 1e4);
-        tickTimer = setInterval(updateOsd, 1e3);
+        tickTimer = setInterval(function () {
+          watchdog();
+          if (root.classList.contains("osd")) updateOsd();
+        }, 1e3);
       }
       openAt(i, startMs === void 0 ? -1 : startMs);
     },
@@ -4989,6 +5046,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       clearInterval(progressTimer);
       clearInterval(tickTimer);
       clearTimeout(retryTimer);
+      clearTimeout(openTimer);
       clearTimeout(osdTimer);
       clearSubtitle();
       active = false;
@@ -5084,6 +5142,18 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     },
     onVisibility: function onVisibility(hidden) {
       if (!active) return;
+      if (isLive()) {
+        if (hidden) {
+          hiddenLive = true;
+          clearTimeout(retryTimer);
+          clearTimeout(openTimer);
+          getEngine().stop();
+        } else if (hiddenLive) {
+          hiddenLive = false;
+          startEngine(0);
+        }
+        return;
+      }
       if (hidden) {
         saveProgress();
         getEngine().suspend();
@@ -5112,6 +5182,9 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     liveRetries = 0;
     tried = [];
     height = 0;
+    heightTries = 0;
+    altFormat = false;
+    vodRestarts = 0;
     if (isLive()) useVariant(repo.variantFor(item));
     clearTimeout(retryTimer);
     repo.addRecent(item);
@@ -5125,11 +5198,22 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     root.classList.remove("paused");
     renderInfo();
     showOsd();
-    startEngine(start);
+    clearTimeout(openTimer);
+    var hurry = Date.now() - lastOpen < 700;
+    lastOpen = Date.now();
+    if (hurry) {
+      getEngine().stop();
+      root.classList.add("buffering");
+      openTimer = setTimeout(function () {
+        startEngine(start);
+      }, 400);
+    } else startEngine(start);
     loadPrograms();
   }
   function useVariant(ch) {
     height = 0;
+    heightTries = 0;
+    altFormat = !!(ch && repo.videoFix[ch.id]);
     stalls = 0;
     if (!ch) return;
     item = Object.assign({}, item, {
@@ -5151,7 +5235,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function startEngine(startMs) {
     var current2 = item;
     started = Date.now();
-    getEngine().open(current2.url, startMs, true, {
+    lastPos = -1;
+    stillFor = goodFor = 0;
+    hiddenLive = false;
+    getEngine().open(altFormat ? altUrl(current2.url) || current2.url : current2.url, startMs, true, {
       onReady: function onReady() {
         if (item === current2) {
           liveRetries = 0;
@@ -5191,6 +5278,75 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }, 1500 * liveRetries);
       return;
     }
+    if (isLive() && tryAltFormat(false)) return;
+    if (nextVariant()) return;
+    showError(describe(code));
+  }
+  function altUrl(url) {
+    if (/\/live\/.*\.ts(\?|$)/i.test(url)) return url.replace(/\.ts(\?|$)/i, ".m3u8$1");
+    if (/\/live\/.*\.m3u8(\?|$)/i.test(url)) return url.replace(/\.m3u8(\?|$)/i, ".ts$1");
+    return null;
+  }
+  function tryAltFormat(notify) {
+    var id = item.key.slice(5);
+    if (!altUrl(item.url) || tried.indexOf("f" + id) >= 0) return false;
+    tried.push("f" + id);
+    altFormat = !altFormat;
+    if (notify) toast(t("Obraz stanął — naprawiam…"));
+    liveRetries = 0;
+    height = 0;
+    heightTries = 0;
+    startEngine(0);
+    return true;
+  }
+  function watchdog() {
+    var e = getEngine();
+    if (!active || !item || mode === "error" || e.isPaused() && e.isReady() || seekTarget !== null || document.hidden || hiddenLive) {
+      stillFor = 0;
+      return;
+    }
+    if (!e.isReady()) {
+      if (Date.now() - started > (isLive() ? 2e4 : 4e4)) onStall();
+      return;
+    }
+    var pos = e.time();
+    if (pos !== lastPos) {
+      lastPos = pos;
+      stillFor = 0;
+      if (++goodFor === 20 && isLive()) {
+        tried = [];
+        repo.setVideoFix(item.key.slice(5), altFormat);
+      }
+      return;
+    }
+    goodFor = 0;
+    if (++stillFor >= (isLive() ? 8 : 25)) onStall();
+  }
+  function onStall() {
+    stillFor = 0;
+    if (!isLive()) {
+      if (vodRestarts++ < 2) {
+        var at = Math.max(0, lastPos);
+        toast(t("Obraz stanął — naprawiam…"));
+        startEngine(at);
+      } else {
+        getEngine().stop();
+        showError(t("Film się nie wczytuje. Spróbuj ponownie za chwilę."));
+      }
+      return;
+    }
+    if (tryAltFormat(true) || nextVariant()) return;
+    getEngine().stop();
+    showError(t("Ten kanał teraz nie działa — to problem strumienia u dostawcy."));
+  }
+  function repairNow() {
+    if (tryAltFormat(true) || nextVariant()) return;
+    tried = [];
+    startEngine(0);
+  }
+  function nextVariant() {
+    if (!isLive()) return false;
+    var others = repo.settings.groupQuality ? repo.variants(item) : [];
     var id = item.key.slice(5);
     tried.push(id);
     var pos = others.map(function (c) {
@@ -5199,14 +5355,14 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     var next = others.slice(pos + 1).concat(others.slice(0, Math.max(0, pos))).filter(function (c) {
       return tried.indexOf(c.id) < 0;
     })[0];
-    if (next && tried.length < 5) {
+    if (next && tried.length < 9) {
       toast(t("Ta wersja nie działa. Włączam: {q}", {
         q: next.q || t("Standard")
       }));
       switchVariant(next);
-      return;
+      return true;
     }
-    showError(describe(code));
+    return false;
   }
   function describe(code) {
     var c = String(code || "");
@@ -5372,6 +5528,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
         updateOsd();
       });
     }
+    if (live) add2("repair", "restart", t("Napraw obraz"), repairNow);
     if (live && repo.variants(item).length > 1) add2("quality", "quality", t("Jakość"), openQuality);
     var tr = getEngine().tracks();
     if (tr.filter(function (x) {
@@ -5633,7 +5790,10 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     q(".p-cur").textContent = left;
     q(".p-dur").textContent = right;
     root.classList.toggle("nobar", !bar);
-    if (!height) height = getEngine().videoHeight();
+    if (!height && heightTries < 10 && getEngine().isReady()) {
+      heightTries++;
+      height = getEngine().videoHeight();
+    }
     var tag = [isLive() && item.q, height && height + "p"].filter(Boolean).join(" · ");
     q(".p-q").textContent = tag;
     q(".p-q").classList.toggle("on", !!tag);

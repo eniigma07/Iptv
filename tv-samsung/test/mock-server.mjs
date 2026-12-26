@@ -131,6 +131,8 @@ http.createServer((req, res) => {
   }
   // strumienie: /live|movie|series/u/p/ID.ext → próbka wideo
   if (/^\/(live|movie|series)\//.test(u.pathname)) {
+    if (process.env.MOCK_LOG) fs.appendFileSync(process.env.MOCK_LOG, u.pathname + "\n");
+    if (process.env.MOCK_BAD && u.pathname.includes("/" + process.env.MOCK_BAD + ".")) { res.writeHead(404); return res.end(); }
     const f = path.join(MEDIA, "sample.webm");
     res.writeHead(200, { "Content-Type": "video/webm", "Access-Control-Allow-Origin": "*", "Content-Length": fs.statSync(f).size });
     return fs.createReadStream(f).pipe(res);
