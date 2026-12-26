@@ -285,7 +285,7 @@ fun SettingsScreen(nav: NavController, onSignOut: () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
             Text(
-                "MojaTV 1.4 · aplikacja do odtwarzania Twoich własnych playlist",
+                "MojaTV 1.5 · aplikacja do odtwarzania Twoich własnych playlist",
                 color = TextSecondary, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )

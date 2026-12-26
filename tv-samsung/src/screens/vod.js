@@ -7,6 +7,7 @@ import { Player } from "../player.js";
 import { movieItem, seriesItem, episodeItem, catalogGate } from "../items.js";
 import { categoryColumn } from "./live.js";
 import { langBar } from "./langs.js";
+import { parseCast, actorPhotos } from "../actors.js";
 import { searchField, filterByName } from "./filter.js";
 import { t } from "../i18n.js";
 
@@ -195,6 +196,31 @@ function header(o, meta) {
     '<div class="d-buttons row-btns"></div><div class="d-plot"></div><div class="d-extra"></div></div></div>';
 }
 
+/** Obsada ze zdjęciami: od razu inicjały, zdjęcia dochodzą po chwili. */
+function castRow(box, cast) {
+  var names = parseCast(cast, 7);
+  if (!names.length) return;
+  var row = el('<div class="cast"><b>' + esc(t("Obsada:")) + '</b><div class="cast-row"></div></div>');
+  var list = row.querySelector(".cast-row");
+  names.forEach(function (n) {
+    var initials = n.split(" ").map(function (w) { return w.charAt(0); }).slice(0, 2).join("");
+    list.appendChild(el('<div class="actor"><div class="ph"><span>' + esc(initials) + '</span></div><div class="actor-name">' + esc(n) + "</div></div>"));
+  });
+  box.appendChild(row);
+  actorPhotos(names).then(function (photos) {
+    if (!document.body.contains(row)) return;
+    names.forEach(function (n, i) {
+      if (!photos[n]) return;
+      var ph = list.children[i].querySelector(".ph");
+      var im = new Image();
+      im.onload = function () { ph.className += " loaded"; };
+      im.onerror = function () { if (im.parentNode) im.parentNode.removeChild(im); };
+      ph.appendChild(im);
+      im.src = photos[n];
+    });
+  });
+}
+
 function favButton(item) {
   var b = el('<div class="btn f">' + icon("star") + "<span></span></div>");
   function label() { b.querySelector("span").textContent = repo.isFavorite(item.key) ? t("W ulubionych") : t("Dodaj do ulubionych"); }
@@ -238,8 +264,8 @@ export function openMovie(movie, onChanged) {
       .filter(Boolean).map(esc).join("<span class='dot'>·</span>");
     ov.content.querySelector(".d-plot").textContent = d.plot || "";
     ov.content.querySelector(".d-extra").innerHTML =
-      (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "") +
-      (d.cast ? "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>" : "");
+      (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "");
+    castRow(ov.content.querySelector(".d-extra"), d.cast);
   });
 }
 
@@ -264,7 +290,7 @@ export function openSeries(series, onChanged) {
     detail = d;
     if (d.backdrop) setBg(ov.bg, d.backdrop);
     if (d.plot) ov.content.querySelector(".d-plot").textContent = d.plot;
-    if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>";
+    castRow(ov.content.querySelector(".d-extra"), d.cast);
     var nums = Object.keys(d.seasons).map(Number).sort(function (a, b) { return a - b; });
     if (!nums.length) { epsBox.innerHTML = '<div class="empty">' + esc(t("Brak odcinków.")) + "</div>"; return; }
     var last = lastWatched();

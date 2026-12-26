@@ -4143,7 +4143,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       };
       if (c && now - c.at < 6e5 && (!c.list.length || fresh(c.list).length)) return Promise.resolve(fresh(c.list));
       if (self.epgWait[id]) return self.epgWait[id];
-      var ask = self._shortEmpty >= 6 && !self._shortOk ? Promise.resolve([]) : api.shortEpg(id, 6).then(fresh).then(function (list) {
+      var ask2 = self._shortEmpty >= 6 && !self._shortOk ? Promise.resolve([]) : api.shortEpg(id, 6).then(fresh).then(function (list) {
         if (list.length) {
           self._shortOk = true;
           return list;
@@ -4157,7 +4157,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       }).catch(function () {
         return [];
       });
-      return self.epgWait[id] = ask.then(function (list) {
+      return self.epgWait[id] = ask2.then(function (list) {
         delete self.epgWait[id];
         if (!list.length) {
           if (++self._shortEmpty >= 3) self.loadXmltv();
@@ -6612,6 +6612,108 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
     });
   }
 
+  // src/actors.js
+  var DAY = 864e5;
+  var OK = {
+    en: /\b(actors?|actress(es)?|film|television|tv|comedians?|performer|singer|musician|rapper|presenter|director|producer|filmmaker|model|dancer|wrestler|entertainer|host|stunt|screenwriter|playwright|broadcaster|personality|voice)\b/i,
+    pl: /aktor|reżyser|piosenk|komik|prezent|satyryk|wokalist|muzyk|model|lektor|raper|tancer|scenarzyst|kabare/i,
+    ar: /ممثل|فنان|مخرج|مغن|كوميد|مذيع|مقدم|مسرح/
+  };
+  var NOT_PERSON = /^\d{4}\b|\b(film|series|album|song|novel|episode) by\b|^(film|album|serial|فيلم|مسلسل)\b/i;
+  function parseCast(s, max) {
+    var seen = {};
+    return String(s || "").split(/[,،;|\n]+|\s\/\s/).map(function (x) {
+      return x.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    }).filter(function (x) {
+      var k = x.toLowerCase();
+      if (x.length < 3 || x.length > 45 || seen[k]) return false;
+      return seen[k] = true;
+    }).slice(0, max || 10);
+  }
+  function ask(lang, titles, get2) {
+    var list = Object.keys(titles);
+    if (!list.length) return Promise.resolve({});
+    var url = "https://" + lang + ".wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=pageimages%7Cdescription%7Cpageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=250&pilimit=50&titles=" + encodeURIComponent(list.join("|"));
+    return get2(url, 12e3).then(function (r) {
+      var q2 = r && r.query || {},
+        pages = {},
+        move = {},
+        out = {};
+      (q2.pages || []).forEach(function (p2) {
+        pages[p2.title] = p2;
+      });
+      (q2.normalized || []).concat(q2.redirects || []).forEach(function (m) {
+        move[m.from] = m.to;
+      });
+      list.forEach(function (title) {
+        var at = title;
+        for (var i = 0; i < 3 && move[at]; i++) at = move[at];
+        var p2 = pages[at];
+        if (!p2 || !p2.thumbnail || p2.pageprops && "disambiguation" in p2.pageprops) return;
+        var d = p2.description || "";
+        if (OK[lang].test(d) && !NOT_PERSON.test(d)) out[titles[title]] = p2.thumbnail.source;
+      });
+      return out;
+    });
+  }
+  function findPhotos(names, get2) {
+    get2 = get2 || httpJson;
+    var found = {};
+    var latin = names.filter(function (n) {
+      return !/[\u0600-\u06ff]/.test(n);
+    });
+    var arabic = names.filter(function (n) {
+      return latin.indexOf(n) < 0;
+    });
+    function step(lang, list, suffixes) {
+      return function () {
+        var titles = {};
+        list.forEach(function (n) {
+          if (!found[n]) suffixes.forEach(function (s) {
+            titles[n + s] = n;
+          });
+        });
+        return ask(lang, titles, get2).then(function (r) {
+          Object.keys(r).forEach(function (n) {
+            if (!found[n]) found[n] = r[n];
+          });
+        });
+      };
+    }
+    return Promise.resolve().then(step("en", latin, [""])).then(step("en", latin, [" (actor)", " (actress)"])).then(step("pl", latin, ["", " (aktor)", " (aktorka)"])).then(step("ar", arabic, ["", " (ممثل)", " (ممثلة)"])).then(function () {
+      return found;
+    });
+  }
+  var cache2 = null;
+  function actorPhotos(names) {
+    if (!cache2) cache2 = store.get("actors", {});
+    var now = Date.now(),
+      out = {};
+    var missing = names.filter(function (n) {
+      var c = cache2[n];
+      if (!c || now - c[1] > (c[0] ? 90 : 14) * DAY) return true;
+      if (c[0]) out[n] = c[0];
+      return false;
+    });
+    if (!missing.length) return Promise.resolve(out);
+    return findPhotos(missing).then(function (r) {
+      missing.forEach(function (n) {
+        cache2[n] = [r[n] || "", now];
+        if (r[n]) out[n] = r[n];
+      });
+      var keys = Object.keys(cache2);
+      if (keys.length > 800) keys.sort(function (a, b) {
+        return cache2[a][1] - cache2[b][1];
+      }).slice(0, keys.length - 700).forEach(function (k) {
+        delete cache2[k];
+      });
+      store.set("actors", cache2);
+      return out;
+    }, function () {
+      return out;
+    });
+  }
+
   // src/screens/vod.js
   var ALL2 = "__all";
   var FAV2 = "__fav";
@@ -6878,6 +6980,35 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
   function header(o, meta) {
     return '<div class="d-head">' + img(o.poster, o.name, "poster d-poster") + '<div class="d-info"><h1>' + esc(o.name) + '</h1><div class="d-meta">' + meta.filter(Boolean).map(esc).join("<span class='dot'>·</span>") + '</div><div class="d-buttons row-btns"></div><div class="d-plot"></div><div class="d-extra"></div></div></div>';
   }
+  function castRow(box, cast) {
+    var names = parseCast(cast, 7);
+    if (!names.length) return;
+    var row = el('<div class="cast"><b>' + esc(t("Obsada:")) + '</b><div class="cast-row"></div></div>');
+    var list = row.querySelector(".cast-row");
+    names.forEach(function (n) {
+      var initials = n.split(" ").map(function (w) {
+        return w.charAt(0);
+      }).slice(0, 2).join("");
+      list.appendChild(el('<div class="actor"><div class="ph"><span>' + esc(initials) + '</span></div><div class="actor-name">' + esc(n) + "</div></div>"));
+    });
+    box.appendChild(row);
+    actorPhotos(names).then(function (photos) {
+      if (!document.body.contains(row)) return;
+      names.forEach(function (n, i) {
+        if (!photos[n]) return;
+        var ph = list.children[i].querySelector(".ph");
+        var im = new Image();
+        im.onload = function () {
+          ph.className += " loaded";
+        };
+        im.onerror = function () {
+          if (im.parentNode) im.parentNode.removeChild(im);
+        };
+        ph.appendChild(im);
+        im.src = photos[n];
+      });
+    });
+  }
   function favButton(item2) {
     var b = el('<div class="btn f">' + icon("star") + "<span></span></div>");
     function label() {
@@ -6927,7 +7058,8 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       setBg(ov.bg, d.backdrop || movie.poster);
       ov.content.querySelector(".d-meta").innerHTML = [d.year, d.duration, formatRating(d.rating), d.genre].filter(Boolean).map(esc).join("<span class='dot'>·</span>");
       ov.content.querySelector(".d-plot").textContent = d.plot || "";
-      ov.content.querySelector(".d-extra").innerHTML = (d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "") + (d.cast ? "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>" : "");
+      ov.content.querySelector(".d-extra").innerHTML = d.director ? "<p><b>" + esc(t("Reżyseria:")) + "</b> " + esc(d.director) + "</p>" : "";
+      castRow(ov.content.querySelector(".d-extra"), d.cast);
     });
   }
   function openSeries(series, onChanged) {
@@ -6948,7 +7080,7 @@ function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == 
       detail = d;
       if (d.backdrop) setBg(ov.bg, d.backdrop);
       if (d.plot) ov.content.querySelector(".d-plot").textContent = d.plot;
-      if (d.cast) ov.content.querySelector(".d-extra").innerHTML = "<p><b>" + esc(t("Obsada:")) + "</b> " + esc(d.cast) + "</p>";
+      castRow(ov.content.querySelector(".d-extra"), d.cast);
       var nums = Object.keys(d.seasons).map(Number).sort(function (a, b) {
         return a - b;
       });

@@ -12,8 +12,8 @@ android {
         applicationId = "com.mojatv.app"
         minSdk = 22 // Fire TV Stick ze starszym Fire OS 5/6 (Android 5.1/7.1)
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
     }
 
     signingConfigs {

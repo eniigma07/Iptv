@@ -42,8 +42,13 @@ object Http {
         .followSslRedirects(true)
         .retryOnConnectionFailure(true)
         .addInterceptor { chain ->
+            // Wikipedia (zdjęcia aktorów) wymaga prawdziwej nazwy aplikacji
+            val host = chain.request().url.host
+            val wiki = host.endsWith(".wikipedia.org") || host.endsWith(".wikimedia.org")
             chain.proceed(
-                chain.request().newBuilder().header("User-Agent", userAgent).build()
+                chain.request().newBuilder()
+                    .header("User-Agent", if (wiki) "MojaTV/1.5 (https://github.com/eniigma07/Iptv)" else userAgent)
+                    .build()
             )
         }
         .build()

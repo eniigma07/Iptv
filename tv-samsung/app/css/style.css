@@ -221,6 +221,13 @@ body.playing #app > .shell, body.playing #app > .detail, body.playing #app > .mo
 .d-plot { font-size: 26px; line-height: 40px; margin: 24px 0 12px; color: #d4d9e0; max-height: 240px; overflow: hidden; }
 .d-extra p { color: #9ba3af; font-size: 22px; line-height: 34px; margin: 6px 0; max-height: 68px; overflow: hidden; }
 .d-extra b { color: #c5cbd4; font-weight: 600; }
+.cast { margin-top: 18px; font-size: 22px; }
+.cast-row { display: flex; margin-top: 12px; }
+.actor { width: 160px; margin-right: 18px; text-align: center; }
+.actor .ph { width: 116px; height: 116px; margin: 0 auto; border-radius: 58px; }
+.actor .ph img { object-position: 50% 20%; }
+.actor-name { margin-top: 10px; font-size: 19px; line-height: 24px; max-height: 48px; overflow: hidden; color: #d4d9e0; }
+.rtl .actor { margin-right: 0; margin-left: 18px; }
 .seasons { margin: 40px 0 16px; white-space: nowrap; width: 1720px; }
 .chip { display: inline-block; padding: 14px 30px; margin-right: 14px; border-radius: 40px; background: #1f242d; font-size: 24px; border: 3px solid transparent; }
 .chip.sel { background: #3a1f22; color: #fff; }
