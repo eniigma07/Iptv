@@ -67,10 +67,10 @@ def controls():
     for _ in range(4):
         if any("▾" in t for t in texts()): return
         sh("input tap 500 500"); time.sleep(.7)
-controls(); shot("odtwarzacz"); has("4K · 720p")
+controls(); shot("odtwarzacz"); has("4K · 1280×720")
 CHIP = [b for t, b in nodes() if "▾" in t][:1] or [[0, 0, 0, 0]]
 tap("▾", exact=False); shot("jakosc"); has("Automatycznie", "RAW", "FHD", "SD")
-streams = lambda: [l.split("/")[-1].strip() for l in open("/tmp/strumienie.txt")]
+streams = lambda: [l.split("/")[-1].strip() for l in open("/tmp/strumienie.txt") if l.startswith("/")]
 tap("HD"); time.sleep(3); say("strumienie:", streams()); check(streams()[-1] == "4003.ts", "wybór HD otwiera strumień HD")
 sh("input tap 500 500"); time.sleep(.4); shot("po-zmianie")
 # wersja RAW (4001) nie działa: ma sama przejść na FHD (4002)
@@ -84,8 +84,29 @@ if not any("Szukaj" in t for t in texts()): sh("input keyevent 4"); time.sleep(1
 
 tap("Filmy"); time.sleep(1); tap("Szukaj we wszystkich filmach"); sh("input text incep"); time.sleep(2); shot("szukaj-film"); has("Incepcja"); check(not any("Film 2 " in t for t in texts()), "filmy zawężone")
 sh("input keyevent 4"); time.sleep(1)
-tap("Incepcja", exact=False); time.sleep(7); shot("aktorzy"); has("Obsada", "Leonardo DiCaprio", "Tom Holland"); say("pamięć zdjęć:", sh("cat /data/data/com.mojatv.app/shared_prefs/actors.xml")); tap("Odtwórz", exact=False); time.sleep(6); sh("input tap 500 500"); time.sleep(.6); shot("film")
+tap("Incepcja", exact=False); time.sleep(7); shot("aktorzy"); has("Obsada", "Leonardo DiCaprio", "Tom Holland"); say("pamięć zdjęć:", sh("cat /data/data/com.mojatv.app/shared_prefs/actors2.xml")); tap("Odtwórz", exact=False); time.sleep(6); sh("input tap 500 500"); time.sleep(.6); shot("film")
 sh("input keyevent 4"); time.sleep(1.5)
+# film w kilku wersjach, 24 napisy
+def back_to(w):
+    for _ in range(5):
+        if any(w in t for t in texts()): return
+        sh("input keyevent 4"); time.sleep(1.5)
+def bar(w):
+    for _ in range(6):
+        if any(w in t for t in texts()): return
+        sh("input tap 500 600"); time.sleep(.6)
+back_to("Szukaj we wszystkich filmach" if any("Szukaj" in t for t in texts()) else "incep"); shot("lista")
+tap("Wyczyść"); sh("input text diuna"); time.sleep(2); sh("input keyevent 4"); time.sleep(1); shot("diuny")
+tap("PL - Diuna FHD (2021)"); time.sleep(4); shot("wersje"); has("Jakość: FHD")
+tap("Jakość: FHD", exact=False); has("4K", "Standard", "SD"); shot("wersje-menu"); tap("✓", exact=False)
+tap("Odtwórz", exact=False); time.sleep(7); bar("▾"); shot("film-fhd"); has("FHD · 1920×804")
+bar("Dźwięk i napisy"); tap("Dźwięk i napisy"); shot("sciezki"); has("Dźwięk", "Polski", "Angielski", "stereo", "Napisy", "Wyłączone", "Arabski")
+for _ in range(3): sh("input swipe 500 1500 500 900 200"); time.sleep(.5)
+time.sleep(.5); shot("sciezki-dol"); has("Japoński", "Polski · Dla niesłyszących"); tap("Polski · Dla niesłyszących"); time.sleep(3); shot("napisy-widac")
+bar("▾"); tap("▾", exact=False); time.sleep(1.5); shot("jakosc-filmu"); has("4K", "teraz · 1920×804", "1280×534")
+tap("Standard"); time.sleep(5); say("strumienie:", streams()[-3:]); check(any("6100.mp4" in x for x in streams()[-4:]), "przełączenie filmu na inną wersję"); bar("▾"); shot("film-inna")
+back_to("Jakość:"); shot("po-filmie"); has("Jakość: Standard", "Wznów")
+back_to("Szukaj" if False else "diuna"); sh("input keyevent 4"); time.sleep(1.5)
 for _ in range(3):
     if "Dom" in texts(): break
     sh("input keyevent 4"); time.sleep(1.5)
