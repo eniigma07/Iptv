@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.mojatv.app.MojaTvApp
 import com.mojatv.app.data.SearchResults
-import com.mojatv.app.data.toPlayItem
 import com.mojatv.app.player.playVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,11 +80,11 @@ fun SearchScreen(nav: NavController) {
             r == null -> Unit
             r.isEmpty -> EmptyState("Nic nie znaleziono.")
             else -> {
-                val favKeys = favorites.map { it.key }.toSet()
+                val favKeys = repo.favoriteKeys(favorites)
                 LazyColumn(Modifier.fillMaxSize()) {
                     if (r.live.isNotEmpty()) {
-                        item { SectionTitle("Kanały (${r.live.size})") }
-                        val liveItems = r.live.map { it.toPlayItem() }
+                        item { SectionTitle("Kanały") }
+                        val liveItems = repo.catalog?.let { repo.liveItems(it, r.live) }.orEmpty()
                         itemsIndexed(liveItems) { i, item ->
                             ChannelRow(
                                 item, null, null, null, item.key in favKeys,

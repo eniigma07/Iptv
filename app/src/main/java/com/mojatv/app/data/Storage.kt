@@ -15,7 +15,14 @@ class Storage(context: Context) {
         get() = prefs.getString("source", null)?.let { SourceConfig.fromJson(it) }
         set(value) {
             prefs.edit().putString("source", value?.toJson()).apply()
+            if (value != null) useScope(scopeOf(value))
         }
+
+    // ---- Osobne ulubione, historia i kategorie Show dla każdej playlisty ----
+    private fun scopeOf(cfg: SourceConfig) = "@" + Integer.toHexString(SavedProfile.profileKey(cfg).hashCode())
+    private var scope: String = source?.let { scopeOf(it) } ?: ""
+
+    init { migrateToScopes() }
 
     // ---- Zapisane profile ----
     private val _profiles = MutableStateFlow(loadProfiles())
@@ -26,13 +33,24 @@ class Storage(context: Context) {
         val key = SavedProfile.profileKey(cfg)
         val old = _profiles.value.firstOrNull { it.key == key }
         val finalName = name?.trim()?.takeIf { it.isNotEmpty() } ?: old?.name ?: SavedProfile.defaultName(cfg)
-        val list = _profiles.value.filterNot { it.key == key }.toMutableList()
-        list.add(0, SavedProfile(finalName, cfg))
+        val list = _profiles.value.toMutableList()
+        val at = list.indexOfFirst { it.key == key }
+        if (at >= 0) list[at] = SavedProfile(finalName, cfg) else list.add(SavedProfile(finalName, cfg))
+        _profiles.value = list
+        persistProfiles(list)
+    }
+
+    fun renameProfile(key: String, name: String) {
+        val list = _profiles.value.map {
+            if (it.key == key) it.copy(name = name.trim().ifEmpty { SavedProfile.defaultName(it.config) }) else it
+        }
         _profiles.value = list
         persistProfiles(list)
     }
 
     fun removeProfile(key: String) {
+        val s = "@" + Integer.toHexString(key.hashCode())
+        if (s != scope) prefs.edit().apply { SCOPED.forEach { remove(it + s) } }.apply()
         val list = _profiles.value.filterNot { it.key == key }
         _profiles.value = list
         persistProfiles(list)
@@ -64,6 +82,29 @@ class Storage(context: Context) {
     }
 
     // ---- Ustawienia ----
+    /** Domyślna jakość kanałów: best | fhd | hd | sd (Quality.LIMITS). */
+    var liveQuality: String
+        get() = prefs.getString("liveQuality", "best") ?: "best"
+        set(v) = prefs.edit().putString("liveQuality", v).apply()
+
+    /** Jedna pozycja na kanał zamiast osobnych 4K / FHD / HD… */
+    var groupQuality: Boolean
+        get() = prefs.getBoolean("groupQuality", true)
+        set(v) = prefs.edit().putBoolean("groupQuality", v).apply()
+
+    /** Jakość wybrana ręcznie dla kanału: klucz grupy → id kanału. */
+    fun pickedQuality(group: String): String? = pickedMap().optString(group).ifEmpty { null }
+
+    fun setPickedQuality(group: String, id: String?) {
+        val o = pickedMap()
+        if (id == null) o.remove(group) else o.put(group, id)
+        prefs.edit().putString("quality$scope", o.toString()).apply()
+    }
+
+    private fun pickedMap(): JSONObject = try {
+        JSONObject(prefs.getString("quality$scope", "{}") ?: "{}")
+    } catch (e: Exception) { JSONObject() }
+
     var liveFormat: String
         get() = prefs.getString("liveFormat", "ts") ?: "ts"
         set(v) = prefs.edit().putString("liveFormat", v).apply()
@@ -162,36 +203,97 @@ class Storage(context: Context) {
 
     /** Kategorie wybrane ręcznie do zakładki Show ("movie:ID" / "series:ID"). null = automatycznie. */
     var showCategories: Set<String>?
-        get() = if (prefs.contains("showCategories")) prefs.getStringSet("showCategories", emptySet())?.toSet() else null
+        get() = if (prefs.contains("showCategories$scope")) prefs.getStringSet("showCategories$scope", emptySet())?.toSet() else null
         set(v) {
-            if (v == null) prefs.edit().remove("showCategories").apply()
-            else prefs.edit().putStringSet("showCategories", HashSet(v)).apply()
+            if (v == null) prefs.edit().remove("showCategories$scope").apply()
+            else prefs.edit().putStringSet("showCategories$scope", HashSet(v)).apply()
         }
 
     // ---- Ulubione ----
-    private val _favorites = MutableStateFlow(loadItems("favorites"))
+    private val _favorites = MutableStateFlow(loadFavorites())
     val favorites: StateFlow<List<PlayItem>> = _favorites
 
     fun isFavorite(key: String) = _favorites.value.any { it.key == key }
 
+    /** Czy to ten sam kanał (np. w innej jakości) — ustawiane przez Repository. */
+    var sameItem: (String, String) -> Boolean = { a, b -> a == b }
+
     fun toggleFavorite(item: PlayItem) {
         val list = _favorites.value.toMutableList()
-        if (list.removeAll { it.key == item.key }.not()) list.add(0, item)
+        if (list.removeAll { sameItem(it.key, item.key) }.not()) list.add(0, item)
         _favorites.value = list
-        saveItems("favorites", list)
+        // stacje z katalogu radia są wspólne dla wszystkich playlist
+        saveItems("favorites$scope", list.filterNot { it.isCatalogRadio })
+        saveItems("favoriteRadio", list.filter { it.isCatalogRadio })
+    }
+
+    private val PlayItem.isCatalogRadio get() = kind == ContentKind.RADIO && !key.startsWith("radio:pl-")
+
+    private fun loadFavorites() = loadItems("favorites$scope") + loadItems("favoriteRadio")
+
+    private fun useScope(s: String) {
+        if (s == scope) return
+        scope = s
+        _favorites.value = loadFavorites()
+        _recent.value = loadItems("recent$scope")
+        _progress.value = loadProgress()
+    }
+
+    /**
+     * Starsze wersje trzymały ulubione i historię wszystkich playlist razem. Rozdzielamy je raz:
+     * każda playlista dostaje swoje pozycje (po adresie serwera i loginie), a te nierozpoznane — wszystkie.
+     */
+    private fun migrateToScopes() {
+        if (prefs.getBoolean("scoped", false)) return
+        val profiles = loadProfiles()
+        fun mine(cfg: SourceConfig, url: String): Boolean = when (cfg.type) {
+            SourceType.XTREAM -> url.contains("/${cfg.username}/") && url.contains(cfg.server.substringAfter("://").trimEnd('/'), ignoreCase = true)
+            SourceType.M3U -> false
+        }
+        val e = prefs.edit()
+        fun split(name: String, urlOf: (JSONObject) -> String) {
+            val all = try { JSONArray(prefs.getString(name, "[]")) } catch (x: Exception) { JSONArray() }
+            val objects = (0 until all.length()).mapNotNull { all.optJSONObject(it) }
+            profiles.forEach { p ->
+                val out = JSONArray()
+                objects.filter { o ->
+                    val url = urlOf(o)
+                    mine(p.config, url) || profiles.none { mine(it.config, url) }
+                }.forEach { out.put(it) }
+                e.putString(name + scopeOf(p.config), out.toString())
+            }
+        }
+        split("favorites") { it.optString("url") }
+        split("recent") { it.optString("url") }
+        split("progress") { it.optJSONObject("item")?.optString("url").orEmpty() }
+        source?.let { cfg ->
+            prefs.getStringSet("showCategories", null)?.let { e.putStringSet("showCategories" + scopeOf(cfg), HashSet(it)) }
+        }
+        // radio z katalogu do wspólnej listy
+        val radio = loadItems("favorites").filter { it.isCatalogRadio }
+        saveItems("favoriteRadio", radio)
+        e.putBoolean("scoped", true).commit()
+        profiles.forEach { p ->
+            val key = "favorites" + scopeOf(p.config)
+            saveItems(key, loadItems(key).filterNot { it.isCatalogRadio })
+        }
+    }
+
+    private companion object {
+        val SCOPED = listOf("favorites", "recent", "progress", "showCategories", "quality")
     }
 
     // ---- Ostatnio oglądane kanały ----
-    private val _recent = MutableStateFlow(loadItems("recent"))
+    private val _recent = MutableStateFlow(loadItems("recent$scope"))
     val recent: StateFlow<List<PlayItem>> = _recent
 
     fun addRecent(item: PlayItem) {
         if (!item.isLive) return
-        val list = _recent.value.filterNot { it.key == item.key }.toMutableList()
+        val list = _recent.value.filterNot { sameItem(it.key, item.key) }.toMutableList()
         list.add(0, item)
         val trimmed = list.take(30)
         _recent.value = trimmed
-        saveItems("recent", trimmed)
+        saveItems("recent$scope", trimmed)
     }
 
     // ---- Postęp oglądania (filmy, odcinki) ----
@@ -218,7 +320,7 @@ class Storage(context: Context) {
     fun clearHistory() {
         _progress.value = emptyMap()
         _recent.value = emptyList()
-        prefs.edit().remove("progress").remove("recent").apply()
+        prefs.edit().remove("progress$scope").remove("recent$scope").apply()
     }
 
     fun clearAll() {
@@ -244,7 +346,7 @@ class Storage(context: Context) {
     }
 
     private fun loadProgress(): Map<String, WatchProgress> = try {
-        val arr = JSONArray(prefs.getString("progress", "[]"))
+        val arr = JSONArray(prefs.getString("progress$scope", "[]"))
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val item = o.optJSONObject("item")?.let { PlayItem.fromJson(it) } ?: return@mapNotNull null
@@ -265,6 +367,6 @@ class Storage(context: Context) {
                     .put("at", it.updatedAt)
             )
         }
-        prefs.edit().putString("progress", arr.toString()).apply()
+        prefs.edit().putString("progress$scope", arr.toString()).apply()
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.mojatv.app.MojaTvApp
 import com.mojatv.app.data.ContentKind
+import androidx.compose.runtime.remember
 import com.mojatv.app.player.RadioController
 import com.mojatv.app.player.playVideo
 import com.mojatv.app.ui.theme.TextSecondary
@@ -30,7 +31,9 @@ fun HomeScreen(nav: NavController, onOpenTab: (Int) -> Unit) {
     val repo = MojaTvApp.repo
     val context = LocalContext.current
     val favorites by repo.storage.favorites.collectAsState()
-    val recent by repo.storage.recent.collectAsState()
+    val recentRaw by repo.storage.recent.collectAsState()
+    val catalogState by repo.state.collectAsState()
+    val recent = remember(recentRaw, catalogState) { recentRaw.map { repo.freshLive(it) } }
     val progress by repo.storage.progress.collectAsState()
     val epg by repo.epg.collectAsState()
 
@@ -38,7 +41,7 @@ fun HomeScreen(nav: NavController, onOpenTab: (Int) -> Unit) {
         .filter { !it.finished && it.position > 30_000 }
         .sortedByDescending { it.updatedAt }
         .take(20)
-    val favChannels = favorites.filter { it.kind == ContentKind.LIVE }
+    val favChannels = remember(favorites, catalogState) { favorites.filter { it.kind == ContentKind.LIVE }.map { repo.freshLive(it) } }
     val favVod = favorites.filter { it.kind == ContentKind.MOVIE || it.kind == ContentKind.SERIES }
     val favRadio = favorites.filter { it.kind == ContentKind.RADIO }
 

@@ -102,9 +102,12 @@ fun MoviesScreen(c: Catalog, nav: NavController) {
             else -> c.movies.filter { it.categoryId == selected }
         }.map { MediaEntry.M(it) }
     }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = rememberFiltered(entries, query) { it.title }
     Column(Modifier.fillMaxSize()) {
-        CategoryChips(options, selected) { selected = it }
-        MediaGrid(entries, nav, selected, if (selected == FAV) "Brak ulubionych filmów." else "Brak filmów w tej kategorii.")
+        CategoryChips(options, selected) { selected = it; query = "" }
+        if (entries.isNotEmpty()) SectionSearch(query, { query = it }, searchHint(options, selected, "Szukaj we wszystkich filmach"))
+        MediaGrid(shown, nav, selected + query, if (query.isNotBlank()) "Nic nie znaleziono." else if (selected == FAV) "Brak ulubionych filmów." else "Brak filmów w tej kategorii.")
     }
 }
 
@@ -125,9 +128,12 @@ fun SeriesScreen(c: Catalog, nav: NavController) {
             else -> c.series.filter { it.categoryId == selected }
         }.map { MediaEntry.S(it) }
     }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = rememberFiltered(entries, query) { it.title }
     Column(Modifier.fillMaxSize()) {
-        CategoryChips(options, selected) { selected = it }
-        MediaGrid(entries, nav, selected, if (selected == FAV) "Brak ulubionych seriali." else "Brak seriali w tej kategorii.")
+        CategoryChips(options, selected) { selected = it; query = "" }
+        if (entries.isNotEmpty()) SectionSearch(query, { query = it }, searchHint(options, selected, "Szukaj we wszystkich serialach"))
+        MediaGrid(shown, nav, selected + query, if (query.isNotBlank()) "Nic nie znaleziono." else if (selected == FAV) "Brak ulubionych seriali." else "Brak seriali w tej kategorii.")
     }
 }
 
@@ -157,8 +163,11 @@ fun ShowScreen(c: Catalog, nav: NavController) {
         c.series.filter { it.categoryId in seriesCats }.map { MediaEntry.S(it) } +
             c.movies.filter { it.categoryId in movieCats }.map { MediaEntry.M(it) }
     }
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = rememberFiltered(entries, query) { it.title }
     Column(Modifier.fillMaxSize()) {
-        CategoryChips(options, selected) { selected = it }
-        MediaGrid(entries, nav, selected, "Brak pozycji w tej kategorii.")
+        CategoryChips(options, selected) { selected = it; query = "" }
+        if (entries.isNotEmpty()) SectionSearch(query, { query = it }, searchHint(options, selected, "Szukaj w programach show"))
+        MediaGrid(shown, nav, selected + query, if (query.isNotBlank()) "Nic nie znaleziono." else "Brak pozycji w tej kategorii.")
     }
 }

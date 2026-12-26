@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Tv
@@ -106,13 +107,21 @@ class PlayerActivity : ComponentActivity() {
     private val repo get() = MojaTvApp.repo
     private lateinit var player: ExoPlayer
 
-    private var items: List<PlayItem> = emptyList()
+    private var items by mutableStateOf<List<PlayItem>>(emptyList())
     private var index by mutableIntStateOf(0)
     private var error by mutableStateOf<String?>(null)
     private var controlsVisible by mutableStateOf(true)
     private var inPip by mutableStateOf(false)
     private var programs by mutableStateOf<List<EpgProgram>>(emptyList())
     private var resizeMode by mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT)
+
+    // ---- jakość kanału ----
+    private var qualityDialog by mutableStateOf(false)
+    /** Prawdziwa wysokość obrazu (0 = jeszcze nieznana). */
+    private var videoHeight by mutableIntStateOf(0)
+    private var failedVariants = emptySet<String>()
+    private var stalls = 0
+    private var startedAt = 0L
 
     private var triedHls = false
     private var liveRetries = 0
@@ -205,7 +214,7 @@ class PlayerActivity : ComponentActivity() {
             finish()
             return
         }
-        val first = items.getOrNull(PlaybackQueue.index)
+        val first = items.getOrNull(PlaybackQueue.index)?.let { repo.resolveLive(it) }
         if (isTv && repo.storage.tvUseVlc && first != null && !first.key.startsWith("rec:")) {
             // ustawienie: na telewizorze odtwarzaj w VLC
             repo.storage.addRecent(first)
@@ -217,8 +226,12 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun play(i: Int, startAt: Long = -1) {
-        val item = items.getOrNull(i) ?: return
+        val asked = items.getOrNull(i) ?: return
+        val item = repo.resolveLive(asked)
+        if (item != asked) replaceItem(i, item)
         index = i
+        failedVariants = emptySet()
+        resetVideoInfo()
         droppedFrames = 0
         showTvInfo()
         error = null
@@ -242,6 +255,99 @@ class PlayerActivity : ComponentActivity() {
         fixMode = if (isTv) repo.storage.videoFix(item.key) else 0
         startMedia(item, start)
         loadPrograms(item)
+    }
+
+    // ---------------- Jakość kanału ----------------
+
+    private fun replaceItem(i: Int, item: PlayItem) {
+        items = items.toMutableList().also { it[i] = item }
+    }
+
+    private fun resetVideoInfo() {
+        videoHeight = 0
+        stalls = 0
+        startedAt = System.currentTimeMillis()
+    }
+
+    /** Ta sama pozycja na liście, inna wersja (4K / FHD / HD…). */
+    private fun switchVariant(v: com.mojatv.app.data.Quality.Variant) {
+        val item = repo.withVariant(current ?: return, v)
+        replaceItem(index, item)
+        retryJob?.cancel()
+        error = null
+        triedHls = false
+        liveRetries = 0
+        resetVideoInfo()
+        repo.storage.addRecent(item)
+        val tv = castTarget
+        if (tv != null) { castItem(tv, item, 0L); return }
+        player.stop()
+        fixMode = if (isTv) repo.storage.videoFix(item.key) else 0
+        startMedia(item, 0L)
+        if (programs.isEmpty()) loadPrograms(item)
+    }
+
+    /** Wersja nie działa → następna: najpierw gorsze, potem lepsze. */
+    private fun tryNextVariant(item: PlayItem): Boolean {
+        if (!repo.storage.groupQuality) return false
+        val list = repo.variants(item)
+        val pos = list.indexOfFirst { "live:" + it.channel.id == item.key }
+        failedVariants = failedVariants + item.key
+        if (list.size < 2 || pos < 0 || failedVariants.size >= 5) return false
+        val next = (list.drop(pos + 1) + list.take(pos)).firstOrNull { "live:" + it.channel.id !in failedVariants } ?: return false
+        Toast.makeText(this, "Ta wersja nie działa. Włączam: ${next.label.ifEmpty { "Standard" }}", Toast.LENGTH_SHORT).show()
+        switchVariant(next)
+        return true
+    }
+
+    /** Np. „FHD · 1080p ▾” — dotknięcie otwiera wybór jakości, gdy kanał ma kilka wersji. */
+    @Composable
+    private fun QualityChip(item: PlayItem, big: Boolean = false) {
+        val many = item.kind == com.mojatv.app.data.ContentKind.LIVE && repo.variants(item).size > 1
+        val text = listOfNotNull(
+            item.quality.ifEmpty { if (many) "Jakość" else null },
+            videoHeight.takeIf { it > 0 }?.let { "${it}p" },
+        ).joinToString(" · ")
+        if (text.isEmpty()) return
+        Text(
+            if (many && !isTv) "$text  ▾" else text,
+            color = Color.White, fontSize = if (big) 14.sp else 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier
+                .padding(vertical = 4.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .background(Color(0x40FFFFFF))
+                .then(if (many && !isTv) Modifier.clickable { qualityDialog = true } else Modifier)
+                .padding(horizontal = 10.dp, vertical = if (isTv) 2.dp else 6.dp),
+        )
+    }
+
+    @Composable
+    private fun QualityDialog(item: PlayItem) {
+        val list = repo.variants(item)
+        val names = com.mojatv.app.data.Quality.names(list)
+        val group = repo.catalog?.quality?.groupOf(item.key).orEmpty()
+        val picked = repo.storage.pickedQuality(group)
+        fun choose(v: com.mojatv.app.data.Quality.Variant?) {
+            qualityDialog = false
+            repo.rememberQuality(item, v)
+            failedVariants = emptySet()
+            val target = v ?: com.mojatv.app.data.Quality.pick(list, repo.storage.liveQuality, item.ids) ?: return
+            if ("live:" + target.channel.id != item.key) switchVariant(target)
+        }
+        AlertDialog(
+            onDismissRequest = { qualityDialog = false },
+            title = { Text("Jakość") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TrackRow("Automatycznie", picked == null) { choose(null) }
+                    list.forEachIndexed { i, v ->
+                        val now = "live:" + v.channel.id == item.key
+                        TrackRow(names[i] + if (now) "  (teraz)" else "", picked == v.channel.id) { choose(v) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { qualityDialog = false }) { Text("Zamknij") } },
+        )
     }
 
     // ---------------- Strażnik obrazu (Fire TV) ----------------
@@ -360,7 +466,7 @@ class PlayerActivity : ComponentActivity() {
                     player.prepare()
                 }
                 // Na żywo: kilka prób ponownego połączenia
-                item.isLive && liveRetries < 3 -> {
+                item.isLive && liveRetries < (if (repo.storage.groupQuality && repo.variants(item).size > 1) 1 else 3) -> {
                     liveRetries++
                     retryJob = lifecycleScope.launch {
                         delay(1500L * liveRetries)
@@ -368,11 +474,22 @@ class PlayerActivity : ComponentActivity() {
                         player.playWhenReady = true
                     }
                 }
+                item.isLive && tryNextVariant(item) -> Unit
                 else -> error = describe(e)
             }
         }
 
+        override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+            videoHeight = size.height
+        }
+
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_BUFFERING && System.currentTimeMillis() - startedAt > 15_000) {
+                val item = current
+                if (item != null && item.isLive && ++stalls == 4 && repo.variants(item).size > 1) {
+                    Toast.makeText(this@PlayerActivity, "Kanał się zacina? Wybierz niższą jakość.", Toast.LENGTH_LONG).show()
+                }
+            }
             if (state == Player.STATE_READY) liveRetries = 0
             if (state == Player.STATE_ENDED) {
                 val item = current ?: return
@@ -527,7 +644,7 @@ class PlayerActivity : ComponentActivity() {
      *  - Menu (≡) = opcje, play/pauza na pilocie działa zawsze.
      */
     private fun handleTvKey(e: KeyEvent): Boolean {
-        if (castDialog || recordDialog || tvMenu || tracksDialog != null || castTarget != null) return false
+        if (castDialog || recordDialog || qualityDialog || tvMenu || tracksDialog != null || castTarget != null) return false
         val item = current ?: return false
         val down = e.action == KeyEvent.ACTION_DOWN
         val first = down && e.repeatCount == 0
@@ -734,6 +851,7 @@ class PlayerActivity : ComponentActivity() {
             if (castDialog) CastDialog()
             if (tvMenu && item != null) TvMenu(item)
             tracksDialog?.let { TracksDialog(it) }
+            if (qualityDialog && item != null) QualityDialog(item)
             if (showStats && !inPip) StatsOverlay(Modifier.align(Alignment.BottomStart))
             if (recordDialog && item != null) {
                 com.mojatv.app.ui.ChannelGuide(item, onDismiss = { recordDialog = false }, onStartedNow = {
@@ -823,7 +941,10 @@ class PlayerActivity : ComponentActivity() {
                     Text(
                         item.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    Spacer(Modifier.width(14.dp))
+                    QualityChip(item, big = true)
                 }
                 item.subtitle?.takeIf { !item.isLive }?.let {
                     Text(it, color = Color(0xFFCCCCCC), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -891,6 +1012,9 @@ class PlayerActivity : ComponentActivity() {
                         }
                         if (item.kind == com.mojatv.app.data.ContentKind.LIVE) {
                             TvBarButton(Icons.Filled.FiberManualRecord, "Program TV") { recordDialog = true }
+                        }
+                        if (item.isLive && repo.variants(item).size > 1) {
+                            TvBarButton(Icons.Filled.HighQuality, "Jakość") { qualityDialog = true }
                         }
                         TvBarButton(Icons.Filled.Audiotrack, "Dźwięk") { tracksDialog = androidx.media3.common.C.TRACK_TYPE_AUDIO }
                         TvBarButton(Icons.Filled.Subtitles, "Napisy") { tracksDialog = androidx.media3.common.C.TRACK_TYPE_TEXT }
@@ -1126,6 +1250,7 @@ class PlayerActivity : ComponentActivity() {
                     item.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
+                QualityChip(item)
                 item.subtitle?.takeIf { !item.isLive }?.let {
                     Text(it, color = Color(0xFFCCCCCC), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

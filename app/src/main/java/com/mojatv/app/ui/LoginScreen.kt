@@ -127,12 +127,12 @@ fun LoginScreen(
         Spacer(Modifier.height(24.dp))
         Icon(Icons.Filled.LiveTv, null, tint = Accent, modifier = Modifier.size(56.dp))
         Text("MojaTV", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(if (prefill) "Dodaj swoją playlistę IPTV" else "Dodaj nowy profil", color = TextSecondary)
+        Text(if (prefill) "Dodaj swoją playlistę IPTV" else "Dodaj kolejną playlistę", color = TextSecondary)
         Spacer(Modifier.height(24.dp))
 
         // zapisane profile — jedno kliknięcie zamiast wpisywania (gdy nie jesteś zalogowana)
         if (prefill && profiles.isNotEmpty() && repo.storage.source == null) {
-            Text("Zapisane profile", fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
+            Text("Zapisane playlisty", fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             profiles.forEach { p ->
                 ProfileRow(p, isCurrent = false, busy = busy && busyProfile == p.key) {
@@ -234,7 +234,7 @@ fun LoginScreen(
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = profileName, onValueChange = { profileName = it },
-            label = { Text("Nazwa profilu — opcjonalnie") },
+            label = { Text("Nazwa playlisty, np. Dom albo Sport — opcjonalnie") },
             placeholder = { Text("np. Dom, Sport") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
