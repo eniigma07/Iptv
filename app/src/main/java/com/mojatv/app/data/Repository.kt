@@ -63,6 +63,7 @@ fun normalizeText(s: String): String =
 
 class Repository(context: Context) {
     val storage = Storage(context)
+    val actors = Actors(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val loadMutex = Mutex()
 

@@ -83,7 +83,7 @@ function api(q, res) {
   if (a === "get_vod_streams") return json(movies);
   if (a === "get_series_categories") return json(serCats);
   if (a === "get_series") return json(series);
-  if (a === "get_vod_info") return json({ info: { plot: "Złodziej, który kradnie sekrety z podświadomości, dostaje ostatnie zadanie.", cast: "Leonardo DiCaprio, Elliot Page", director: "Christopher Nolan", genre: "Sci-Fi", releasedate: "2010-07-16", duration: "02:28:00", backdrop_path: ["http://localhost:8001/img/backdrop/1"], rating: "8.8" } });
+  if (a === "get_vod_info") return json({ info: { plot: "Złodziej, który kradnie sekrety z podświadomości, dostaje ostatnie zadanie.", cast: "Leonardo DiCaprio, Elliot Page, Tom Holland, Cezary Pazura, عادل إمام, Nieznany Aktorski", director: "Christopher Nolan", genre: "Sci-Fi", releasedate: "2010-07-16", duration: "02:28:00", backdrop_path: ["http://localhost:8001/img/backdrop/1"], rating: "8.8" } });
   if (a === "get_series_info") {
     const ep = (s, n) => ({ id: String(s * 100 + n), episode_num: n, season: s, title: `Odcinek ${n}`, container_extension: "webm", info: { plot: "Opis odcinka " + n, duration: "00:52:00", movie_image: `http://localhost:8001/img/ep/${s}-${n}` } });
     return json({ info: { plot: "Zaginięcie dziecka ujawnia tajemnice czterech rodzin.", cast: "Louis Hofmann", genre: "Sci-Fi", releaseDate: "2017-12-01", backdrop_path: ["http://localhost:8001/img/backdrop/2"] },

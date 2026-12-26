@@ -169,6 +169,35 @@ private fun TvDetailHeader(
     }
 }
 
+/** Obsada ze zdjęciami; dopóki zdjęcia nie ma — inicjały. */
+@Composable
+private fun CastRow(cast: String?) {
+    val isTv = LocalIsTv.current
+    val names = remember(cast) { com.mojatv.app.data.Actors.parse(cast, if (isTv) 8 else 12) }
+    if (names.isEmpty()) return
+    var photos by remember(cast) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(cast) { photos = MojaTvApp.repo.actors.photos(names) }
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Text("Obsada", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = if (isTv) 32.dp else 16.dp))
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (isTv) 32.dp else 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(names) { _, n ->
+                Column(Modifier.width(78.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(70.dp).clip(CircleShape)) {
+                        NetImage(photos[n], n.split(" ").joinToString("") { it.take(1) }, Modifier.fillMaxSize())
+                    }
+                    Text(
+                        n, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun InfoBlock(label: String, value: String?) {
     if (value.isNullOrBlank()) return
@@ -276,9 +305,10 @@ fun MovieDetailScreen(id: String, nav: NavController) {
                     if (!d.plot.isNullOrBlank() && !isTv) {
                         Text(d.plot, modifier = Modifier.padding(horizontal = 16.dp), lineHeight = 21.sp)
                     }
+                    if (isTv) CastRow(d.cast)
                     InfoBlock("Gatunek", d.genre)
                     InfoBlock("Reżyseria", d.director)
-                    InfoBlock("Obsada", d.cast)
+                    if (!isTv) CastRow(d.cast)
                     Spacer(Modifier.height(32.dp))
                 }
             }
@@ -402,7 +432,7 @@ fun SeriesDetailScreen(id: String, nav: NavController) {
                         )
                     }
                     InfoBlock("Gatunek", d.genre)
-                    InfoBlock("Obsada", d.cast)
+                    CastRow(d.cast)
                 }
             }
         }
